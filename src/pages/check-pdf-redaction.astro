@@ -1,0 +1,274 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import PdfToolWidget from '../components/PdfToolWidget.astro';
+import CheckReport from '../components/CheckReport.astro';
+
+// One source for the visible steps and the HowTo schema, and one for the
+// visible FAQ and the FAQPage schema, so the two can't drift apart.
+const steps = [
+  {
+    name: 'Open the finished PDF',
+    text: 'Use the exact copy you plan to send, not the one you were editing. If it has a password, you will be asked for it.',
+  },
+  {
+    name: 'Press Check this PDF',
+    text: 'Every page is drawn the way a PDF viewer shows it, then compared with the text, form fields and pictures stored in the file.',
+  },
+  {
+    name: 'Look at the flagged pages',
+    text: 'Each page with something under a box is listed, with the place outlined. The hidden text itself is never shown.',
+  },
+  {
+    name: 'Fix it and check again',
+    text: 'Go back to the original, redact it with a tool that removes the text, and run the new copy through the checker.',
+  },
+];
+
+type Seg = string | { href: string; text: string };
+const faqs: { q: string; a: Seg[] }[] = [
+  {
+    q: 'Can text under a black box in a PDF still be copied?',
+    a: [
+      "Often, yes. A box drawn with a PDF reader's shape or highlight tool sits on top of the page, and the text stays in the file beneath it. Anyone can drag across the box, copy, and paste the words somewhere else. A redaction tool removes the text instead of covering it, so there's nothing left to copy.",
+    ],
+  },
+  {
+    q: "Why doesn't it show me the hidden text?",
+    a: [
+      "Because you only need to know where it is to fix it. A page that printed the words would be a tool for undoing other people's redactions, and we don't make one. If it's your document, you already have the original.",
+    ],
+  },
+  {
+    q: 'If nothing is found, is the PDF safe to send?',
+    a: [
+      "It means the checker found nothing under a box. It doesn't know what you meant to hide, so it can't tell you about a name you missed on page 4. Read the pages once more, and check the document properties and comments too.",
+    ],
+  },
+  {
+    q: 'Does it work on scanned PDFs?',
+    a: [
+      "Yes. A scan can leak in two ways, and it looks for both: the invisible text layer that text recognition adds, and the scanned picture carrying on underneath a black box. If the box was burned into the picture itself, there's nothing under it and the page comes back clear.",
+    ],
+  },
+  {
+    q: 'Why did my redaction disappear or come back after saving?',
+    a: [
+      "Two common reasons. Some editors work in two steps, marking an area and then applying the redaction, and a file saved after the first step still holds everything. The checker reports those marks. The other is a box added as a comment, which some viewers show and others hide. Either way, start again from the original and use ",
+      { href: '/redact-pdf/', text: 'a tool that removes the text' },
+      ".",
+    ],
+  },
+  {
+    q: 'Is my PDF uploaded anywhere?',
+    a: [
+      "No. The file is opened and checked in your browser, and there's no server to send it to. Once the page has loaded you can go offline and it still works.",
+    ],
+  },
+];
+const plain = (a: Seg[]) => a.map((s) => (typeof s === 'string' ? s : s.text)).join('');
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Check a redacted PDF", "item": "https://latchtools.com/check-pdf-redaction/" }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to check a PDF is really redacted",
+      "description": "Open the finished PDF, check it for text, form fields and pictures left under a box, and fix the pages that are flagged.",
+      "step": steps.map((s) => ({ "@type": "HowToStep", "name": s.name, "text": s.text }))
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "PDF redaction checker",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Checks a redacted PDF in your browser for text, form-field values and pictures still under a box, and for redactions that were marked but never applied. Shows where, never what.",
+      "url": "https://latchtools.com/check-pdf-redaction/"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": faqs.map((f) => ({
+        "@type": "Question",
+        "name": f.q,
+        "acceptedAnswer": { "@type": "Answer", "text": plain(f.a) }
+      }))
+    }
+  ]
+};
+const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>';
+const link = 'color:var(--accent-text);font-weight:600';
+---
+<Layout
+  title="PDF Redaction Checker — Is the Text Really Gone? · Latch Tools"
+  description="Check a redacted PDF before you send it. Finds text, form fields and scans still sitting under a black box, page by page, without showing what they say."
+  ogImage="/og/check-pdf-redaction.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">Check a redacted PDF</span>
+        </nav>
+        <h1>Check a PDF is really redacted</h1>
+        <p>A black box can hide text without removing it. Open the finished PDF here to find out which pages still have something underneath. You'll see where, and never what it says.</p>
+        <TrustPill />
+      </div>
+
+      <PdfToolWidget heading="Check a redacted PDF" tool="check" applyLabel="Check this PDF" pillTo="RESULT" dropHint="Accepts PDF · up to 100 MB and 150 pages">
+        <p class="check-intro" slot="options">Looks for text, form fields and pictures left under a box, and for redactions that were marked but never applied.</p>
+        <CheckReport slot="done" />
+      </PdfToolWidget>
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to check a redacted PDF</h2>
+        </div>
+      </div>
+      <div class="howto">
+        {steps.map((s, i) => (
+          <div class="howto-step">
+            <div class="n">{i + 1}</div>
+            <h4>{s.name}</h4>
+            <p>{s.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- WHAT IT LOOKS FOR -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What it looks for</h2>
+      <ul>
+        <li><strong>Text under a box.</strong> The usual failure. The file says there are words at a spot where the page shows one flat colour.</li>
+        <li><strong>The text layer on a scan.</strong> Scanners often add invisible text so a page can be searched. Covering the picture leaves that text in place.</li>
+        <li><strong>The scan itself.</strong> A box drawn over a picture leaves the whole picture in the file. The checker looks for detail that carries on beneath a black box.</li>
+        <li><strong>Form fields.</strong> An answer typed into a form is stored apart from the page, so it can outlive a box drawn over it.</li>
+        <li><strong>Redactions never applied.</strong> Some editors mark an area first and remove it in a second step. Skip that step and nothing is gone.</li>
+        <li><strong>Text that doesn't show.</strong> White boxes, white lettering and anything cropped off the edge of the page. This can be harmless, so it's reported as something to look at.</li>
+      </ul>
+      <p>It also tells you if the file carries document properties, comment authors, attachments or earlier saved versions. An earlier version can hold the page as it was before you redacted it.</p>
+    </div>
+  </section>
+
+  <!-- LIMITS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What it can't tell you</h2>
+      <ul>
+        <li><strong>Whether you covered everything.</strong> It finds what's under a box, and has no idea which names should have had one.</li>
+        <li><strong>Pictures and form fields under coloured boxes.</strong> For these it only looks beneath near-black boxes, because a coloured panel behind a photo or a form field is ordinary page design. Text is checked under any colour.</li>
+        <li><strong>Text behind a blur, a pattern or a picture.</strong> It looks for solid boxes. Text hidden by anything else can be missed, and so can a single covered letter or a form field that's only partly covered.</li>
+        <li><strong>Letters drawn as shapes.</strong> Some design software exports text as outlines. The file then holds no text to find, though the shapes may still be there. Vertical text, as used in some Japanese and Chinese documents, isn't checked either.</li>
+        <li><strong>Clues in the spacing.</strong> Even when text is properly removed, the width of the gap can help someone guess a short name. <a href="/unredact-pdf/">How redactions are undone</a> explains how that works.</li>
+      </ul>
+      <p>So a clear result rules out the common mistakes. It isn't a guarantee.</p>
+    </div>
+  </section>
+
+  <!-- BY HAND -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">How to check by hand</h2>
+      <p>You can confirm the most common failure in any PDF viewer, and it's worth doing for a document that matters.</p>
+      <ol>
+        <li>Click just before the black box, drag past the end of it, and copy.</li>
+        <li>Paste into a plain text editor. If the missing words appear, they were only covered.</li>
+        <li>Search the document for a name or number you removed. A match that lands on a box means the text is still there.</li>
+      </ol>
+      <p>Copying won't reveal a picture left under a box, a form field's stored answer or an earlier saved version. <a href="/redact-pdf/#check">The longer checklist</a> covers properties, comments and attachments.</p>
+    </div>
+  </section>
+
+  <!-- IF IT FAILS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What to do if something is still there</h2>
+      <p>Don't add more boxes to the same copy. Go back to the original and redact it again with a tool that takes the text out. <a href="/redact-pdf/">Our PDF redaction tool</a> rebuilds each page as a picture with the bars burned in, so no text or form field is carried over.</p>
+      <p>If the boxes are right and only the properties or old versions are a problem, <a href="/remove-metadata-from-pdf/">remove the metadata</a> and keep the pages as they are.</p>
+      <p>If you've already sent the file, assume it can be read. Ask the recipient to delete it, send the corrected copy, and tell whoever is responsible for the information. When it's other people's personal data held by an organisation, that may be a breach with a reporting deadline, so raise it the same day.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
+        </div>
+      </div>
+      <div class="faq">
+        {faqs.map((f, i) => (
+          <details class="faq-item" open={i === 0}>
+            <summary class="faq-q">{f.q}<Fragment set:html={PM} /></summary>
+            <p class="faq-a">{f.a.map((s) => (typeof s === 'string' ? s : <a href={s.href} style={link}>{s.text}</a>))}</p>
+          </details>
+        ))}
+      </div>
+
+      <p class="muted" style="font-size:14px;margin-top:30px">
+        Related: <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/unredact-pdf/" style={link}>Can redacted PDF text be recovered?</a> · <a href="/remove-metadata-from-pdf/" style={link}>Remove metadata from a PDF</a> · <a href="/redact-bank-statement/" style={link}>Redact a bank statement</a>
+      </p>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .check-intro {
+    margin: 16px 4px 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose ul,
+  .prose ol {
+    margin: 14px 0 0;
+    padding-left: 1.2em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+</style>

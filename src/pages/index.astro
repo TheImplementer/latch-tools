@@ -51,6 +51,7 @@ import TrustPill from '../components/TrustPill.astro';
           <div class="tool-list">
             <a class="tool-row" href="/redact-pdf/" data-tool-row><span class="format-label">pdf · redact</span><span class="tool-name">Redact a PDF</span><span class="tool-description">Black out text so it can't be copied back out</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/redact-bank-statement/" data-tool-row><span class="format-label">pdf · statement</span><span class="tool-name">Redact a bank statement</span><span class="tool-description">Hide account details and transactions, keep your income readable</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/check-pdf-redaction/" data-tool-row><span class="format-label">pdf · check</span><span class="tool-name">Check a redacted PDF</span><span class="tool-description">Find pages where text is still sitting under a black box</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/redact-image/" data-tool-row><span class="format-label">redact</span><span class="tool-name">Redact an image</span><span class="tool-description">Black out details permanently, with nothing left underneath</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/remove-metadata-from-pdf/" data-tool-row><span class="format-label">pdf · metadata</span><span class="tool-name">Remove PDF metadata</span><span class="tool-description">Clear the author, edit history and earlier versions hidden in a PDF</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/flatten-pdf/" data-tool-row><span class="format-label">pdf · flatten</span><span class="tool-name">Flatten a PDF</span><span class="tool-description">Lock form fields and merge layers so nothing can be edited</span><span class="tool-arrow" aria-hidden="true">→</span></a>
@@ -150,8 +151,9 @@ import TrustPill from '../components/TrustPill.astro';
       </div>
 
       <p class="cmp-more">
-        Real cases where the left-hand version leaked, and how to check a file:
-        <a href="/unredact-pdf/">can redacted PDF text be recovered?</a>
+        Got a file that might look like the left-hand one?
+        <a href="/check-pdf-redaction/">Check a redacted PDF</a>, or read about
+        <a href="/unredact-pdf/">real cases where the text was recovered</a>.
       </p>
     </div>
   </section>

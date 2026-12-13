@@ -22,7 +22,7 @@
 // markup and its styles, and this file does not reach into the slot at all.
 export interface Props {
   heading: string; // widget-header title
-  tool: 'flatten' | 'metadata'; // which controller boots this instance
+  tool: 'flatten' | 'metadata' | 'check'; // which controller boots this instance
   applyLabel: string; // primary button
   pillTo: string; // right-hand side of the format pill
   dropHint: string; // small print under the browse button
@@ -101,7 +101,11 @@ const { heading, tool, applyLabel, pillTo, dropHint } = Astro.props;
       <button class="btn btn-ghost" type="button" data-el="try-another-btn">Start over</button>
       <button class="btn btn-primary grow" type="button" data-el="apply-btn">
         <span data-el="apply-label" data-base={applyLabel}>{applyLabel}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+        {tool === 'check' ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+        )}
       </button>
     </div>
   </div>
@@ -132,8 +136,10 @@ const { heading, tool, applyLabel, pillTo, dropHint } = Astro.props;
     </div>
   </div>
 
-  <!-- STATE: done -->
+  <!-- STATE: done. A tool whose result is a report rather than a file (check)
+       fills the "done" slot; everything else gets the download panel. -->
   <div data-panel="done" class="widget-state" hidden>
+    <slot name="done">
     <div class="result-head">
       <span class="result-badge" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
@@ -154,6 +160,7 @@ const { heading, tool, applyLabel, pillTo, dropHint } = Astro.props;
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
       </button>
     </div>
+    </slot>
   </div>
 
   <!-- STATE: error -->
@@ -250,6 +257,8 @@ const { heading, tool, applyLabel, pillTo, dropHint } = Astro.props;
         (await import('../lib/flattenPdf')).initFlattenPdfWidget(el);
       } else if (el.dataset.tool === 'metadata') {
         (await import('../lib/removeMetadata')).initRemoveMetadataWidget(el);
+      } else if (el.dataset.tool === 'check') {
+        (await import('../lib/checkRedaction')).initCheckRedactionWidget(el);
       }
       // Listeners are attached now (see RedactWidget for why tests wait on it).
       el.dataset.ready = 'true';
