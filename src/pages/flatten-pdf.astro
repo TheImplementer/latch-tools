@@ -241,7 +241,7 @@ const structuredData = {
         This is the point not to get wrong. Flattening locks content <em>in</em> and doesn't take anything <em>out</em>. Flattening a form makes your typed answers slightly easier to extract than they were, because they turn from field values into selectable page text. Rasterising does destroy the text layer, but everything you can still see on the page is merged into the pixels and stays there.
       </p>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
-        If your goal is that somebody should never see a name, a number or a clause, flattening is the wrong tool, and it will let you down without any warning. Black it out first with <a href="/redact-pdf/" style="color:var(--accent-text);font-weight:600">the PDF redaction tool</a>, which removes the text instead of fixing it in place. Use flattening to stop a document changing, and redaction to remove something from it.
+        If your goal is that somebody should never see a name, a number or a clause, flattening is the wrong tool, and it will let you down without any warning. Black it out first with <a href="/redact-pdf/" style="color:var(--accent-text);font-weight:600">the PDF redaction tool</a>, which removes the text instead of fixing it in place. Use flattening to stop a document changing, and redaction to remove something from it. Flattening only the form fields also leaves the author, dates and other properties in the file. To take those out, <a href="/remove-metadata-from-pdf/" style="color:var(--accent-text);font-weight:600">remove the PDF's metadata</a>.
       </p>
     </div>
   </section>
@@ -294,7 +294,7 @@ const structuredData = {
       </div>
 
       <p class="muted" style="font-size:14px;margin-top:30px">
-        Related privacy tools: <a href="/redact-pdf/" style="color:var(--accent-text);font-weight:600">Redact a PDF</a> · <a href="/redact-image/" style="color:var(--accent-text);font-weight:600">Redact an image</a> · <a href="/remove-exif/" style="color:var(--accent-text);font-weight:600">Remove photo metadata</a>
+        Related privacy tools: <a href="/redact-pdf/" style="color:var(--accent-text);font-weight:600">Redact a PDF</a> · <a href="/remove-metadata-from-pdf/" style="color:var(--accent-text);font-weight:600">Remove PDF metadata</a> · <a href="/redact-image/" style="color:var(--accent-text);font-weight:600">Redact an image</a> · <a href="/remove-exif/" style="color:var(--accent-text);font-weight:600">Remove photo metadata</a>
       </p>
 
       <p class="muted" style="font-size:14px;margin-top:12px">
