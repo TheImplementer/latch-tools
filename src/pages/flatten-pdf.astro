@@ -80,6 +80,11 @@ const structuredData = {
         },
         {
           "@type": "Question",
+          "name": "Why was my PDF rejected for not being flattened?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Because it still has live form fields, a signature, comments or other items sitting on top of the page, and the system you are uploading to wants a single flat layer. If it is a form you filled in, flatten the form fields only. If it has a signature, comments or added text boxes, print it to a new PDF or rasterise it. Then open the copy and make sure you can no longer type in it before you upload it again." }
+        },
+        {
+          "@type": "Question",
           "name": "Does flattening make the file smaller?",
           "acceptedAnswer": { "@type": "Answer", "text": "Usually the opposite, if you rasterise. A page of text stored as text is very compact; the same page stored as an image is not, so a rasterised document is often several times larger. Standard quality renders at 150 DPI and suits most documents; High renders at 300 DPI and is sharper but larger. Flattening form fields barely changes the size at all, because it adds a little page content and removes the field objects." }
         }
@@ -205,6 +210,33 @@ const structuredData = {
     </div>
   </section>
 
+  <!-- SUBMISSIONS -->
+  <section class="section" id="submissions" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:22px">Flattening a PDF for a grant application or court filing</h2>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Many people only hear about flattening when an upload fails. Two places that ask for it:</p>
+      <ul class="check-list">
+        <li><strong>NIH grants.</strong> The US National Institutes of Health requires certain uploads to be flattened, including application attachments with fillable fields or electronic signatures. If one isn't, its system can answer with "Please ensure all files are flattened". <a href="https://www.era.nih.gov/files/How_to_Flatten_PDFs.pdf" style="color:var(--accent-text);font-weight:600" rel="noopener">NIH's guide (PDF)</a> lists which files.</li>
+        <li><strong>US federal courts.</strong> Rules vary by court. The <a href="https://www.azd.uscourts.gov/news/notice-re-flattening-pdf-fillable-forms" style="color:var(--accent-text);font-weight:600" rel="noopener">District of Arizona</a>, for one, wants every PDF flattened before it's filed electronically, and names the error you get otherwise: "Fillable forms must be flattened before attaching."</li>
+      </ul>
+
+      <h3 style="font-size:17px;margin-top:26px">Which method to use</h3>
+      <ul class="check-list">
+        <li><strong>A form you filled in, with nothing added on top:</strong> flatten form fields only. The fields go, and the text stays sharp and searchable.</li>
+        <li><strong>A file with an electronic signature, comments, or text boxes and images added on top:</strong> the form-fields mode leaves comments and added items where they are, so it isn't enough. Print the file to a new PDF, or rasterise it here.</li>
+      </ul>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Printing to PDF is the method NIH itself describes, and it usually keeps the text searchable. On Windows, open the file in a browser, choose Print, and pick Microsoft Print to PDF. On a Mac, open it in Preview, choose File &gt; Print, then Save as PDF. Rasterising is the one to use when printing doesn't work or the printed copy is still refused. It leaves no layers at all, but it turns every page into a picture, so check whether the rules allow scanned pages before you send one.</p>
+
+      <h3 style="font-size:17px;margin-top:26px">Before you upload</h3>
+      <ul class="check-list">
+        <li><strong>Open the flattened copy and click on an answer.</strong> If you can still type in it, the form isn't flat.</li>
+        <li><strong>Check the file size.</strong> Rasterised files are larger, and upload systems have limits. Standard quality keeps the file smaller than High.</li>
+        <li><strong>Keep the signed original.</strong> Flattening keeps the look of a digital signature but not the certificate behind it, and you may be asked to show the signed version later.</li>
+      </ul>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Whoever is receiving the file has the final say, so follow their instructions where they differ from these.</p>
+    </div>
+  </section>
+
   <!-- WHAT FLATTENING MEANS -->
   <section class="section" style="padding-top:0">
     <div class="wrap" style="max-width:780px">
@@ -286,6 +318,10 @@ const structuredData = {
         <details class="faq-item">
           <summary class="faq-q">Can I flatten a password-protected PDF?<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></summary>
           <p class="faq-a">Yes, if you know the password. You'll be asked for it when the file opens, and it's used in your browser, like the file itself. Encrypted documents can only be rasterised, because baking values into an encrypted file's page content isn't possible without rewriting it wholesale. The tool switches the form-fields mode off and tells you why when it sees one.</p>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-q">Why was my PDF rejected for not being flattened?<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></summary>
+          <p class="faq-a">Because it still has live form fields, a signature, comments or other items sitting on top of the page, and the system you're uploading to wants a single flat layer. If it's a form you filled in, flatten the form fields only. If it has a signature, comments or added text boxes, print it to a new PDF or rasterise it. Then open the copy and make sure you can no longer type in it before you upload it again. <a href="#submissions" style="color:var(--accent-text);font-weight:600">More on grant and court uploads</a>.</p>
         </details>
         <details class="faq-item">
           <summary class="faq-q">Does flattening make the file smaller?<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></summary>
