@@ -14,7 +14,7 @@ const steps = [
     text: 'Drag the PDF onto the tool or click Browse. If it has a password, you will be asked for it.',
   },
   {
-    name: 'Review what it found',
+    name: 'View the metadata it found',
     text: 'The tool lists what the file says about itself: the author, the app that made it, dates, an edit history, earlier saved versions, comment authors, camera details and GPS in photos, attached files and scripts. Untick anything you want to keep.',
   },
   {
@@ -29,6 +29,12 @@ const steps = [
 
 type Seg = string | { href: string; text: string };
 const faqs: { q: string; a: Seg[] }[] = [
+  {
+    q: "Can I view a PDF's metadata without removing it?",
+    a: [
+      "Yes. Open the PDF in the tool and read the list. Nothing is removed unless you press Remove & download, and even then you get a separate copy and your original stays as it was. For photos and earlier versions, the list tells you that a photo records where it was taken, or that older versions are still in the file. It doesn't show the location or the old text itself.",
+    ],
+  },
   {
     q: 'Is my PDF uploaded anywhere?',
     a: [
@@ -100,7 +106,7 @@ const structuredData = {
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web Browser",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "description": "Remove metadata from a PDF in your browser: author, software, dates, XMP edit history, earlier saved versions, comment authors, photo EXIF and GPS, attachments and scripts. The pages are unchanged and the file is never uploaded.",
+      "description": "View and remove the metadata in a PDF in your browser: author, software, dates, XMP edit history, earlier saved versions, comment authors, photo EXIF and GPS, attachments and scripts. The pages are unchanged and the file is never uploaded.",
       "url": "https://latchtools.com/remove-metadata-from-pdf/"
     },
     {
@@ -136,7 +142,7 @@ const link = 'color:var(--accent-text);font-weight:600';
           <span style="color:var(--text-2)" aria-current="page">Remove PDF metadata</span>
         </nav>
         <h1>Remove metadata from a PDF</h1>
-        <p>A PDF carries more than its pages: who wrote it, on what software, when, often a list of every save, and sometimes earlier versions of the document itself. Open one here to see what it holds, then download a copy without it. The pages stay exactly as they are.</p>
+        <p>A PDF carries more than its pages: who wrote it, on what software, when, often a list of every save, and sometimes earlier versions of the document itself. Open one here to view its metadata, then download a copy without it. The pages stay exactly as they are.</p>
         <TrustPill />
       </div>
 
@@ -202,7 +208,8 @@ const link = 'color:var(--accent-text);font-weight:600';
   <!-- CHECK -->
   <section class="section" style="padding-top:0">
     <div class="wrap prose" style="max-width:780px">
-      <h2 class="sec-title" style="font-size:26px">How to check a PDF's metadata yourself</h2>
+      <h2 class="sec-title" style="font-size:26px">How to view a PDF's metadata</h2>
+      <p>You can look without changing the file. Here are three ways:</p>
       <ul>
         <li><strong>Acrobat Reader:</strong> File &gt; Properties, then the Description tab, shows the title, author, subject, keywords, creating app and dates.</li>
         <li><strong>Preview on a Mac:</strong> Tools &gt; Show Inspector shows the same document details.</li>
@@ -237,3 +244,29 @@ const link = 'color:var(--accent-text);font-weight:600';
 
   <Footer />
 </Layout>
+
+<style>
+  /* Guide copy, matching /check-pdf-redaction/. */
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose h3 + p {
+    margin-top: 8px;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.2em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+</style>
