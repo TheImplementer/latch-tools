@@ -20,6 +20,10 @@ const steps: Step[] = [
 
 const faqs: Faq[] = [
   {
+    q: 'What is the best way to censor an image?',
+    a: 'It depends on what you are hiding. Pixelate a face, a profile photo or a name when you want people to see that something was censored. For a password, a card number or anything else that must never be recovered, cover it with a solid bar using <a href="/redact-image/">Redact image</a>. Avoid the highlighter or a see-through marker in a photo app, because the text can show through once someone brightens the picture.',
+  },
+  {
     q: 'Can pixelated text be recovered?',
     a: 'Sometimes, yes. Pixelation keeps the average colour of each block, and with short, predictable text such as a password, a phone number or an account number, someone can pixelate each candidate the same way and compare the blocks. Fine blocks over one line of text are the case where this works. Use the top strength, draw the box well over the line, or for text that matters use a solid bar from <a href="/redact-image/">Redact image</a>. <a href="/unblur-license-plate/">How blurred and pixelated details get recovered</a> explains the method.',
   },
@@ -30,6 +34,10 @@ const faqs: Faq[] = [
   {
     q: 'Can I pixelate a batch of screenshots?',
     a: 'Yes, up to 30 at once. If they are screenshots of the same screen, such as a run of messages from one app, box the details on one and press <em>Copy boxes to all</em>. Each box lands in the same place on every screenshot, so check them, because the content may have scrolled.',
+  },
+  {
+    q: 'Can I censor an image on my phone?',
+    a: 'Yes. Open this page in your phone\'s browser, choose the photo or screenshot, and drag with one finger to draw each box. There is no app to install.',
   },
   {
     q: 'Does the rest of the screenshot stay sharp?',
@@ -53,7 +61,7 @@ const structuredData = {
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "description": "Pixelate names, faces and numbers in screenshots and photos, with block sizes you can set. Runs in your browser, and the image is never uploaded.",
+      "description": "Censor an image by pixelating names, faces and numbers in a screenshot or photo, with block sizes you can set. Runs in your browser, and the image is never uploaded.",
       "url": "https://latchtools.com/pixelate-image/"
     },
     howToSchema('How to pixelate a screenshot', steps),
@@ -62,8 +70,8 @@ const structuredData = {
 };
 ---
 <Layout
-  title="Pixelate Image — Censor Photos, Screenshots · Latch Tools"
-  description="Pixelate names, faces and numbers in a screenshot, with blocks big enough to hide text, and a list of what to hide first. Runs in your browser."
+  title="Pixelate Image — Censor an Image or Screenshot · Latch Tools"
+  description="Censor an image by pixelating names, faces and numbers. Blocks big enough to hide text, and a list of what to cover first. Runs in your browser."
   ogImage="/og/pixelate-image.png"
 >
   <Fragment slot="head">
@@ -80,8 +88,8 @@ const structuredData = {
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Pixelate Image</span>
         </nav>
-        <h1>Pixelate part of an image</h1>
-        <p>Censor a name, a face, an address or an account number in a screenshot before you share it. Draw a box over each detail and it's replaced with blocks.</p>
+        <h1>Pixelate or censor an image</h1>
+        <p>Cover a name, a face, an address or an account number in a photo or screenshot before you share it. Draw a box over each detail and it's replaced with blocks.</p>
         <TrustPill />
       </div>
 
