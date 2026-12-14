@@ -1,0 +1,468 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+// Guide, not a tool: Latch can't open Word files, and says so. It answers "how
+// to redact in word" (delete the text in Word, or export to PDF and black it
+// out there) and hands over to /redact-pdf/ and /check-pdf-redaction/. Word and
+// Google Docs behaviour is taken from the vendor help pages linked in the copy;
+// re-read them before changing a menu path.
+const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>';
+
+const INSPECTOR = "https://support.microsoft.com/en-us/office/remove-hidden-data-and-personal-information-by-inspecting-documents-presentations-or-workbooks-356b7b5d-77af-44fe-a07f-9aa4d085966f";
+const TRACKED = "https://support.microsoft.com/en-us/office/accept-or-reject-tracked-changes-in-word-b2dac7d8-f497-4e94-81bd-d64e62eee0e8";
+const CROP = "https://support.microsoft.com/en-us/office/crop-a-picture-in-office-14d69647-bc93-4f06-9528-df95103aa1e6";
+const VERSIONS = "https://support.google.com/docs/answer/190843";
+
+// Rendered as the visible steps and as the HowTo schema, so they can't drift.
+const steps = [
+  {
+    name: "Save a copy and work in that",
+    text: "Use File > Save As and give it a new name. Some of what follows can't be undone, and you'll want the original.",
+  },
+  {
+    name: "Turn off Track Changes, then settle the old ones",
+    text: "On the Review tab, make sure Track Changes is off. If it's on, everything you delete is kept in the file as a tracked deletion. Read through any changes already there, then choose Accept > Accept All Changes and delete the comments.",
+  },
+  {
+    name: "Replace the text instead of covering it",
+    text: "Select each sensitive word and type [REDACTED] over it. Find and Replace is quicker for a name that comes up often, but also search for initials, nicknames, email addresses and misspellings. Look in headers, footers, footnotes and text boxes yourself.",
+  },
+  {
+    name: "Deal with the pictures",
+    text: "Delete screenshots and photos that show something private, or replace them with a redacted version. Cropping isn't enough, because Word keeps the cropped part. To drop it, select the picture, choose Picture Format > Compress Pictures and keep Delete cropped areas of pictures ticked.",
+  },
+  {
+    name: "Run the Document Inspector",
+    text: "In Word for Windows, go to File > Info > Check for Issues > Inspect Document. It finds leftover comments, tracked changes, hidden text and author details. Choose Remove All beside the ones you want gone, but leave Headers and Footers alone if you need them.",
+  },
+  {
+    name: "Export to PDF and check that file",
+    text: "Save the copy as a PDF. If Word shows an Options button, publish Document and not Document showing markup. Then search the PDF for every name and number you removed.",
+  },
+];
+
+const faqs = [
+  {
+    q: "Does Word have a redaction tool?",
+    a: "No. Word has no redact button, so you either delete the text in Word or export the document to PDF and redact it there. The Document Inspector helps with comments, tracked changes and author details, but it doesn't know which words in your text are sensitive.",
+  },
+  {
+    q: "Can I redact a Word document by highlighting it in black?",
+    a: "No. Highlighting changes the colour behind the words and leaves the words in place. Anyone can select them, copy them or take the highlighting off, and they're still there after you save as PDF. Black highlighting is only safe on placeholder text, such as the word REDACTED typed over the original.",
+  },
+  {
+    q: "How do I redact in Word on a Mac?",
+    a: "Replacing the text, accepting tracked changes and compressing pictures all work in Word for Mac. Microsoft's Document Inspector instructions are for Windows, so on a Mac delete comments by hand, then save as PDF and clear its metadata, or black out the PDF with a tool that rebuilds the pages.",
+  },
+  {
+    q: "Can someone recover text I deleted from a Word document?",
+    a: "Not from a clean copy. They can if Track Changes was on when you deleted it, because the old text is stored as a deletion. Sharing a link is a separate risk, since earlier versions may be available through version history. Send a finished file instead of a link to the document you edited.",
+  },
+  {
+    q: "Should I use black bars or [REDACTED]?",
+    a: "Either is fine as long as the original words are gone. A label like [REDACTED] is always the same length, so it gives nothing away about what it replaced. If you were asked for black bars, export to PDF and draw them there. Some courts and organisations set their own format, so check before you send.",
+  },
+  {
+    q: "Can I open a Word file in Latch?",
+    a: "Not at the moment. Latch redacts PDFs and images, so save the document as a PDF first. Word can do that itself.",
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Redact a Word document", "item": "https://latchtools.com/redact-word-document/" }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "How to redact in Word",
+      "description": "Two safe ways to redact a Word document, what Word keeps after text looks hidden, and how to do the same in Google Docs.",
+      "about": { "@type": "Thing", "name": "Document redaction" },
+      "url": "https://latchtools.com/redact-word-document/"
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to redact a Word document by removing the text",
+      "step": steps.map((s, i) => ({
+        "@type": "HowToStep",
+        "position": i + 1,
+        "name": s.name,
+        "text": s.text
+      }))
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": faqs.map((f) => ({
+        "@type": "Question",
+        "name": f.q,
+        "acceptedAnswer": { "@type": "Answer", "text": f.a }
+      }))
+    }
+  ]
+};
+---
+<Layout
+  title="How to Redact in Word So the Text Is Gone · Latch Tools"
+  description="Word has no redact button, and black highlighting leaves the words in the file. Two safe ways to redact a Word document, plus Google Docs."
+  ogImage="/og/redact-word-document.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <main>
+    <!-- HERO -->
+    <section class="section" style="padding-bottom: 0">
+      <div class="wrap narrow">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">Redact a Word document</span>
+        </nav>
+        <h1>How to <span style="color: var(--accent)">redact</span> in Word</h1>
+        <p class="lead">
+          Word has no redact button. Most people reach for the black highlighter, which hides the
+          words on screen and leaves them in the file. To redact a Word document properly, either
+          delete the text, or save it as a PDF and black it out there.
+        </p>
+      </div>
+    </section>
+
+    <!-- WHICH WAY -->
+    <section class="section" style="padding-top: 34px">
+      <div class="wrap narrow">
+        <div class="answer">
+          <h2>Which way to do it</h2>
+          <dl>
+            <dt>You can change the wording, or you have to send a Word file</dt>
+            <dd><a href="#in-word">Delete the text in Word</a>. The result stays searchable, editable and readable by a screen reader.</dd>
+            <dt>You need black bars, or the layout has to stay exactly as it is</dt>
+            <dd><a href="#as-pdf">Save as PDF and redact that</a>. Line breaks and page numbers don't move.</dd>
+            <dt>It's a Google Doc</dt>
+            <dd><a href="#google-docs">Work in a copy</a>, because the original keeps its earlier versions.</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHAT DOESN'T WORK -->
+    <section class="band section">
+      <div class="wrap narrow">
+        <h2 class="sec-title">What looks redacted in Word but isn't</h2>
+        <p class="body">
+          Each of these changes how the page looks. The original words, or the original picture,
+          are still in the document.
+        </p>
+        <ul class="trap-list">
+          <li>
+            <strong>Black highlighting or shading</strong>
+            <span>The words are still there to select and copy. Saving as PDF carries them across.</span>
+          </li>
+          <li>
+            <strong>Black or white text</strong>
+            <span>Changing the font colour back reveals it. The Document Inspector <a href={INSPECTOR} rel="noopener" target="_blank">can't detect white text on a white background</a>.</span>
+          </li>
+          <li>
+            <strong>A black rectangle on top</strong>
+            <span>The shape can be moved or deleted, and the text under it still turns up in a search.</span>
+          </li>
+          <li>
+            <strong>Hidden text</strong>
+            <span>It's a font setting, and turning on formatting marks shows it again.</span>
+          </li>
+          <li>
+            <strong>Deleting with Track Changes on</strong>
+            <span>The deletion is recorded, old text included. The No Markup view <a href={TRACKED} rel="noopener" target="_blank">only hides changes temporarily</a>.</span>
+          </li>
+          <li>
+            <strong>Cropping a picture</strong>
+            <span>The cropped part <a href={CROP} rel="noopener" target="_blank">stays in the file</a> until you delete it.</span>
+          </li>
+        </ul>
+        <p class="body" style="margin: 20px 0 0">
+          Lawyers get caught by this too. In 2025 the law professor Eugene Volokh described a lawyer
+          who blacked out passages with the Google Docs highlighter and saved the document as a PDF.
+          Select all, copy and paste brought the text back.
+          <a href="https://reason.com/volokh/2025/09/23/avoid-super-embarrassing-redaction-failures-3/" rel="noopener" target="_blank">He notes that Word would do much the same</a>.
+        </p>
+      </div>
+    </section>
+
+    <!-- IN WORD -->
+    <section class="section" id="in-word">
+      <div class="wrap narrow">
+        <h2 class="sec-title">Delete the text in Word</h2>
+        <p class="body">
+          Order matters here. Turn off Track Changes before you delete anything, and leave the
+          Document Inspector until after you've finished editing.
+        </p>
+        <ol class="step-list">
+          {steps.map((s) => (
+            <li>
+              <h3>{s.name}</h3>
+              <p>{s.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p class="body" style="margin: 24px 0 0">
+          If you want the look of a black bar, highlight your <em>replacement</em> text in black.
+          There's nothing under it but the word REDACTED.
+        </p>
+        <p class="body" style="margin: 16px 0 0">
+          If you have to send the Word file itself, stop after step 5. Then close the file, open it
+          again, set the Review tab to All Markup and search for everything you removed. Nothing
+          should come up.
+        </p>
+      </div>
+    </section>
+
+    <!-- AS PDF -->
+    <section class="band section" id="as-pdf">
+      <div class="wrap narrow">
+        <h2 class="sec-title">Save as PDF and black it out there</h2>
+        <p class="body">
+          This suits contracts, letters and anything where people need to see where something was
+          taken out. Leave the Word document as it is and do the redaction on the PDF.
+        </p>
+        <ol class="plain-list">
+          <li><strong>Save the document as a PDF.</strong> In Word, use File &gt; Save As (or Save a Copy) and pick PDF as the file type. Check that no tracked changes or comments show in the result.</li>
+          <li><strong>Open it in <a href="/redact-pdf/">Redact PDF</a>.</strong> Search for a name to box every match the search finds, or draw the boxes yourself.</li>
+          <li><strong>Download, then check the new file.</strong> Search it for the words you covered. <a href="/check-pdf-redaction/">The redaction checker</a> goes through every page for text left under a box.</li>
+        </ol>
+        <p class="body" style="margin: 0 0 24px">
+          Our tool rebuilds each page as an image with the bars burned in, so the text under
+          them and the author details from Word don't carry over. The trade-off is that nobody can select, search
+          or use a screen reader on the new PDF. If that matters to the person you're sending it to,
+          delete the text in Word instead.
+        </p>
+        <a href="/redact-pdf/" class="btn btn-primary btn-lg">
+          Redact the PDF
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <p class="note">It runs in your browser, so your files never leave your device.</p>
+      </div>
+    </section>
+
+    <!-- GOOGLE DOCS -->
+    <section class="section" id="google-docs">
+      <div class="wrap narrow">
+        <h2 class="sec-title">How to redact in Google Docs</h2>
+        <p class="body">
+          Google Docs has no redaction tool either, and black highlighting fails the same way. The
+          extra thing to watch is version history:
+          <a href={VERSIONS} rel="noopener" target="_blank">anyone who can edit the document can browse its earlier versions</a>,
+          including the one from before you redacted it.
+        </p>
+        <ol class="plain-list">
+          <li><strong>Make a copy.</strong> Choose File &gt; Make a copy, and leave the option to copy comments and suggestions unticked.</li>
+          <li><strong>Switch to Editing mode.</strong> In Suggesting mode, text you delete stays in the document as a suggestion.</li>
+          <li><strong>Replace the sensitive text</strong> with [REDACTED], including in headers, footers and footnotes.</li>
+          <li><strong>Download it as a PDF</strong> from File &gt; Download, and send that rather than a link to the document.</li>
+        </ol>
+        <p class="body" style="margin: 0">
+          For black bars, download the PDF first and <a href="/redact-pdf/">redact the PDF</a>.
+        </p>
+      </div>
+    </section>
+
+    <!-- BEFORE YOU SEND -->
+    <section class="band section" id="check">
+      <div class="wrap narrow">
+        <h2 class="sec-title">Before you send it</h2>
+        <p class="body">Do this on the exact file you're about to attach.</p>
+        <ul class="plain-list">
+          <li><strong>Search for what you removed.</strong> Try the surname alone, part of the number, and the email address.</li>
+          <li><strong>Select all, copy, and paste into a plain text editor.</strong> Anything hidden by colour or highlighting shows up there.</li>
+          <li><strong>Look at the file name and properties.</strong> "Smith settlement FINAL.pdf" gives away the name you just took out. Properties can hold the author and the original title, and you can <a href="/remove-metadata-from-pdf/">remove a PDF's metadata</a>.</li>
+          <li><strong>Read what's left.</strong> A job title, a date and a town can identify someone as surely as a name.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <div class="wrap narrow">
+        <h2 class="sec-title">Frequently asked</h2>
+        {faqs.map((f) => (
+          <details class="faq-item">
+            <summary class="faq-q">{f.q}<Fragment set:html={PM} /></summary>
+            <p class="faq-a">{f.a}</p>
+          </details>
+        ))}
+        <p class="note related" style="margin-top: 30px">
+          Related: <a href="/redact-pdf/">Redact a PDF</a> · <a href="/check-pdf-redaction/">Check a redacted PDF</a> · <a href="/remove-metadata-from-pdf/">Remove metadata from a PDF</a> · <a href="/redact-bank-statement/">Redact a bank statement</a> · <a href="/redact-image/">Redact an image</a> · <a href="/unredact-pdf/">Can redacted PDF text be recovered?</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .narrow {
+    max-width: 780px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
+    font-size: clamp(32px, 5.2vw, 50px);
+    margin: 18px 0 0;
+    text-wrap: balance;
+  }
+  .lead {
+    font-size: clamp(16px, 2.2vw, 18px);
+    color: var(--text-2);
+    max-width: 40em;
+    margin: 20px 0 0;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+  .sec-title {
+    margin-bottom: 16px;
+  }
+  .body {
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 1.7;
+    margin: 0 0 18px;
+  }
+  .narrow :is(.body, .answer, .trap-list, .plain-list, .related) a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .note {
+    color: var(--text-3);
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 16px 0 0;
+  }
+
+  .answer {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 12px;
+    background: var(--surface-2);
+    padding: 22px 24px;
+  }
+  .answer h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 19px;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+  }
+  .answer dl {
+    margin: 0;
+  }
+  .answer dt {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+  .answer dd {
+    margin: 4px 0 0;
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .answer dd:not(:last-child) {
+    margin-bottom: 14px;
+  }
+
+  .trap-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .trap-list li {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    gap: 18px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .trap-list li:last-child {
+    border-bottom: 1px solid var(--border);
+  }
+  .trap-list strong,
+  .plain-list strong {
+    color: var(--text);
+  }
+
+  .step-list {
+    list-style: none;
+    counter-reset: step;
+    margin: 0;
+    padding: 0;
+  }
+  .step-list li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 0 46px;
+  }
+  .step-list li + li {
+    margin-top: 22px;
+  }
+  .step-list li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .step-list h3 {
+    font-size: 17px;
+    line-height: 30px;
+    margin: 0;
+  }
+  .step-list p {
+    margin: 4px 0 0;
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.7;
+  }
+
+  .plain-list {
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 1.7;
+    margin: 0 0 20px;
+    padding-left: 1.3em;
+  }
+  .plain-list li + li {
+    margin-top: 10px;
+  }
+
+  @media (max-width: 620px) {
+    .trap-list li {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+</style>

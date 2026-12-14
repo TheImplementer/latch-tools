@@ -168,6 +168,10 @@ for (const file of readdirSync(ROOT + "src/pages")) {
     // Explainer, not a tool: the H1 is too long for a card and the tool tagline doesn't apply.
     middle = titleMiddle("Can redacted PDF text be recovered?");
     sub = "Why black bars leak — and how to redact so nothing comes back";
+  } else if (slug === "redact-word-document") {
+    // Guide, not a tool: the tool tagline doesn't apply.
+    middle = titleMiddle("How to redact in Word");
+    sub = "So the text is gone, not just covered in black";
   } else if (slug === "about" || slug === "privacy-policy") {
     middle = brandMiddle("Private, in-browser file tools");
   } else {
