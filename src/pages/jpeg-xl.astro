@@ -16,7 +16,7 @@ const structuredData = {
     {
       "@type": "TechArticle",
       "headline": "What is JPEG XL (JXL)?",
-      "description": "JPEG XL (.jxl) explained: what the format is, why it won't open in most browsers, how it compares to AVIF, WebP, PNG and JPG, and how to convert .jxl files so you can view them anywhere.",
+      "description": "JPEG XL (.jxl) explained: what the format is, which browsers and apps open it, how it compares to AVIF, WebP, PNG and JPG, and how to convert .jxl files so you can view them anywhere.",
       "about": { "@type": "Thing", "name": "JPEG XL" },
       "url": "https://latchtools.com/jpeg-xl/"
     },
@@ -26,17 +26,17 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "How do I open a .jxl file?",
-          "acceptedAnswer": { "@type": "Answer", "text": "On a recent Apple device, Safari and the built-in Preview/Quick Look open .jxl files directly. On Windows, Android, or in Chrome, Edge and Firefox they usually won't open at all. The simplest fix is to convert it to JPG or to PNG." }
+          "acceptedAnswer": { "@type": "Answer", "text": "On a recent Apple device, Safari and the built-in Preview/Quick Look open .jxl files directly. On other devices, drag the file into a tab in Chrome (155 or later) or Firefox (158 or later). Windows Photos needs Microsoft's free JPEG XL Image Extension, and Edge can't open the format at all. If you need the picture to work everywhere, convert it to JPG or to PNG." }
         },
         {
           "@type": "Question",
           "name": "Is JPEG XL better than AVIF or WebP?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Technically JPEG XL matches or beats both on compression and adds features like lossless JPEG recompression and very high bit depth. In practice AVIF and WebP win today because they work in every major browser and JPEG XL doesn't. For anything you need to share now, AVIF or WebP are the safer choice." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Technically JPEG XL matches or beats both on compression and adds features like lossless JPEG recompression and very high bit depth. In practice AVIF and WebP are still the safer choice for anything you share, because they work in every major browser, including Edge, and in more apps." }
         },
         {
           "@type": "Question",
-          "name": "Do Chrome and Firefox support JPEG XL?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Not by default yet. Chrome removed JPEG XL in version 110 (early 2023), then added a new decoder back in Chrome 145 (February 2026). It's behind a flag and off by default, and Google may enable it by default later in 2026. Firefox 152 (June 2026) also shipped support, but disabled out of the box. So in a normal Chrome, Edge or Firefox install a .jxl still won't display, and converting it to JPG or PNG remains the reliable fix." }
+          "name": "Do Chrome, Firefox and Edge support JPEG XL?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Chrome and Firefox do. JPEG XL has been on by default since Chrome 155 and Firefox 158, both released in October 2026, so if a .jxl won't display there, update your browser. Edge doesn't: version 159 couldn't show one when we tested it in December 2026. In Edge or an older browser, converting the file to JPG or PNG is the reliable fix." }
         },
         {
           "@type": "Question",
@@ -46,12 +46,12 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Will JPEG XL replace JPEG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "That was the goal, and it still might happen over time, since JPEG XL is royalty-free and technically strong. Adoption depends on browsers and operating systems shipping support, though. Until Chrome and Firefox enable it by default, JPEG remains the universal default." }
+          "acceptedAnswer": { "@type": "Answer", "text": "That was the goal, and it's closer than it was: Safari, Chrome and Firefox now all support JPEG XL by default, and it's royalty-free. It won't be quick, though. Edge, many apps and older browsers still can't open it, so JPEG remains the format that works everywhere." }
         },
         {
           "@type": "Question",
           "name": "How do I create a .jxl file?",
-          "acceptedAnswer": { "@type": "Answer", "text": "You can encode an existing image to JPEG XL in your browser. PNG to JXL keeps transparency, and JPG to JXL re-encodes photos smaller. Because .jxl only opens in Safari and recent Apple devices today, it's best for storage or archiving rather than sharing." }
+          "acceptedAnswer": { "@type": "Answer", "text": "You can encode an existing image to JPEG XL in your browser. PNG to JXL keeps transparency, and JPG to JXL re-encodes photos smaller. Because Edge and many apps still can't open a .jxl, it's better for storage or archiving than for sharing." }
         }
       ]
     }
@@ -60,7 +60,7 @@ const structuredData = {
 ---
 <Layout
   title="What Is JPEG XL (JXL)? Support & How to Open .jxl Files · Latch Tools"
-  description="JPEG XL (.jxl) explained: what it is, why it won't open in most browsers, and how to convert a .jxl file to JPG or PNG so you can view it anywhere."
+  description="JPEG XL (.jxl) explained: what it is, which browsers and apps can open it, and how to convert a .jxl file to JPG or PNG so you can view it anywhere."
   ogImage="/og/jpeg-xl.png"
 >
   <Fragment slot="head">
@@ -84,8 +84,8 @@ const structuredData = {
         <p style="font-size: clamp(16px, 2.2vw, 18px); color: var(--text-2); max-width: 40em; margin: 20px 0 0; line-height: 1.7; text-wrap: pretty;">
           JPEG XL (file extension <code>.jxl</code>) is an image format built to succeed the
           original JPEG. It makes smaller files at higher quality and has features JPEG never
-          had. Very little software supports it yet, though, which is why a <code>.jxl</code> you
-          downloaded may refuse to open. This page covers what the format is, why it won't open,
+          had. Chrome and Firefox only switched it on in October 2026, though, and many apps still
+          can't read it, which is why a <code>.jxl</code> you downloaded may refuse to open. This page covers what the format is, why it won't open,
           and how to convert it into something you can use.
         </p>
       </div>
@@ -138,7 +138,7 @@ const structuredData = {
           Beyond size, it adds things JPEG lacked: full alpha transparency, animation, progressive
           loading, very high bit depth and wide colour gamut, and the ability to losslessly
           recompress an existing JPEG about 20% smaller with no quality change. On paper it's an
-          excellent replacement. Support is what holds it back.
+          excellent replacement. Patchy support is what has held it back.
         </p>
       </div>
     </section>
@@ -148,19 +148,23 @@ const structuredData = {
       <div class="wrap" style="max-width: 780px">
         <h2 class="sec-title" style="margin-bottom: 16px">Why won't my <code>.jxl</code> file open?</h2>
         <p style="color: var(--text-2); font-size: 16px; line-height: 1.7; margin: 0 0 16px;">
-          Because most software still can't read it. As of 2026, browser and OS support looks
-          like this:
+          Because the app you're using can't read it yet. Support has improved a lot recently, but
+          it still depends on what you open the file with:
         </p>
         <ul style="color: var(--text-2); font-size: 16px; line-height: 1.7; margin: 0 0 16px; padding-left: 1.1em;">
           <li><strong>Safari (macOS &amp; iOS 17+):</strong> supported. Apple added JPEG XL in 2023, so it opens in Safari, Preview and Quick Look.</li>
-          <li><strong>Chrome &amp; Edge:</strong> off by default. Chrome removed JPEG XL in version 110 (early 2023), then added a new decoder back in Chrome 145 (February 2026), but it stays behind a flag and is disabled by default. Google may switch it on by default later in 2026.</li>
-          <li><strong>Firefox:</strong> off by default. Firefox 152 (June 2026) shipped JPEG XL support, but behind a setting that's turned off out of the box.</li>
-          <li><strong>Windows, Android &amp; most editors:</strong> no native support without a plugin.</li>
+          <li><strong>Chrome 155 and later:</strong> supported, and on by default since October 2026. Google had removed JPEG XL in version 110 (early 2023) before bringing it back with a new decoder.</li>
+          <li><strong>Firefox 158 and later:</strong> supported, and on by default since October 2026.</li>
+          <li><strong>Microsoft Edge:</strong> not supported. Edge 159 couldn't display a <code>.jxl</code> when we tested it in December 2026, even though it's built on the same engine as Chrome.</li>
+          <li><strong>Windows:</strong> Photos and File Explorer need Microsoft's free JPEG XL Image Extension from the Microsoft Store, which requires Windows 11 version 24H2 or later.</li>
+          <li><strong>Android:</strong> Chrome and Firefox show JPEG XL images on web pages, but your gallery app may not open a saved <code>.jxl</code>.</li>
+          <li><strong>Photo editors, upload forms and other apps:</strong> it varies, and many still reject the format.</li>
         </ul>
-        <p style="color:var(--text-3);font-family:var(--font-mono);font-size:13px;margin:0 0 16px;">Browser support, last checked August 2026</p>
+        <p style="color:var(--text-3);font-family:var(--font-mono);font-size:13px;margin:0 0 16px;">Support last checked December 2026</p>
         <p style="color: var(--text-2); font-size: 16px; line-height: 1.7; margin: 0;">
-          So unless you're on a recent Apple device, a <code>.jxl</code> file usually won't open
-          at all. The reliable fix is to convert it to a format everything supports. Use
+          If you only want to look at the picture, open the file in an up-to-date copy of Chrome or
+          Firefox by dragging it into a tab. To edit it, upload it or send it to someone else,
+          convert it to a format everything supports. Use
           <a href="/jxl-to-png/" style="color:var(--accent)">JXL to PNG</a> for a lossless copy
           with transparency, or <a href="/jxl-to-jpg/" style="color:var(--accent)">JXL to JPG</a>
           for a small file that opens anywhere.
@@ -181,7 +185,7 @@ const structuredData = {
               <tr><th>Format</th><th>Compression</th><th>Lossless</th><th>Transparency</th><th>Browser support</th><th>Best for</th></tr>
             </thead>
             <tbody>
-              <tr><th>JPEG XL</th><td data-label="Compression">Excellent</td><td data-label="Lossless">Yes</td><td data-label="Transparency">Yes</td><td data-label="Browser support">Safari; off by default in Chrome/FF</td><td data-label="Best for">Future-proofing, once supported</td></tr>
+              <tr><th>JPEG XL</th><td data-label="Compression">Excellent</td><td data-label="Lossless">Yes</td><td data-label="Transparency">Yes</td><td data-label="Browser support">Safari, Chrome 155+, Firefox 158+; not Edge</td><td data-label="Best for">High-quality photos and archiving</td></tr>
               <tr><th>AVIF</th><td data-label="Compression">Excellent</td><td data-label="Lossless">Limited</td><td data-label="Transparency">Yes</td><td data-label="Browser support">Wide</td><td data-label="Best for">Smallest modern web images</td></tr>
               <tr><th>WebP</th><td data-label="Compression">Very good</td><td data-label="Lossless">Yes</td><td data-label="Transparency">Yes</td><td data-label="Browser support">Universal</td><td data-label="Best for">General-purpose web use</td></tr>
               <tr><th>PNG</th><td data-label="Compression">Lossless only</td><td data-label="Lossless">Yes</td><td data-label="Transparency">Yes</td><td data-label="Browser support">Universal</td><td data-label="Best for">Graphics, transparency, exact copies</td></tr>
@@ -197,8 +201,9 @@ const structuredData = {
       <div class="wrap" style="max-width: 780px">
         <h2 class="sec-title" style="margin-bottom: 16px">How to open or convert a <code>.jxl</code> file</h2>
         <p style="color: var(--text-2); font-size: 16px; line-height: 1.7; margin: 0 0 16px;">
-          Since most apps can't open JPEG XL, the practical answer is to convert it to something
-          that opens everywhere. Both tools below decode the file in your browser, and it is never
+          Current versions of Chrome, Firefox and Safari can display a <code>.jxl</code> as it is.
+          For everything else, the practical answer is to convert it to something that opens
+          everywhere. Both tools below decode the file in your browser, and it is never
           uploaded to a server.
         </p>
         <p style="color: var(--text-2); font-size: 16px; line-height: 1.7; margin: 0 0 16px;">
@@ -224,8 +229,8 @@ const structuredData = {
         <h2 class="sec-title" style="margin-bottom: 16px">How to create a <code>.jxl</code> file</h2>
         <p style="color: var(--text-2); font-size: 16px; line-height: 1.7; margin: 0 0 16px;">
           You can also go the other way and encode <em>to</em> JPEG XL, for example to archive a
-          photo library at a smaller size. Keep in mind that a <code>.jxl</code> file only opens in
-          Safari and recent Apple devices today, so it's best for storage rather than sharing.
+          photo library at a smaller size. Keep in mind that Edge and many apps
+          still can't open a <code>.jxl</code>, so it's better for storage than for sharing.
         </p>
         <p style="color: var(--text-2); font-size: 16px; line-height: 1.7; margin: 0 0 16px;">
           <strong>Starting from a photo?</strong> Use the
@@ -250,7 +255,7 @@ const structuredData = {
             How do I open a .jxl file?
             <span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>
           </summary>
-          <p class="faq-a">On a recent Apple device, Safari and the built-in Preview/Quick Look open .jxl files directly. On Windows, Android, or in Chrome, Edge and Firefox they usually won't open at all. The simplest fix is to <a href="/jxl-to-jpg/" style="color:var(--accent)">convert it to JPG</a> or <a href="/jxl-to-png/" style="color:var(--accent)">to PNG</a>.</p>
+          <p class="faq-a">On a recent Apple device, Safari and the built-in Preview/Quick Look open .jxl files directly. On other devices, drag the file into a tab in Chrome (155 or later) or Firefox (158 or later). Windows Photos needs Microsoft's free JPEG XL Image Extension, and Edge can't open the format at all. If you need the picture to work everywhere, <a href="/jxl-to-jpg/" style="color:var(--accent)">convert it to JPG</a> or <a href="/jxl-to-png/" style="color:var(--accent)">to PNG</a>.</p>
         </details>
 
         <details class="faq-item">
@@ -258,15 +263,15 @@ const structuredData = {
             Is JPEG XL better than AVIF or WebP?
             <span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>
           </summary>
-          <p class="faq-a">Technically JPEG XL matches or beats both on compression and adds features like lossless JPEG recompression and very high bit depth. In practice AVIF and WebP win today because they work in every major browser and JPEG XL doesn't. For anything you need to share now, AVIF or WebP are the safer choice.</p>
+          <p class="faq-a">Technically JPEG XL matches or beats both on compression and adds features like lossless JPEG recompression and very high bit depth. In practice AVIF and WebP are still the safer choice for anything you share, because they work in every major browser, including Edge, and in more apps.</p>
         </details>
 
         <details class="faq-item">
           <summary class="faq-q">
-            Do Chrome and Firefox support JPEG XL?
+            Do Chrome, Firefox and Edge support JPEG XL?
             <span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>
           </summary>
-          <p class="faq-a">Not by default yet. Chrome removed JPEG XL in version 110 (early 2023), then added a new decoder back in Chrome 145 (February 2026). It's behind a flag and off by default, and Google may enable it by default later in 2026. Firefox 152 (June 2026) also shipped support, but disabled out of the box. So in a normal Chrome, Edge or Firefox install a .jxl still won't display, and <a href="/jxl-to-jpg/" style="color:var(--accent)">converting it to JPG</a> or <a href="/jxl-to-png/" style="color:var(--accent)">PNG</a> remains the reliable fix.</p>
+          <p class="faq-a">Chrome and Firefox do. JPEG XL has been on by default since Chrome 155 and Firefox 158, both released in October 2026, so if a .jxl won't display there, update your browser. Edge doesn't: version 159 couldn't show one when we tested it in December 2026. In Edge or an older browser, <a href="/jxl-to-jpg/" style="color:var(--accent)">converting the file to JPG</a> or <a href="/jxl-to-png/" style="color:var(--accent)">PNG</a> is the reliable fix.</p>
         </details>
 
         <details class="faq-item">
@@ -282,7 +287,7 @@ const structuredData = {
             Will JPEG XL replace JPEG?
             <span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>
           </summary>
-          <p class="faq-a">That was the goal, and it still might happen over time, since JPEG XL is royalty-free and technically strong. Adoption depends on browsers and operating systems shipping support, though. Until Chrome and Firefox enable it by default, JPEG remains the universal default.</p>
+          <p class="faq-a">That was the goal, and it's closer than it was: Safari, Chrome and Firefox now all support JPEG XL by default, and it's royalty-free. It won't be quick, though. Edge, many apps and older browsers still can't open it, so JPEG remains the format that works everywhere.</p>
         </details>
 
         <details class="faq-item">
@@ -290,7 +295,7 @@ const structuredData = {
             How do I create a .jxl file?
             <span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>
           </summary>
-          <p class="faq-a">You can encode an existing image to JPEG XL in your browser. <a href="/png-to-jxl/" style="color:var(--accent)">PNG to JXL</a> keeps transparency, and <a href="/jpg-to-jxl/" style="color:var(--accent)">JPG to JXL</a> re-encodes photos smaller. Because <code>.jxl</code> only opens in Safari and recent Apple devices today, it's best for storage or archiving rather than sharing.</p>
+          <p class="faq-a">You can encode an existing image to JPEG XL in your browser. <a href="/png-to-jxl/" style="color:var(--accent)">PNG to JXL</a> keeps transparency, and <a href="/jpg-to-jxl/" style="color:var(--accent)">JPG to JXL</a> re-encodes photos smaller. Because Edge and many apps still can't open a <code>.jxl</code>, it's better for storage or archiving than for sharing.</p>
         </details>
       </div>
     </section>

@@ -89,7 +89,7 @@ Submit to a few of these. Most take the 50-word blurb + a URL + a category.
 > It covers the usual image formats (HEIC, PNG, JPG, WebP, AVIF) and also JPEG XL in both
 > directions — decode `.jxl` to something your browser can actually open, and encode to `.jxl` for
 > storage. Heavy codecs are WASM, lazy-loaded on first use, so pages stay light. There's a short
-> explainer on why `.jxl` files won't open in most browsers here: https://latchtools.com/jpeg-xl/
+> explainer on which browsers and apps open `.jxl` files here: https://latchtools.com/jpeg-xl/
 >
 > Stack: Astro static output on Cloudflare Pages, @jsquash WASM codecs, no third-party scripts that
 > can touch file data. Happy to answer anything about the client-side approach or the codec
