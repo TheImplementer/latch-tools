@@ -1,0 +1,195 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import PhotoInspector from '../components/PhotoInspector.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: 'Open the original photo',
+    text: 'Use the file straight from the camera or phone if you can. Copies that have been posted online or sent through an app have often lost their metadata.',
+  },
+  {
+    name: 'Press Show metadata',
+    text: 'The photo is read in your browser. A location is shown first if there is one, then dates, the camera, names and editing software.',
+  },
+  {
+    name: 'Copy or save what you need',
+    text: 'Copy the coordinates into the map of your choice, or download everything as a text file.',
+  },
+  {
+    name: 'Remove it before you share',
+    text: 'If there is something you would rather keep to yourself, <a href="/remove-exif/">remove the metadata</a> and send the clean copy.',
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'How do I see where a photo was taken?',
+    a: "Open the original file here. If the phone or camera saved a location, the coordinates appear at the top, and you can copy them into any map. If no location is shown, it was either switched off when the photo was taken or removed since. The metadata can't tell you which.",
+  },
+  {
+    q: 'Why does my photo have no metadata?',
+    a: 'Many social networks and messaging apps remove it when a photo is uploaded or sent. Screenshots never had camera details to begin with, and some editing apps leave them out when they save. Ask for the original file if you need the details.',
+  },
+  {
+    q: 'Can photo metadata be faked?',
+    a: 'Yes. Dates, locations and camera names can all be changed with free software, and nothing in the photo will show it. Treat metadata as a lead to check against other evidence, not as proof.',
+  },
+  {
+    q: 'Can I open a photo from a web address?',
+    a: "No. Fetching it would need a server, and this page doesn't have one. Save the photo to your device and open it from there. Save the image itself, because a screenshot of it won't carry the details over.",
+  },
+  {
+    q: "Is this a replacement for Jeffrey's Exif Viewer?",
+    a: "Partly. Many guides still link to that viewer, which is no longer online. This page shows the same kind of details for a photo on your device, but it doesn't open web addresses, draw a map or decode camera makers' private notes. <a href=\"https://exiftool.org/\" rel=\"noopener\">ExifTool</a>, a free program you install, reads those notes.",
+  },
+  {
+    q: 'Is my photo uploaded anywhere?',
+    a: 'No. It is opened and read in your browser, and there is no server to send it to. That includes the location: no map is shown, because drawing one would mean telling a map company where the photo was taken.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "View photo metadata", "item": "https://latchtools.com/exif-viewer/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "EXIF viewer",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Shows the location, dates, camera, author and editing details stored in a JPEG, PNG, WebP, HEIC, AVIF or TIFF photo. Runs in your browser.",
+      "url": "https://latchtools.com/exif-viewer/"
+    },
+    howToSchema('How to view the metadata in a photo', steps),
+    faqSchema(faqs)
+  ]
+};
+const link = 'color:var(--accent-text);font-weight:600';
+---
+<Layout
+  title="EXIF Viewer — See Photo Metadata and Location · Latch Tools"
+  description="See what a photo says about you: where and when it was taken, the camera, the author and the editing software. Opens JPEG, HEIC, PNG and WebP in your browser."
+  ogImage="/og/exif-viewer.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">View photo metadata</span>
+        </nav>
+        <h1>View photo metadata</h1>
+        <p>Photos can carry the place and time they were taken, the camera's serial number and the name of whoever edited them. Open one to see what it gives away.</p>
+        <TrustPill />
+      </div>
+
+      <PhotoInspector />
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to view the metadata in a photo</h2>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- WHAT IT SHOWS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What a photo can tell you</h2>
+      <ul>
+        <li><strong>Location.</strong> Phones save the coordinates of each photo unless you turn that off, often to within a few metres. Some also save the altitude and the direction the camera faced.</li>
+        <li><strong>Date and time.</strong> When the picture was taken and when it was last changed. Times are shown exactly as the camera wrote them, so a camera set to the wrong time zone gives the wrong hour. The GPS time, if there is one, comes from the satellites and is always in UTC.</li>
+        <li><strong>Camera and serial number.</strong> The make, model and lens. A serial number is more telling, because it links every photo taken with that camera.</li>
+        <li><strong>People.</strong> The author, the copyright holder, the camera's registered owner, and sometimes the names of people tagged in the picture.</li>
+        <li><strong>Captions and comments.</strong> Notes added by a photographer, a picture agency or an app.</li>
+        <li><strong>Software.</strong> The program that saved the file and, for some, a list of edits with dates. Some AI image tools store the prompt here.</li>
+        <li><strong>A preview picture.</strong> Many cameras tuck a thumbnail inside the file. If an app crops the photo and forgets to update it, the thumbnail still shows what was cut out.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- LIMITS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What it can't tell you</h2>
+      <ul>
+        <li><strong>Whether the details are true.</strong> Anyone can edit metadata, and a camera's clock can simply be wrong.</li>
+        <li><strong>What was there before.</strong> Once metadata has been removed, the file holds no trace of it.</li>
+        <li><strong>What's in the picture.</strong> Street signs, faces and reflections can give away a place too. To hide those, <a href="/blur-image/">blur part of the image</a> or <a href="/redact-image/">cover it with a black bar</a>.</li>
+        <li><strong>Everything a camera maker adds.</strong> Most cameras keep private notes in a format of their own. The page tells you when they're present, but doesn't decode them. The same goes for Content Credentials.</li>
+      </ul>
+      <p>If a file is damaged, the page says it couldn't be read, or that the list may be incomplete. "No metadata found" only appears when the whole file was read and there was nothing in it.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+
+      <p class="muted" style="font-size:14px;margin-top:30px">
+        Related: <a href="/remove-exif/" style={link}>Remove photo metadata</a> · <a href="/blur-face/" style={link}>Blur a face</a> · <a href="/blur-license-plate/" style={link}>Blur a license plate</a> · <a href="/heic-to-jpg/" style={link}>Convert HEIC to JPG</a> · <a href="/remove-metadata-from-pdf/" style={link}>View and remove PDF metadata</a>
+      </p>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.2em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+</style>

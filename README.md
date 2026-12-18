@@ -35,7 +35,7 @@ The only external URLs referenced in the codebase are `schema.org` and `w3.org` 
 
 **Convert** — HEIC→JPG/PNG · PNG↔JPG · WebP↔JPG/PNG/AVIF · AVIF→JPG/PNG/WebP · PNG/JPG→AVIF · JPEG&nbsp;XL (JXL↔PNG/JPG, PNG/JPG→JXL) · SVG→PNG/JPG · JFIF→JPG/PNG
 
-**Redact & protect** — remove EXIF metadata · blur faces (with on-device auto-detection) · blur license plates · pixelate regions · black-box redaction · [redact PDFs](https://latchtools.com/redact-pdf/)
+**Redact & protect** — [view](https://latchtools.com/exif-viewer/) and remove photo metadata · blur faces (with on-device auto-detection) · blur license plates · pixelate regions · black-box redaction · [redact PDFs](https://latchtools.com/redact-pdf/)
 
 **Utilities** — resize images · image↔Base64
 
