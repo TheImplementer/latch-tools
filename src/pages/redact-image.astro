@@ -32,6 +32,10 @@ const faqs: Faq[] = [
     a: 'That failure happens with documents that have text in them, such as PDFs, where a black box is drawn on top and the text stays in the file to be copied out. An image has no text layer: the bar overwrites the pixels, and the image is saved flat. A PDF needs more than a drawn box, and <a href="/redact-pdf/">Redact PDF</a> handles that, including searching the text for you.',
   },
   {
+    q: 'Can I redact a photo on my phone?',
+    a: 'Yes. Open this page in your phone\'s browser, pick the photo with Browse and drag with one finger to draw each bar. There is nothing to install.',
+  },
+  {
     q: 'Can I redact several documents at once?',
     a: 'Yes, up to 30 images. Each keeps its own bars. When they share a layout, such as the pages of one statement photographed the same way, bar the first and press <em>Copy boxes to all</em>, then check each one.',
   },
@@ -63,7 +67,7 @@ const structuredData = {
 ---
 <Layout
   title="Redact Image — Black Out Sensitive Info · Latch Tools"
-  description="Black out names, ID numbers and signatures on a photo of a passport or letter, including the coded lines and barcodes people miss. In your browser."
+  description="Redact a photo or scan: black out names, ID numbers and signatures on a passport or letter, including the coded lines and barcodes people miss. In your browser."
   ogImage="/og/redact-image.png"
 >
   <Fragment slot="head">
@@ -81,7 +85,7 @@ const structuredData = {
           <span style="color:var(--text-2)" aria-current="page">Redact Image</span>
         </nav>
         <h1>Redact sensitive details in an image</h1>
-        <p>Black out names, account numbers, addresses or signatures on a photo of a document, an ID or a screenshot. Draw a bar over each detail and the pixels under it are replaced, leaving nothing underneath.</p>
+        <p>Redact a photo, a scan or a screenshot: black out names, account numbers, addresses or signatures on a document or an ID. Draw a bar over each detail and the pixels under it are replaced, leaving nothing underneath.</p>
         <TrustPill />
       </div>
 

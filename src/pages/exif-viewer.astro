@@ -37,6 +37,10 @@ const faqs: Faq[] = [
     a: 'Many social networks and messaging apps remove it when a photo is uploaded or sent. Screenshots never had camera details to begin with, and some editing apps leave them out when they save. Ask for the original file if you need the details.',
   },
   {
+    q: 'Is an EXIF viewer the same as an image metadata viewer?',
+    a: 'Near enough. EXIF is the most common kind of image metadata, written by the camera or phone when the picture is taken, so the two names are used for the same thing. This page reads EXIF and the other kinds too: IPTC captions and credits, XMP editing details, and the text notes in PNG files.',
+  },
+  {
     q: 'Can photo metadata be faked?',
     a: 'Yes. Dates, locations and camera names can all be changed with free software, and nothing in the photo will show it. Treat metadata as a lead to check against other evidence, not as proof.',
   },
@@ -66,7 +70,7 @@ const structuredData = {
     },
     {
       "@type": "SoftwareApplication",
-      "name": "EXIF viewer",
+      "name": "Photo metadata viewer",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -80,8 +84,8 @@ const structuredData = {
 const link = 'color:var(--accent-text);font-weight:600';
 ---
 <Layout
-  title="EXIF Viewer — See Photo Metadata and Location · Latch Tools"
-  description="See what a photo says about you: where and when it was taken, the camera, the author and the editing software. Opens JPEG, HEIC, PNG and WebP in your browser."
+  title="Photo Metadata Viewer — See EXIF Data and Location · Latch Tools"
+  description="Photo metadata viewer: see where and when a picture was taken, the camera, the author and the editing software. Opens JPEG, HEIC, PNG and WebP in your browser."
   ogImage="/og/exif-viewer.png"
 >
   <Fragment slot="head">

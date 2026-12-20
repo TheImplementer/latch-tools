@@ -16,6 +16,10 @@ const faqs = [
     a: "Only if the redaction failed. When the black bar was drawn on top of the text, the text is still in the file and comes back out with copy and paste, a search, or a text extractor. When the text was removed, either by a real redaction tool or by rebuilding the page as an image, there is nothing underneath to recover, and no software can put it back.",
   },
   {
+    q: "Can you remove a redaction from a PDF you redacted yourself?",
+    a: "Only before it has been applied. In Acrobat Pro a marked redaction is an outline until you press Apply, and until then you can select it and delete it. A black box drawn as a shape or a comment can be selected and deleted at any time, which is exactly why it doesn't count as a redaction. Once a real redaction has been applied and the file saved, the text is no longer in that file, so the only way back is your unredacted original. Keep one.",
+  },
+  {
     q: "Why can I copy text from under a black bar?",
     a: "Because the bar and the text are separate things. A PDF page is a list of drawing instructions, and a black rectangle is one more instruction, painted on top. Selecting and copying reads the text instructions rather than what the page looks like, so it picks the words up straight through the bar.",
   },

@@ -83,6 +83,14 @@ const faqs: { q: string; a: Seg[] }[] = [
     ],
   },
   {
+    q: 'How do I sign a PDF on Android?',
+    a: [
+      "Open this page in Chrome, pick the PDF with Browse, draw your signature with a finger and drag it into place. Android phones differ in what they come with, but the Google Drive app can draw on a PDF: open the file, tap the pen button at the bottom right and write your name. ",
+      { href: '#mac-iphone', text: 'Step-by-step instructions' },
+      " are above.",
+    ],
+  },
+  {
     q: 'Can I sign a password-protected PDF?',
     a: [
       "Yes, if you know the password. You'll be asked for it when you open the file, and the signed copy is locked with the same password. A PDF whose author restricted editing can be signed too, after a warning, but the signed copy doesn't keep that restriction, so only sign it if you're allowed to.",
@@ -217,8 +225,8 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
   <!-- MAC / IPHONE -->
   <section class="section" style="padding-top:0" id="mac-iphone">
     <div class="wrap prose" style="max-width:780px">
-      <h2 class="sec-title" style="font-size:26px">How to sign a PDF on a Mac or iPhone</h2>
-      <p>Apple devices can already sign a PDF without anything extra. Here's how, and when this tool is the easier route.</p>
+      <h2 class="sec-title" style="font-size:26px">How to sign a PDF on a Mac, iPhone or Android</h2>
+      <p>Macs and iPhones can already sign a PDF without anything extra, and an Android phone can with the Google Drive app. Here's how, and when this tool is the easier route.</p>
 
       <h3>On a Mac, with Preview</h3>
       <ol class="file-list">
@@ -237,9 +245,18 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
         <li>Drag the signature into place, resize it with its corners, and tap Done.</li>
       </ol>
 
+      <h3>On an Android phone or tablet, with Google Drive</h3>
+      <ol class="file-list">
+        <li>Open the PDF in the Google Drive app.</li>
+        <li>Tap the annotate button (the pen) at the bottom right.</li>
+        <li>Choose the pen and write your signature with a finger or a stylus.</li>
+        <li>Save. Choose to save a new copy if you want to keep the unsigned original.</li>
+      </ol>
+      <p>Drive's pen is freehand only. It doesn't keep a signature to reuse, and you can't type one or add a photo of one.</p>
+
       <h3>When this tool is the better choice</h3>
       <ul class="file-list">
-        <li><strong>You're not on your own Mac or iPhone.</strong> It works the same in any modern browser, on Windows, a Chromebook, or a work computer where you can't install anything.</li>
+        <li><strong>You're not on your own device.</strong> It works the same in any modern browser, on Windows, a Chromebook, or a work computer where you can't install anything.</li>
         <li><strong>You want a different kind of signature.</strong> Type your name in a handwriting style, or upload a photo of your paper signature and have the white background removed.</li>
         <li><strong>You want the original left alone.</strong> The signed version is always a separate download named with -signed on the end.</li>
         <li><strong>The PDF needs a password.</strong> The signed copy is locked with the same password.</li>
