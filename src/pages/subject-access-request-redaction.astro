@@ -1,0 +1,381 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import RedactWidget from '../components/RedactWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// This page's job: what to take out of a UK subject access request response,
+// and how to take it out for good. It is written for the person answering the
+// request. How redactions fail lives on /unredact-pdf/, the general PDF steps
+// on /redact-pdf/, and metadata on the two metadata pages; this page links to
+// them instead of repeating them.
+//
+// Every statement about the law or the ICO's position was checked against the
+// pages in ICO below on 21 December 2026. Recheck them before changing the
+// substance: the ICO marks several as under review.
+const ICO = {
+  access: 'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/right-of-access/',
+  others:
+    'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/right-of-access/when-can-an-exemption-apply-to-information-about-other-people-in-a-sar/',
+  exemptions:
+    'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/right-of-access/what-exemptions-are-relevant-for-sars/',
+  employers:
+    'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/subject-access-request-q-and-as-for-employers/',
+  small:
+    'https://ico.org.uk/for-organisations/advice-for-small-organisations/subject-access-requests-sar/subject-access-request-advice/',
+  disclosing:
+    'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/security/disclosing-documents-to-the-public-securely/',
+  redacting:
+    'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/security/disclosing-documents-to-the-public-securely/how-do-we-avoid-an-accidental-breach-when-redacting-information/',
+};
+
+const steps: Step[] = [
+  {
+    name: 'Work on a copy',
+    text: 'Keep the original as it is. Save a copy of the document as a PDF, then drag it onto the editor or click Browse. Print an email or a Word file to PDF first.',
+  },
+  {
+    name: "Find other people's details",
+    text: "Press Find &amp; black out to box every email address and phone number, and type a name to box each mention of it. Then delete the boxes that landed on the requester's own details, which are theirs to see.",
+  },
+  {
+    name: 'Box the rest by hand',
+    text: 'Drag a box over anything else that identifies another person, or that an exemption covers. Go through every page, and cover the whole detail instead of the name alone.',
+  },
+  {
+    name: 'Redact, download and check',
+    text: 'Press the button, then open the new file and read it the way the requester will. Keep it beside the unredacted copy, with a note of what you removed and why.',
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'What should be redacted in a subject access request?',
+    a: "Mainly two things. The first is information that identifies someone other than the requester, where that person hasn't agreed to it being shared and it isn't reasonable to share it without their agreement. The second is anything covered by an exemption, such as legal advice. Information that has nothing to do with the requester can come out too, because their right is to their own personal data and not to whole documents. Everything else that is about them stays in.",
+  },
+  {
+    q: 'Do we have to redact staff names in a SAR response?',
+    a: `It depends on the person and the document. The ICO's example is an email about the requester that also names other staff: those names should generally be redacted. A name is more likely to be disclosable when the person was doing their job, the requester knows them well, they are senior, or the requester already has the information, for instance because they wrote or received the email. Decide case by case and keep a note of your reasons. The ICO's <a href="${ICO.employers}">questions and answers for employers</a> work through examples.`,
+  },
+  {
+    q: "Is removing someone's name enough?",
+    a: "Not always. The ICO's guidance has an example of a neighbour who would still be identifiable with the name redacted, because of what the requester already knew. A job title, a description of an incident or a turn of phrase can point to one person as clearly as a name does. Read the passage as the requester would. If it still gives the person away, cover more of it, or consider whether that part can be disclosed at all.",
+  },
+  {
+    q: 'Do we have to tell the requester what we redacted?',
+    a: `You don't have to describe what is under each box. If you hold back part of what was asked for, the ICO's guidance says to tell the person, give your reasons, and tell them they can complain to you and to the ICO and can ask a court to enforce their right. Be as open as you can, but you needn't explain in a way that gives away the thing you are withholding. See the ICO's page on <a href="${ICO.exemptions}">exemptions</a>.`,
+  },
+  {
+    q: 'Does the need to redact give us more time to respond?',
+    a: "Not by itself. The time limit is one month from receiving the request. It can be extended by up to two further months if the request is complex or the person has made several requests, and you must tell them within the first month and say why. The ICO says a request isn't automatically complex because it involves a lot of information. The clock pauses only while you wait for the requester to clarify what they want.",
+  },
+  {
+    q: 'Can the requester insist on the unredacted documents?',
+    a: "The right of access is to a copy of the person's own data, not to the documents it sits in, so you aren't obliged to hand over originals or complete documents. If they think you have withheld too much, they can complain to you, then to the ICO, or go to court. That is one reason to keep a clear record of each redaction and why you made it.",
+  },
+  {
+    q: 'Should we keep an unredacted copy?',
+    a: `Yes. The ICO's guidance on <a href="${ICO.redacting}">redacting information</a> says to redact from a copy and not the original, to keep clearly labelled copies of both the redacted and unredacted versions for as long as you need them, and to record who made each redaction, when and why. It also suggests having a second person review the redactions, or a sample of them.`,
+  },
+  {
+    q: 'Can the redacted text be recovered from the file?',
+    a: 'Not from a file redacted here. Each page is rendered to an image with your boxes already drawn into it, and the new PDF is built from those images, so the words under a box are not in the file. A black rectangle drawn over text in Word or an ordinary PDF editor is different: the text stays underneath, and copy and paste brings it back. <a href="/unredact-pdf/">How redactions get undone</a> covers the ways this goes wrong.',
+  },
+  {
+    q: 'Is the document uploaded when we redact it here?',
+    a: 'No. The file is opened and redacted in your browser, so it is not sent to this site or to anyone else. You can check by loading the page, switching off your internet connection and redacting a document. The code is open source on <a href="https://github.com/TheImplementer/latch-tools">GitHub</a>.',
+  },
+  {
+    q: 'Is GDPR redaction different outside the UK?',
+    a: 'This guide covers the UK GDPR and the Data Protection Act 2018, with the ICO as the regulator. The EU GDPR gives the same right of access in Article 15, and says the right to a copy must not adversely affect the rights and freedoms of others. The practical steps for redacting a document are the same, but the exemptions and the regulator\'s guidance differ from country to country, so check the rules where you are.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Subject access request redaction", "item": "https://latchtools.com/subject-access-request-redaction/" }
+      ]
+    },
+    howToSchema('How to redact a document for a subject access request', steps),
+    {
+      "@type": "SoftwareApplication",
+      "name": "Subject access request redaction",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+      "description": "Redact a PDF for a subject access request response: find and black out other people's names, email addresses and phone numbers. Pages are rebuilt in your browser, so nothing under a box remains in the file.",
+      "url": "https://latchtools.com/subject-access-request-redaction/"
+    },
+    faqSchema(faqs)
+  ]
+};
+const link = 'color:var(--accent-text);font-weight:600';
+---
+<Layout
+  title="Subject Access Request Redaction — What to Redact and How · Latch Tools"
+  description="How to redact a subject access request response under UK GDPR: what to take out, what to leave in, and how to black it out so it can't be recovered."
+  ogImage="/og/subject-access-request-redaction.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">Subject access request redaction</span>
+        </nav>
+        <h1>How to redact a subject access request response</h1>
+        <p>Someone has asked for a copy of their personal data, and the documents also mention other people. This guide covers what to take out, what to leave in, and how to black it out so it can't be read again. It follows the ICO's guidance for UK organisations.</p>
+        <TrustPill />
+      </div>
+
+      <RedactWidget heading="Redact a document for a SAR" defaultEffect="blackout" applyLabel="Redact document &amp; download" mode="pdf" findDefaults={['email', 'phone']} />
+    </div>
+  </section>
+
+  <!-- WHAT AND WHY -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What you're redacting, and why</h2>
+      <p>A subject access request (a SAR, or DSAR) gives a person the right to a copy of the personal data you hold about them. The right is to their information, not to the documents it happens to sit in. Those documents often contain other things as well: colleagues' names, another customer's details, legal advice.</p>
+      <p>Redacting is how you give the requester what is theirs without handing over what isn't. You have one month to respond, and in most cases you can't charge for it.</p>
+      <p>The ICO says it is often better to leave information in unless an exemption covers it. A document with nothing sensitive and nothing about other people can go out as it is.</p>
+      <p class="note">This page is general information and not legal advice. It was checked against the <a href={ICO.access}>ICO's guidance on the right of access</a> on 21 December 2026. The ICO marks some of its pages as under review following the Data (Use and Access) Act 2025, so read the current version before you rely on a detail.</p>
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to redact a document for a SAR, step by step</h2>
+          <p class="sec-desc">Four steps in the editor above, one PDF at a time.</p>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- WHAT TO COVER -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What to redact and what to leave in</h2>
+      <p>The test for each piece of information is whether it is about the requester. Their name appearing in a document doesn't make the whole document theirs. The ICO's example is an office-wide email where the requester is only one of the recipients, which doesn't have to be provided.</p>
+
+      <div class="cover-grid">
+        <div class="cover-col">
+          <h3>Usually redact</h3>
+          <ul>
+            <li>Names, email addresses, phone numbers and other details that identify someone else, unless that person has agreed or it is reasonable to share them.</li>
+            <li>What another person said in confidence, where it would show who said it.</li>
+            <li>Other people's records in the same document, such as the other rows of a list or the other names in a rota.</li>
+            <li>Anything an exemption covers, such as legal advice.</li>
+          </ul>
+        </div>
+        <div class="cover-col">
+          <h3>Usually leave in</h3>
+          <ul>
+            <li>The requester's own name, contact details and anything else that is about them.</li>
+            <li>What was written about them, including in emails between other people.</li>
+            <li>Other people's details the requester already has, for instance in an email they wrote or received. The ICO says those are more likely to be reasonable to share.</li>
+            <li>Dates, subject lines and context that help the rest make sense, where they identify no one else.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OTHER PEOPLE -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Other people's information: the ICO's three questions</h2>
+      <p>The Data Protection Act 2018 says you don't have to disclose information that identifies another person, unless they consent or it is reasonable to disclose it without their consent. The ICO's guidance on <a href={ICO.others}>information about other people</a> turns that into three questions.</p>
+      <ol>
+        <li><strong>Can you answer the request without identifying the other person?</strong> Take into account what the requester already knows. If you can, redact and send.</li>
+        <li><strong>Has the other person consented?</strong> You can ask them, but you don't have to.</li>
+        <li><strong>If not, is it reasonable to disclose without consent?</strong> Consider the type of information, any duty of confidence you owe the person, what you did to seek consent, whether they are able to give it, and whether they have refused.</li>
+      </ol>
+      <p>Whatever you decide, you still have to respond, with as much of the requester's information as you can give without identifying the other person. Keep a record of the decision.</p>
+
+      <h3>Witness statements and complaints</h3>
+      <p>A statement about the requester can identify its writer by what it describes, even with the name covered. In one of the ICO's examples, statements were withheld because redaction would not have kept the writers' identities from the requester. Think about what the writer was told to expect, and whether they have refused.</p>
+
+      <h3>Health, education and social work records</h3>
+      <p>There are specific rules for the names of professionals in these records. In broad terms, it is treated as reasonable to disclose the identity of a health professional who compiled or contributed to a health record, and of education staff and social workers acting in their official role. Family members named in the same record don't come under that rule.</p>
+    </div>
+  </section>
+
+  <!-- EXEMPTIONS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Exemptions that lead to redactions</h2>
+      <p>Apart from other people's information, the exemptions that most often put a box on a page are these:</p>
+      <ul>
+        <li><strong>Legal professional privilege:</strong> advice from your lawyers, and documents prepared for litigation.</li>
+        <li><strong>Management information:</strong> forecasting or planning, where disclosure would prejudice the business.</li>
+        <li><strong>Negotiations with the requester</strong>, where disclosure would prejudice them while they are going on.</li>
+        <li><strong>Confidential references</strong>, given or received in confidence.</li>
+        <li><strong>Crime and taxation</strong>, where disclosure would be likely to prejudice an investigation or a tax assessment.</li>
+      </ul>
+      <p>Each applies case by case and none covers a whole class of documents automatically. The ICO expects you to be able to justify the exemption and to have written your reasons down. Its page on <a href={ICO.exemptions}>exemptions</a> has the full list.</p>
+    </div>
+  </section>
+
+  <!-- CAN'T BE UNDONE -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Make sure the redaction can't be undone</h2>
+      <p>The ICO defines redaction as permanently removing information from a copy of a document. Its guidance on <a href={ICO.redacting}>redacting information</a> lists methods that look like redaction and aren't:</p>
+      <ul>
+        <li><strong>A black rectangle over text</strong> in Word or a PDF editor. The text is still in the file, and pasting into a plain text editor shows it.</li>
+        <li><strong>Changing the text colour</strong> to match the background, or covering it with a shape or picture.</li>
+        <li><strong>Black marker on paper</strong> that is then sent as it is. The words can show against the light. Photocopy or scan the marked copy and send that.</li>
+      </ul>
+      <p>What the ICO recommends is redaction software, or converting the document to a simpler form in which the removed text no longer exists, for example by turning each page into an image. The editor on this page works that way. It renders each page to an image, draws your boxes into the pixels and builds a new PDF from the images, so the words under a box are never copied into the new file.</p>
+      <p>If the document was redacted somewhere else, <a href="/check-pdf-redaction/">check the PDF</a> before it goes out. <a href="/unredact-pdf/">How redactions get undone</a> explains each way they fail.</p>
+    </div>
+  </section>
+
+  <!-- HIDDEN -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Check for information that isn't on the page</h2>
+      <p>Files carry information you don't see when you read them, and the ICO's guidance on <a href={ICO.disclosing}>disclosing documents securely</a> asks you to look for it before anything is sent.</p>
+      <ul>
+        <li><strong>Document properties.</strong> The author field often holds a member of staff's name. A PDF redacted here doesn't carry over the original's properties, comments or attachments. For a PDF you are sending unredacted, <a href="/pdf-metadata-viewer/">view its metadata</a> or <a href="/remove-metadata-from-pdf/">remove it</a>.</li>
+        <li><strong>Tracked changes and comments in Word.</strong> They can be hidden from view and still be in the file. See <a href="/redact-word-document/">how to redact in Word</a>.</li>
+        <li><strong>Spreadsheets.</strong> Hidden rows, columns and sheets, active filters and pivot tables all keep their data. The ICO says not to rely on hiding, and suggests converting to CSV to see what is really there. This editor doesn't open spreadsheets.</li>
+        <li><strong>Emails.</strong> Print the email to PDF and redact the PDF. The routing details stay behind with the original message, but the names and addresses at the top of the printed copy still need checking.</li>
+        <li><strong>Photos and CCTV stills.</strong> Other people in the picture usually need hiding. <a href="/redact-image/">Redact an image</a> or <a href="/blur-face/">blur a face</a>. Video needs specialist software.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- BEFORE YOU SEND -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Before you send it</h2>
+      <ul>
+        <li><strong>Read the redacted file as the requester.</strong> Try to select the text under a box, and look for a detail that still gives someone away.</li>
+        <li><strong>Ask a second person to look</strong>, at least at a sample. The ICO suggests it, and a fresh reader catches what you have stopped seeing.</li>
+        <li><strong>Keep both versions and a record.</strong> Label the redacted and unredacted copies clearly, and note who redacted what, when and why.</li>
+        <li><strong>Say that you have withheld information</strong>, with your reasons where you can give them and the person's rights to complain.</li>
+        <li><strong>Send it securely.</strong> Check the address first. The ICO's suggestions include a password-protected file with the password sent separately.</li>
+      </ul>
+
+      <h3>What the redacted file is like</h3>
+      <p>Each page of the new PDF is an image, so its text can't be selected or searched, including the parts you left visible, and a screen reader can't read it. If the requester needs an accessible copy, the ICO's <a href={ICO.small}>advice for small organisations</a> gives an alternative: copy the parts that are theirs into a separate document and send that.</p>
+      <p>The editor takes one PDF at a time, up to 150 pages and 100 MB. It doesn't keep a log of redactions or label them with exemptions, so keep your record yourself. For a request that runs to thousands of pages, dedicated redaction software will suit you better.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Questions about redacting a SAR response</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+
+      <p class="muted" style="font-size:14px;margin-top:30px">
+        Related: <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/check-pdf-redaction/" style={link}>Check a redacted PDF</a> · <a href="/unredact-pdf/" style={link}>Can redacted PDF text be recovered?</a> · <a href="/redact-word-document/" style={link}>Redact in Word</a> · <a href="/remove-metadata-from-pdf/" style={link}>Remove PDF metadata</a>
+      </p>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose .sec-title + p {
+    margin-top: 16px;
+  }
+  .prose h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin: 26px 0 0;
+  }
+  .prose h3 + p {
+    margin-top: 8px;
+  }
+  .prose ul,
+  .prose ol {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .prose .note {
+    margin-top: 20px;
+    padding: 14px 16px;
+    font-size: 14.5px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+
+  .cover-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 22px;
+  }
+  @media (max-width: 640px) {
+    .cover-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .cover-col {
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .cover-col h3 {
+    margin: 0 0 10px;
+    font-size: 16px;
+  }
+  .cover-col ul {
+    margin: 0;
+    padding-left: 1.2em;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+</style>
