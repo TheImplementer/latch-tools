@@ -22,6 +22,7 @@ import {
   expandPdf,
   extractText,
   isEncryptedFile,
+  makeIndirectLengthPdf,
   makeLeakyPdf,
   makeTextPdf,
   permissionsOf,
@@ -252,4 +253,23 @@ test("a PDF with nothing to remove still gets a fresh copy", async ({
   await expect(page.locator('[data-el="apply-btn"]')).toBeEnabled();
   const { bytes } = await removeAndDownload(page);
   expect(await extractText(bytes)).toEqual(await extractText(bare));
+});
+
+// Found by running the tool over real files: it refused about half of them,
+// because rewriting such a file left one stray number object per stream, and
+// the tool will not hand over an output with leftovers in it.
+test("a PDF that keeps stream lengths in separate objects is cleaned", async ({
+  page,
+}) => {
+  const source = makeIndirectLengthPdf();
+  expect(await extractText(source)).toEqual([LEAK.body]);
+  await openTool(page, PATH);
+  await openFile(page, source);
+  await expect(page.locator('[data-panel="options"]')).toBeVisible();
+  await expect(row(page, "props")).toContainText(LEAK.author);
+  const { bytes } = await removeAndDownload(page);
+  const outX = await expandPdf(bytes);
+  expect(outX).not.toContain(LEAK.author);
+  expect(outX).not.toContain(LEAK.title);
+  expect(await extractText(bytes)).toEqual([LEAK.body]);
 });

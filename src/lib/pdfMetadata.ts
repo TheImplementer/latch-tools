@@ -154,7 +154,7 @@ function nameOf(lib: Lib, o: PDFObject | undefined): string | undefined {
   return o instanceof lib.PDFName ? o.decodeText() : undefined;
 }
 
-function textOf(lib: Lib, o: PDFObject | undefined): string | undefined {
+export function textOf(lib: Lib, o: PDFObject | undefined): string | undefined {
   if (o instanceof lib.PDFString || o instanceof lib.PDFHexString) {
     try {
       return o.decodeText();
@@ -165,7 +165,7 @@ function textOf(lib: Lib, o: PDFObject | undefined): string | undefined {
   return undefined;
 }
 
-function dateOf(lib: Lib, o: PDFObject | undefined): string | undefined {
+export function dateOf(lib: Lib, o: PDFObject | undefined): string | undefined {
   if (o instanceof lib.PDFString || o instanceof lib.PDFHexString) {
     try {
       const d = o.decodeDate();
@@ -188,7 +188,7 @@ function formatDate(d: Date): string {
   });
 }
 
-function dictOf(
+export function dictOf(
   lib: Lib,
   ctx: PDFContext,
   o: PDFObject | undefined,
@@ -208,7 +208,7 @@ function arrayOf(
   return v instanceof lib.PDFArray ? v : undefined;
 }
 
-function key(lib: Lib, k: string): PDFName {
+export function key(lib: Lib, k: string): PDFName {
   return lib.PDFName.of(k);
 }
 
@@ -276,6 +276,28 @@ function orphanRefs(lib: Lib, ctx: PDFContext): PDFRef[] {
     .map(([ref]) => ref);
 }
 
+/**
+ * Delete everything nothing points at any more: old versions, and whatever
+ * the caller has just unhooked.
+ *
+ * Stream lengths are settled first. Many real files keep each stream's
+ * /Length in an object of its own; pdf-lib writes the length into the stream's
+ * dictionary instead, which would leave every one of those objects in the
+ * output with nothing pointing at it. They hold a number and nothing else,
+ * but an output with leftovers in it is one this module refuses to hand over.
+ */
+export function dropLeftovers(lib: Lib, ctx: PDFContext): void {
+  for (const [, obj] of ctx.enumerateIndirectObjects()) {
+    if (
+      obj instanceof lib.PDFStream &&
+      obj.dict.get(key(lib, "Length")) instanceof lib.PDFRef
+    ) {
+      obj.updateDict();
+    }
+  }
+  for (const ref of orphanRefs(lib, ctx)) ctx.delete(ref);
+}
+
 function countOrphans(lib: Lib, ctx: PDFContext): number {
   const live = reachable(lib, ctx);
   let n = 0;
@@ -316,7 +338,7 @@ function countUpdates(bytes: Uint8Array): number {
 
 // ---- XMP --------------------------------------------------------------------
 
-function streamText(lib: Lib, stream: PDFObject): string {
+export function streamText(lib: Lib, stream: PDFObject): string {
   if (!(stream instanceof lib.PDFRawStream)) return "";
   try {
     const decoded = lib.decodePDFRawStream(stream).decode();
@@ -327,7 +349,7 @@ function streamText(lib: Lib, stream: PDFObject): string {
 }
 
 /** The handful of XMP fields a person would recognise, plus the history size. */
-function readXmp(xml: string) {
+export function readXmp(xml: string) {
   const one = (tag: string): string | undefined => {
     // Either an element <tag>value</tag> (possibly wrapping an rdf list) or an
     // attribute tag="value" on rdf:Description.
@@ -349,6 +371,8 @@ function readXmp(xml: string) {
   return {
     title: one("dc:title"),
     author: one("dc:creator"),
+    subject: one("dc:description"),
+    keywords: one("pdf:Keywords"),
     tool: one("xmp:CreatorTool"),
     producer: one("pdf:Producer"),
     created: one("xmp:CreateDate"),
@@ -358,7 +382,7 @@ function readXmp(xml: string) {
   };
 }
 
-function decodeEntities(s: string): string {
+export function decodeEntities(s: string): string {
   return s
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -367,7 +391,7 @@ function decodeEntities(s: string): string {
     .replace(/&amp;/g, "&");
 }
 
-function xmpDate(s: string | undefined): string | undefined {
+export function xmpDate(s: string | undefined): string | undefined {
   if (!s) return undefined;
   const d = new Date(s);
   return isNaN(d.getTime()) ? s : formatDate(d);
@@ -530,7 +554,7 @@ export async function inspect(bytes: Uint8Array): Promise<Findings> {
   return inspectDoc(lib, doc, bytes);
 }
 
-function inspectDoc(lib: Lib, doc: PDFDocument, bytes: Uint8Array): Findings {
+export function inspectDoc(lib: Lib, doc: PDFDocument, bytes: Uint8Array): Findings {
   const ctx = doc.context;
   const catalog = doc.catalog;
 
@@ -758,7 +782,7 @@ export async function clean(
 
   // Drop everything nothing points at any more: old versions, removed
   // attachments' streams, the XMP we just unhooked.
-  for (const ref of orphanRefs(lib, ctx)) ctx.delete(ref);
+  dropLeftovers(lib, ctx);
 
   if (opts.newId) {
     const rnd = () => {

@@ -1077,6 +1077,87 @@ export function rawContains(bytes: Uint8Array, s: string): boolean {
   return new TextDecoder("latin1").decode(bytes).includes(s);
 }
 
+/**
+ * What a viewer reads as the document's properties: pdf.js's Info dictionary
+ * and the raw XMP packet. A second opinion for tools that write them, read by
+ * code that shares nothing with the code under test.
+ */
+export async function readPdfInfo(
+  bytes: Uint8Array,
+  password = "",
+): Promise<{ info: Record<string, unknown>; xmp: string }> {
+  const { task, doc } = await openInNode(bytes, password || undefined);
+  const meta = await doc.getMetadata();
+  await task.destroy();
+  return {
+    info: meta.info as Record<string, unknown>,
+    xmp: meta.metadata?.getRaw() ?? "",
+  };
+}
+
+/**
+ * A one-page PDF whose XMP packet is `xmp` and whose Info dictionary holds
+ * `info` (literal strings). No Info at all when `info` is null.
+ */
+export async function makeXmpPdf(
+  xmp: string | null,
+  info: Record<string, string> | null,
+): Promise<Uint8Array> {
+  const { PDFDocument, PDFName, PDFString, StandardFonts } = await import(
+    "pdf-lib"
+  );
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([PAGE_W, PAGE_H]);
+  page.drawText(LEAK.body, { x: 72, y: PAGE_H - 100, size: 18, font });
+  const ctx = doc.context;
+  if (info) {
+    const dict = ctx.obj({});
+    for (const [k, v] of Object.entries(info))
+      dict.set(PDFName.of(k), PDFString.of(v));
+    ctx.trailerInfo.Info = ctx.register(dict);
+  } else {
+    ctx.trailerInfo.Info = undefined;
+  }
+  if (xmp !== null) {
+    doc.catalog.set(
+      PDFName.of("Metadata"),
+      ctx.register(ctx.stream(xmp, { Type: "Metadata", Subtype: "XML" })),
+    );
+  }
+  return doc.save({ useObjectStreams: false, updateFieldAppearances: false });
+}
+
+/**
+ * A one-page PDF, written by hand, whose content stream keeps its /Length in
+ * an object of its own, the way a great many real files do (about half of the
+ * PDFs on the machine this was written on). pdf-lib never writes a file like
+ * this, so no fixture built with it can stand in.
+ */
+export function makeIndirectLengthPdf(): Uint8Array {
+  const content = `BT /F1 18 Tf 72 742 Td (${LEAK.body}) Tj ET\n`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Contents 4 0 R /Resources << /Font << /F1 6 0 R >> >> >>`,
+    `<< /Length 5 0 R >>\nstream\n${content}endstream`,
+    String(content.length),
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Title (${LEAK.title}) /Author (${LEAK.author}) >>`,
+  ];
+  let out = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objs.forEach((body, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xrefAt = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (const off of offsets) out += `${String(off).padStart(10, "0")} 00000 n \n`;
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`;
+  return latin1(out);
+}
+
 /** pdf.js's view of what a file allows: null for "everything". */
 export async function permissionsOf(
   bytes: Uint8Array,

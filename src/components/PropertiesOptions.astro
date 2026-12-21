@@ -1,0 +1,229 @@
+---
+// The middle of /pdf-metadata-viewer/'s widget: the four properties a person
+// writes, as fields they can change; everything else the file says about
+// itself, as a list they can read; and what else is in the file, with a way to
+// the remover. Filled by src/lib/viewMetadata.ts.
+//
+// Slotted into PdfToolWidget's "options" slot; owns its markup and styles for
+// the reason FlattenOptions.astro gives. The lists are built at runtime, so
+// their rules use :global under a scoped parent.
+const fields: { name: string; label: string; hint?: string }[] = [
+  { name: 'title', label: 'Title' },
+  { name: 'author', label: 'Author' },
+  { name: 'subject', label: 'Subject' },
+  { name: 'keywords', label: 'Keywords', hint: 'Separate with commas.' },
+];
+---
+
+<div class="pm">
+  <fieldset class="pm-fields">
+    <legend class="pm-legend">Document properties</legend>
+    {fields.map((f) => (
+      <div class="pm-field">
+        <label class="pm-label" for={`pm-${f.name}`}>{f.label}</label>
+        <input
+          class="pm-input"
+          id={`pm-${f.name}`}
+          data-field={f.name}
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Not set"
+          aria-describedby={f.hint ? `pm-${f.name}-hint` : undefined}
+        />
+        {f.hint && <span class="pm-hint" id={`pm-${f.name}-hint`}>{f.hint}</span>}
+      </div>
+    ))}
+    <p class="pm-note" data-el="pm-conflict" hidden></p>
+  </fieldset>
+
+  <div class="pm-block" data-el="pm-facts-block" hidden>
+    <h3 class="pm-legend">Also recorded</h3>
+    <dl class="pm-facts" data-el="pm-facts"></dl>
+  </div>
+
+  <div class="pm-block" data-el="pm-extras-block" hidden>
+    <h3 class="pm-legend">Elsewhere in this file</h3>
+    <ul class="pm-extras" data-el="pm-extras"></ul>
+    <p class="pm-more">
+      These aren't properties, so they can't be edited here.
+      <a href="/remove-metadata-from-pdf/">Remove them with the PDF metadata remover</a>.
+    </p>
+  </div>
+
+  <p class="pm-warn" data-el="pm-warn" hidden></p>
+
+  <button class="pm-copy" type="button" data-el="copy-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>
+    <span data-el="copy-label">Copy as text</span>
+  </button>
+</div>
+
+<style>
+  .pm {
+    margin: 16px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .pm-fields {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .pm-legend {
+    padding: 0;
+    margin: 0 0 2px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--text-2);
+  }
+  .pm-field {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+  }
+  .pm-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pm-input {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 11px;
+    font: inherit;
+    /* 16px: anything smaller makes iOS Safari zoom the page on focus. */
+    font-size: 16px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+  }
+  .pm-input::placeholder {
+    color: var(--text-3, var(--text-2));
+    opacity: 0.75;
+  }
+  .pm-input:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  /* A field that differs from what the file says. */
+  .pm-fields :global(.pm-input.is-changed) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .pm-hint {
+    grid-column: 2;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  @media (max-width: 420px) {
+    .pm-field {
+      grid-template-columns: 1fr;
+      row-gap: 4px;
+    }
+    .pm-hint {
+      grid-column: 1;
+    }
+  }
+
+  .pm-note,
+  .pm-warn {
+    margin: 2px 0 0;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  .pm-note {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .pm-warn {
+    background: var(--danger-soft);
+  }
+  .pm-note[hidden],
+  .pm-warn[hidden],
+  .pm-block[hidden] {
+    display: none;
+  }
+
+  .pm-facts {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .pm-facts :global(dt) {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pm-facts :global(dd) {
+    margin: 0;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .pm-extras {
+    margin: 8px 0 0;
+    padding: 0 0 0 1.15em;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+  .pm-extras :global(li + li) {
+    margin-top: 4px;
+  }
+  .pm-more {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .pm-more a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .pm-copy {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+  }
+  .pm-copy:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .pm-copy:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+</style>

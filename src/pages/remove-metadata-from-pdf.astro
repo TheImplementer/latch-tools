@@ -32,7 +32,9 @@ const faqs: { q: string; a: Seg[] }[] = [
   {
     q: "Can I view a PDF's metadata without removing it?",
     a: [
-      "Yes. Open the PDF in the tool and read the list. Nothing is removed unless you press Remove & download, and even then you get a separate copy and your original stays as it was. For photos and earlier versions, the list tells you that a photo records where it was taken, or that older versions are still in the file. It doesn't show the location or the old text itself.",
+      "Yes. Open the PDF in the tool and read the list. Nothing is removed unless you press Remove & download, and even then you get a separate copy and your original stays as it was. For photos and earlier versions, the list tells you that a photo records where it was taken, or that older versions are still in the file. It doesn't show the location or the old text itself. To change the title or author instead of removing them, use ",
+      { href: '/pdf-metadata-viewer/', text: 'the PDF metadata viewer and editor' },
+      ".",
     ],
   },
   {
@@ -208,14 +210,10 @@ const link = 'color:var(--accent-text);font-weight:600';
   <!-- CHECK -->
   <section class="section" style="padding-top:0">
     <div class="wrap prose" style="max-width:780px">
-      <h2 class="sec-title" style="font-size:26px">How to view a PDF's metadata</h2>
-      <p>You can look without changing the file. Here are three ways:</p>
-      <ul>
-        <li><strong>Acrobat Reader:</strong> File &gt; Properties, then the Description tab, shows the title, author, subject, keywords, creating app and dates.</li>
-        <li><strong>Preview on a Mac:</strong> Tools &gt; Show Inspector shows the same document details.</li>
-        <li><strong>This tool:</strong> open the PDF above and look at the list, without downloading anything. Open your clean copy afterwards, and the list should be empty apart from items you chose to keep.</li>
-      </ul>
-      <p>The first two show the document properties only. Neither shows earlier versions, comment authors or photo GPS, which is why a file can look clean in its properties and still not be.</p>
+      <h2 class="sec-title" style="font-size:26px">How to check the clean copy</h2>
+      <p>Open the clean copy in the tool above. The list should be empty apart from anything you chose to keep.</p>
+      <p>File &gt; Properties in Acrobat Reader and Tools &gt; Show Inspector in Preview show the document properties only. Neither shows earlier versions, comment authors or photo GPS, which is why a file can look clean in its properties and still not be.</p>
+      <p>To read a PDF's metadata without removing anything, or to change the title and author, use the <a href="/pdf-metadata-viewer/" style={link}>PDF metadata viewer and editor</a>.</p>
     </div>
   </section>
 
@@ -237,7 +235,7 @@ const link = 'color:var(--accent-text);font-weight:600';
       </div>
 
       <p class="muted" style="font-size:14px;margin-top:30px">
-        Related: <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/check-pdf-redaction/" style={link}>Check a redacted PDF</a> · <a href="/remove-exif/" style={link}>Remove photo metadata</a> · <a href="/unredact-pdf/" style={link}>Why redactions fail</a>
+        Related: <a href="/pdf-metadata-viewer/" style={link}>View and edit PDF metadata</a> · <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/check-pdf-redaction/" style={link}>Check a redacted PDF</a> · <a href="/remove-exif/" style={link}>Remove photo metadata</a> · <a href="/unredact-pdf/" style={link}>Why redactions fail</a>
       </p>
     </div>
   </section>

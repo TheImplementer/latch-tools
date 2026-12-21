@@ -1,0 +1,244 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import PdfToolWidget from '../components/PdfToolWidget.astro';
+import PropertiesOptions from '../components/PropertiesOptions.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// This page's job: reading a PDF's metadata, and changing the four properties
+// a person writes. Removing metadata lives on /remove-metadata-from-pdf/, and
+// this page links there instead of repeating it.
+const steps: Step[] = [
+  {
+    name: 'Open the PDF',
+    text: 'Drag the PDF onto the tool or click Browse. If it has a password, you will be asked for it.',
+  },
+  {
+    name: 'Read what it says',
+    text: 'The title, author, subject and keywords are at the top. Under them are the app that made the file, the one that converted it to PDF, when it was created and last changed, and the PDF version.',
+  },
+  {
+    name: 'Change a field, if you want to',
+    text: 'Type a new title, author, subject or keywords, or empty a field to remove it. The fields you have changed are highlighted.',
+  },
+  {
+    name: 'Save and download',
+    text: 'Press Save changes &amp; download. You get a separate copy with -edited on the end of its name. The file you opened stays as it was.',
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'How do I see who created a PDF?',
+    a: "Open it here and look at Author. Most apps fill that in from the name on the computer or account that made the file, so it is often a real name or a work login. \"Made with\" and \"Converted by\" name the software. An empty Author doesn't mean there was no author: some apps leave it blank and some people remove it.",
+  },
+  {
+    q: 'Can PDF metadata be faked?',
+    a: 'Yes. Every field, dates included, can be changed with free software, and nothing in the file shows that it was. Treat metadata as a lead to check against other evidence, not as proof of who wrote a document or when.',
+  },
+  {
+    q: 'Can I change the creation date of a PDF?',
+    a: "Not here. The tool shows the dates and doesn't let you set them, because a date changed by hand mostly serves to make a document look older or newer than it is. When you save an edit, the \"last changed\" date is set to that moment, which is what happened.",
+  },
+  {
+    q: 'Does the old title stay in the file after I change it?',
+    a: "No. Most editors save a change by adding it to the end of the file, which leaves the old value inside where simple tools can find it. This tool writes the whole file again in a single version, so the copy you download doesn't keep the values you replaced, in its properties or in an earlier version. If the same words also sit in another part of the metadata, such as a copyright line, the tool tells you after saving.",
+  },
+  {
+    q: 'Why does my PDF show a different title in another app?',
+    a: "A PDF can store its properties twice, in two different places, and apps don't agree on which to show. If an editor updated only one, the two disagree. The tool tells you when that is the case, and a field you save here is written to both.",
+  },
+  {
+    q: 'Can I edit the metadata of a password-protected PDF?',
+    a: "Yes, if you know the password. You'll be asked for it when the file opens. The edited copy is locked again with the same password and the same restrictions on printing and editing.",
+  },
+  {
+    q: 'Will editing metadata change the pages or break a signature?',
+    a: 'The pages, text, images, links and form fields are left as they are. A certificate-based digital signature is different: it covers the exact bytes of the file, so any edited copy, from this tool or another, shows it as no longer valid. The tool warns you when a file has one.',
+  },
+  {
+    q: 'How do I remove metadata instead of editing it?',
+    a: 'Emptying a field here removes that one property. To take out everything at once, including the software names, dates, edit history, comment authors and the location in embedded photos, use the <a href="/remove-metadata-from-pdf/">PDF metadata remover</a>.',
+  },
+  {
+    q: 'Is my PDF uploaded anywhere?',
+    a: "No. The file is opened, read and rewritten in your browser, and there's no server to send it to.",
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "PDF metadata viewer", "item": "https://latchtools.com/pdf-metadata-viewer/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "PDF metadata viewer and editor",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Shows a PDF's title, author, subject, keywords, creating software, dates and version, and what else is stored in the file. Edits the title, author, subject and keywords. Runs in your browser.",
+      "url": "https://latchtools.com/pdf-metadata-viewer/"
+    },
+    howToSchema('How to view and edit PDF metadata', steps),
+    faqSchema(faqs)
+  ]
+};
+const link = 'color:var(--accent-text);font-weight:600';
+---
+<Layout
+  title="PDF Metadata Viewer and Editor — Free, No Install · Latch Tools"
+  description="View a PDF's metadata: title, author, software, dates and what else is stored in the file. Edit the title, author, subject and keywords in your browser."
+  ogImage="/og/pdf-metadata-viewer.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">PDF metadata viewer</span>
+        </nav>
+        <h1>View and edit PDF metadata</h1>
+        <p>Open a PDF to read its title, its author, the software that made it and when. Change the title, author, subject or keywords and download a copy. Nothing is saved unless you edit a field.</p>
+        <TrustPill />
+      </div>
+
+      <PdfToolWidget heading="View PDF metadata" tool="properties" applyLabel="Save changes &amp; download" pillTo="INFO" dropHint="Accepts PDF · up to 100 MB">
+        <PropertiesOptions slot="options" />
+      </PdfToolWidget>
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to view and edit PDF metadata</h2>
+          <p class="sec-desc">Stop after step two if you only want to look.</p>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- WHAT IT SHOWS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What a PDF's properties tell you</h2>
+      <ul>
+        <li><strong>Title, subject and keywords.</strong> A description of the document, written by a person or copied from the file it was made from. Browser tabs and search results often show the title in place of the file name, which is the usual reason to fix it.</li>
+        <li><strong>Author.</strong> Most apps fill this in without asking, from the name on the computer or account that made the file.</li>
+        <li><strong>Made with and Converted by.</strong> The app the document was written in, and the software that turned it into a PDF. Together they often give the operating system and the exact version of each.</li>
+        <li><strong>Created and Last changed.</strong> Dates are stored with the time zone of the computer that wrote them. When that isn't UTC, the tool shows the offset, which hints at where the file was made.</li>
+        <li><strong>PDF version</strong>, and any extra entries an app added under its own names.</li>
+      </ul>
+      <p>The tool also lists what else is in the file without being a property: an edit history, earlier versions left behind by the way the file was saved, the names on comments, camera details in photos, attached files and scripts. Those can't be edited, only removed, which is what the <a href="/remove-metadata-from-pdf/">PDF metadata remover</a> is for.</p>
+    </div>
+  </section>
+
+  <!-- TWO COPIES -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Why two apps can show different metadata</h2>
+      <p>A PDF can hold its properties in two places. One is a short list called the Info dictionary, which has been part of the format from the start. The other is an XMP packet, a block of XML that can carry the same details and more. Many files have both.</p>
+      <p>Apps differ in which one they read. An editor that updates only one of them leaves a file whose title is one thing in one viewer and another thing in the next. The tool reads both, tells you when they disagree and shows you both values. A field you save is written to both.</p>
+    </div>
+  </section>
+
+  <!-- EDITING -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What changes when you save</h2>
+      <ul>
+        <li><strong>The fields you edited</strong>, and nothing else you can type into. A field you left alone keeps its value, even where the file's two copies disagree about it.</li>
+        <li><strong>The "last changed" date</strong>, which is set to the moment you save.</li>
+        <li><strong>Older versions go.</strong> The file is written again from scratch, in one version. The values you replaced aren't kept in it, and neither are earlier versions that other apps left there.</li>
+      </ul>
+      <p>The pages, text, images, links, form fields, comments and attachments are left as they are, and the text stays selectable. After writing the copy, the tool reads it back and only hands it over if every change is there in both places. If a value you replaced still appears somewhere else in the metadata, such as a copyright or credit line, it says so.</p>
+      <h3 style="font-size:17px;margin-top:22px">What you can't edit here</h3>
+      <p>The created date, the software names and the PDF version are shown but can't be changed. To get rid of the software names and dates, <a href="/remove-metadata-from-pdf/">remove the metadata</a> instead.</p>
+    </div>
+  </section>
+
+  <!-- OTHER WAYS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Other ways to view PDF metadata</h2>
+      <ul>
+        <li><strong>Acrobat Reader:</strong> File &gt; Properties, then the Description tab.</li>
+        <li><strong>Preview on a Mac:</strong> Tools &gt; Show Inspector.</li>
+        <li><strong>Chrome and Firefox:</strong> open the PDF in the browser and choose Document properties from the viewer's menu.</li>
+        <li><strong>The command line:</strong> <code>pdfinfo file.pdf</code> or <code>exiftool file.pdf</code>, if you have either installed.</li>
+      </ul>
+      <p>Each of these shows the document properties. None of them tells you when the file's two copies disagree, or that an earlier version is still inside.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+
+      <p class="muted" style="font-size:14px;margin-top:30px">
+        Related: <a href="/remove-metadata-from-pdf/" style={link}>Remove PDF metadata</a> · <a href="/exif-viewer/" style={link}>View photo metadata</a> · <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/flatten-pdf/" style={link}>Flatten a PDF</a>
+      </p>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose h3 + p {
+    margin-top: 8px;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.2em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .prose code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+  }
+</style>
