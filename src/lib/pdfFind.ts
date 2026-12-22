@@ -62,6 +62,8 @@ export interface PageText {
    * characters. Either way a search will miss things, and the UI says so.
    */
   readable: "ok" | "none" | "garbled";
+  /** Whether a word could have been broken at this line break. See wrapsAt(). */
+  mayWrap: (at: number) => boolean;
 }
 
 // ---- Reading ----
@@ -95,6 +97,52 @@ function continues(
   const along = dx * ux + dy * uy;
   const across = Math.abs(dy * ux - dx * uy);
   return Math.abs(along) <= 2 * em && across <= 0.8 * em;
+}
+
+/**
+ * Whether a word may have been broken in two at the line break at `at`.
+ *
+ * A layout breaks a word only when the line has no room left for its next
+ * letter. The column's edge isn't in the file, but whatever starts the next line
+ * is in the same column, so if that reaches further right than this line did,
+ * there was room and the two are separate words. That is what tells
+ * "www.acme.com" above "jane.smith@acme.com" from one long address. The lines
+ * must also be neighbours in the same size of type.
+ */
+function wrapsAt(
+  text: string,
+  runOf: ArrayLike<number>,
+  offsetOf: ArrayLike<number>,
+  runs: Run[],
+  at: number,
+): boolean {
+  const a = runs[runOf[at - 1]];
+  const b = runs[runOf[at + 1]];
+  if (!a || !b) return false;
+  // A form field wraps its own text, and says nothing about where.
+  if (a.kind === "field" || b.kind === "field") return a === b;
+  const size = Math.hypot(a.transform[0], a.transform[1]);
+  const sizeB = Math.hypot(b.transform[0], b.transform[1]);
+  // No size to measure by: err on the side of joining.
+  if (!size || !sizeB) return true;
+  const ux = a.transform[0] / size;
+  const uy = a.transform[1] / size;
+  if ((b.transform[0] * ux + b.transform[1] * uy) / sizeB < 0.99) return false;
+  if (Math.max(size, sizeB) > 1.25 * Math.min(size, sizeB)) return false;
+  const dx = b.transform[4] - a.transform[4];
+  const dy = b.transform[5] - a.transform[5];
+  const down = dx * uy - dy * ux;
+  if (down < 0.5 * size || down > 3 * size) return false;
+
+  // How far the next line's first word reaches, from its share of the letters.
+  let end = at + 1;
+  while (end < text.length && runOf[end] === runOf[at + 1] && /\S/.test(text[end])) end++;
+  const from = offsetOf[at + 1] / b.str.length;
+  const to = (offsetOf[end - 1] + 1) / b.str.length;
+  // Letters differ in width, so a share is rough unless the word is the line.
+  const slack = size + (to - from < 0.99 ? 0.15 * b.width * (to - from) : 0);
+  const along = dx * ux + dy * uy;
+  return along + b.width * to <= a.width + slack;
 }
 
 /** Read a page's text, form-field values and free-text comments. */
@@ -194,6 +242,7 @@ export async function readPageText(page: PdfPage): Promise<PageText> {
     offsetOf: Int32Array.from(offsetOf),
     runs,
     readable,
+    mayWrap: (at) => wrapsAt(text, runOf, offsetOf, runs, at),
   };
 }
 

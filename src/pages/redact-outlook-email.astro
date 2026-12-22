@@ -33,7 +33,7 @@ import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
 // Tried on an email printed to PDF by Chromium on 22 December 2026, and kept as
 // tests: black-highlighted and white words were still in the PDF, a link's
 // full address was in the file behind its label, and an address broken across
-// two lines was missed or only partly covered by Find.
+// two lines was found whole.
 const MS = {
   save: 'https://support.microsoft.com/en-us/outlook/mail/save-an-outlook-message-as-a-eml-file-a-pdf-file-or-as-a-draft',
   labels:
@@ -64,7 +64,7 @@ const steps: Step[] = [
   },
   {
     name: 'Box what the search missed',
-    text: 'Go down every page, including the older messages quoted at the bottom. Drag a box over anything left, such as a link, a picture or a long address that runs onto a second line. Delete any box you don\'t want.',
+    text: 'Go down every page, including the older messages quoted at the bottom. Drag a box over anything left, such as a link or a picture. Delete any box you don\'t want.',
   },
   {
     name: 'Download, check and send',
@@ -83,7 +83,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'Will the search find every address and phone number?',
-    a: 'No, so read each page yourself. It finds addresses and numbers written in the usual ways. It can miss an address that is split over two lines, or cover only one half of it. It also misses an address tucked inside a long web link, and anything in a picture. Names are only found if you type them.',
+    a: 'No, so read each page yourself. It finds addresses and numbers written in the usual ways. If a narrow column splits an address over two lines, it usually joins the halves, but check that the first half is covered too. It misses an address tucked inside a long web link, and anything in a picture. Names are only found if you type them.',
   },
   {
     q: 'Can the recipient uncover what I blacked out?',

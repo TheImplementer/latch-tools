@@ -367,6 +367,80 @@ test("a form field's value is found and its field blacked out", async ({
   expect(bar.max, "the whole field is under the bar").toBeLessThan(40);
 });
 
+// ---- Addresses broken across lines ----
+
+const LONG = "alexandra.featherstonehaugh@mail.averylongname.example.com";
+const SHORTER = "accounts.receivable@northgate-lettings.co.uk";
+
+/**
+ * A page printed by Chromium, whose narrow columns break the addresses in the
+ * middle of words. Targets are red. The lines around whole addresses are blue:
+ * each looks like it could belong to the address next to it, and doesn't.
+ * Spaced loosely, so that a box's margin doesn't clip the letters below it.
+ */
+async function makeWrappedPdf(): Promise<Uint8Array> {
+  const { chromium } = await import("@playwright/test");
+  const red = (s: string) => `<span style="color:#e11">${s}</span>`;
+  const blue = (s: string) => `<span style="color:#11e">${s}</span>`;
+  const cells = [LONG, SHORTER].flatMap((a) =>
+    [110, 150, 190, 230].map(
+      (w) =>
+        `<div style="float:left;margin:0 24px 18px 0;width:${w}px;overflow-wrap:anywhere">${red(a)}</div>`,
+    ),
+  );
+  const html = `<body style="font:14px/1.7 Arial;margin:0">${cells.join("")}
+<p style="clear:both">${blue("Administration")}<br>${red("jo.lee@example.com")}<br>${blue("www.example.com")}</p>
+<p>${blue("support")}<br>${red("pat.morgan@example.com")}</p>
+<p>${blue("example.org")}<br>${red("sam@example.org")}<br>${blue("Monday to Friday")}</p>
+<p>Write to ${red("kim@example.net")}.<br>${blue("If you call")}, say so.</p></body>`;
+  const browser = await chromium.launch();
+  try {
+    const p = await browser.newPage();
+    await p.setContent(html);
+    return new Uint8Array(await p.pdf({ format: "A4", printBackground: true }));
+  } finally {
+    await browser.close();
+  }
+}
+
+test("an address broken across lines is covered whole, its neighbours are not", async ({
+  page,
+}) => {
+  const source = await makeWrappedPdf();
+  // How much blue there is with every neighbour showing: cover a black word.
+  await open(page, "/redact-pdf/", source);
+  await find(page, "Write to", []);
+  const all = (await countCast(page, (await extractPageImages(await exportPdf(page)))[0], "blue")).n;
+  expect(all).toBeGreaterThan(500);
+
+  await open(page, "/redact-pdf/", source);
+  await find(page, "", ["email"]);
+  // Listed once each, as a person would write them.
+  expect((await page.locator('[data-el="find-list"] .find-text').allTextContents()).sort()).toEqual(
+    [LONG, SHORTER, "jo.lee@example.com", "kim@example.net", "pat.morgan@example.com", "sam@example.org"].sort(),
+  );
+  // Four of each long one, and more boxes than that: the page does break them.
+  for (const a of [LONG, SHORTER])
+    await expect(page.locator('[data-el="find-list"] li').filter({ hasText: a })).toContainText(
+      /(?:[5-9]|1\d) boxes/,
+    );
+  const [img] = await extractPageImages(await exportPdf(page));
+  const left = await countRed(page, img);
+  expect(left.n, `red left at ${left.at}`).toBe(0);
+  const blue = (await countCast(page, img, "blue")).n;
+  expect(Math.abs(blue - all) / all, `${blue} of ${all} blue pixels`).toBeLessThan(0.01);
+});
+
+test("a typed address or name is found where a line breaks it", async ({ page }) => {
+  await open(page, "/redact-pdf/", await makeWrappedPdf());
+  await find(page, "Featherstonehaugh", []);
+  await expect(page.locator('[data-el="find-list"] li')).toHaveCount(1);
+  // One in each of the four columns, and a second box wherever it is broken.
+  await expect(page.locator('[data-el="find-list"] li')).toContainText(/[5-8] boxes/);
+  await find(page, SHORTER, []);
+  await expect(page.locator('[data-el="find-list"] li')).toHaveCount(2);
+});
+
 // ---- Patterns, as plain strings ----
 
 test.describe("patterns", () => {
@@ -424,6 +498,60 @@ test.describe("patterns", () => {
       "nino:AB 12 34\n56 C",
       "card:3782\n822463 10005",
     ]);
+  });
+
+  test("addresses broken across lines are put back together", () => {
+    const got = (text: string, mayWrap?: (at: number) => boolean) =>
+      findMatches(text, "", ["email"], mayWrap).map((m) => m.text);
+    for (const [text, want] of [
+      ["haugh@mail.averylong\nname.example.com", "haugh@mail.averylongname.example.com"],
+      ["jane@exam\nple.com today", "jane@example.com"],
+      ["jane@example.co\nm", "jane@example.com"],
+      ["jane@example.co\n.uk", "jane@example.co.uk"],
+      ["jane@example.\ncom, or", "jane@example.com"],
+      ["alexandra.feather\nstonehaugh@example.com", "alexandra.featherstonehaugh@example.com"],
+      ["accountsrecei\nvable@example.org", "accountsreceivable@example.org"],
+      ["jane.smith\n@example.org", "jane.smith@example.org"],
+      ["<alexa\nndra.fea\nther@ex\nample.c\nom>", "alexandra.feather@example.com"],
+    ])
+      expect(got(text), text).toEqual([want]);
+    // The whole of it is what gets boxed, not only what gets listed.
+    const [m] = findMatches("a jane@exam\nple.com b", "", ["email"]);
+    expect([m.start, m.end]).toEqual([2, 19]);
+  });
+
+  test("whole addresses are not joined to the lines around them", () => {
+    const got = (text: string) => findMatches(text, "", ["email"]).map((m) => m.text);
+    for (const near of [
+      "www.example.com\n@\nwww.example.com",
+      "example.com\n@\nexample.org",
+      "Administration\n@\nExample Ltd",
+      "email\n@\ntel",
+      "write to us by e-mail\n@\nor call",
+      "see details.\n@.\nIf you call",
+      "report.pdf\n@\nbob.jones@example.org",
+      "408-867-2100\n@\n1.2.3",
+    ]) {
+      const found = got(near.replace("@\n", "jo@example.com\n").replace("@.\n", "jo@example.com.\n"));
+      expect(found[0], near).toBe("jo@example.com");
+    }
+    expect(got("jane@example.de\nexample.de")).toEqual(["jane@example.de"]);
+    // A new sentence, though ".io.Me" would pass for an ending.
+    expect(got("Ask jane@example.io.\nMe too.")).toEqual(["jane@example.io"]);
+    // Where the layout says there was room, it wasn't broken.
+    const text = "alexandra.feather\nstonehaugh@example.com";
+    expect(findMatches(text, "", ["email"], () => false).map((m) => m.text)).toEqual([
+      "stonehaugh@example.com",
+    ]);
+  });
+
+  test("a typed word is found where a line breaks it, if it's a whole word", () => {
+    const q = (text: string, s: string) => findMatches(text, s, []).map((m) => m.text);
+    expect(q("Ms Feather\nstone called", "featherstone")).toEqual(["Feather\nstone"]);
+    expect(q("Ms Jane Exam\nple called", "jane example")).toEqual(["Jane Exam\nple"]);
+    expect(q("over the\nreturn", "there")).toEqual([]);
+    expect(q("the\nre", "there")).toEqual(["the\nre"]);
+    expect(q("an\nna", "anna")).toEqual([]);
   });
 
   test("a typed search finds letter-spaced text, and only that", () => {

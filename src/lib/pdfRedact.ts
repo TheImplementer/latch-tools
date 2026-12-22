@@ -746,7 +746,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
           if (gen !== docGen) break;
           if (pt.readable === "garbled" || (pt.readable === "none" && (await pageHasInk(i))))
             unreadable.push(i + 1);
-          const found = findMatches(pt.text, query, kinds);
+          const found = findMatches(pt.text, query, kinds, pt.mayWrap);
           if (found.length) {
             // Boxes are fitted to the ink at twice the editor's resolution:
             // at 1×, a word space in a tight face is only a pixel or two

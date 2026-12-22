@@ -23,7 +23,6 @@ import {
   sampleRect,
   watchOrigins,
 } from "./helpers";
-import { findMatches } from "../src/lib/findPatterns";
 
 const PATH = "/redact-outlook-email/";
 
@@ -300,16 +299,14 @@ test("a browser printout carries what the page says, until it is redacted", asyn
 
   await openEmail(page, source, "printed.pdf");
   await pressFind(page);
-  // The page says an address split over two lines can be missed. If Find
-  // learns to join them, this fails: change the copy in step 3 and the FAQ.
-  const found = await foundTexts(page);
-  expect(found).toContain(WHOLE);
-  expect(found).not.toContain(WRAPPED);
-  // Depending on where the line breaks, one half can still look like an address.
-  const half = findMatches("haugh@mail.averylong\nname.example.com", "", ["email"]);
-  expect(half.map((m) => m.text)).toEqual(["haugh@mail.averylong"]);
+  // The narrow Cc column breaks the long address mid-word, so it takes more than
+  // one box. It is still found whole, and listed once.
+  expect((await foundTexts(page)).sort()).toEqual([WRAPPED, WHOLE].sort());
+  await expect(page.locator('[data-el="find-list"] li').filter({ hasText: WRAPPED })).toContainText(
+    /[2-4] boxes/,
+  );
 
-  // Step 3: box it by hand. The Cc block sits in the top left of the page.
+  // Step 3: box the rest of the line by hand. The Cc block sits in the top left of the page.
   const cc = { x: 0.05, y: 0.13, w: 0.5, h: 0.08 };
   await dragBox(page, page.locator('[data-el="stage"]'), cc);
   const { bytes } = await exportPdf(page);
