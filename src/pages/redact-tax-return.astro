@@ -1,0 +1,392 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import RedactWidget from '../components/RedactWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// This page's job: where the Social Security numbers and other identifiers sit
+// on a US tax return, and how to take them out before sending someone a copy.
+// How redactions fail lives on /unredact-pdf/, the general PDF steps on
+// /redact-pdf/ and statements on /redact-bank-statement/; this page links to
+// them instead of repeating them.
+//
+// Checked on 22 December 2026:
+// - Field positions and line numbers: the 2026 Form 1040 ("Created 11/17/26"),
+//   Schedule 1, Schedule C and Form W-2 PDFs on irs.gov. The IRS redraws the
+//   1040 most years, so recheck every line number when the next form is out.
+// - Transcripts, IP PINs, W-2 truncation, lenders: the pages in IRS below.
+// - Court filings: Federal Rule of Civil Procedure 5.2.
+// - What Find does with a filled 1040: tried on the real form with live fields,
+//   flattened, and printed with dashes, spaces and neither. Typing the number
+//   found it in all five. The automatic SSN option found only the dashed one,
+//   which is why the steps say to type it.
+const IRS = {
+  masked: 'https://www.irs.gov/individuals/about-tax-transcripts',
+  types: 'https://www.irs.gov/individuals/transcript-types-for-individuals-and-ways-to-order-them',
+  ives: 'https://www.irs.gov/individuals/international-taxpayers/income-verification-express-service',
+  ippin: 'https://www.irs.gov/identity-theft-fraud-scams/get-an-identity-protection-pin',
+  w2: 'https://www.irs.gov/instructions/iw2w3',
+};
+const RULE_52 = 'https://www.law.cornell.edu/rules/frcp/rule_5.2';
+
+const steps: Step[] = [
+  {
+    name: 'Open a copy of the return',
+    text: 'Download the return from your tax software as a PDF, then drag it onto the editor or click Browse. Keep the original somewhere safe.',
+  },
+  {
+    name: 'Type your SSN into Find',
+    text: 'Enter your number under Find and black out, then press the button. It boxes every copy it finds in the file, with or without dashes. Do the same for your spouse and each dependent.',
+  },
+  {
+    name: 'Box the bank details and PINs',
+    text: 'On page 2 of Form 1040, drag a box over the routing number, the account number and any PIN. Then go through every other page, because schedules and W-2s have numbers of their own.',
+  },
+  {
+    name: 'Redact, download and check',
+    text: "Press the button, open the new file and read each page before you send it. The covered numbers can't be selected or searched for, because they are no longer in the file.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'Can I black out my SSN on a tax return before sending it?',
+    a: "On a copy you give to a landlord, a broker or anyone else who only needs to see your income, generally yes, as long as they accept it. Tell them the number is covered so it doesn't look like something went wrong. The return you file with the IRS is different: it needs the full number, and so does the person preparing it for you.",
+  },
+  {
+    q: 'Should I leave the last four digits showing?',
+    a: `Only if the person asking wants them. Four digits help someone match the return to other paperwork, and the IRS shows the last four on its own <a href="${IRS.masked}">tax transcripts</a>. If nobody needs to match anything, cover the whole number. The search boxes all nine digits, so to keep four, resize the box or draw one by hand over the first five.`,
+  },
+  {
+    q: 'Where does my SSN appear on a tax return?',
+    a: "On the 2026 Form 1040 it is at the top right of page 1, with your spouse's below it and your dependents' further down the same page. Schedules such as Schedule 1 and Schedule C ask for it again at the top, and a W-2 has it in box a. State returns, worksheets and e-file forms saved in the same PDF can repeat it too.",
+  },
+  {
+    q: 'Can it find the Social Security numbers for me?',
+    a: 'Partly. The Social Security option finds numbers printed with dashes, such as 123-45-6789, or directly after a label. Many returns print the nine digits with no dashes, and the option leaves those alone because routing numbers and other references look the same. Typing the number finds it either way. A scanned or photographed return has no text to search, so draw those boxes by hand.',
+  },
+  {
+    q: 'Is it safe to type my SSN into the search box?',
+    a: 'The search runs inside this page, on the file you opened. What you type isn\'t sent anywhere, saved, or put in the web address. If you would rather not type it, draw the boxes by hand and the result is the same. You can also load the page, switch off your internet connection and then do the whole job. The code is on <a href="https://github.com/TheImplementer/latch-tools">GitHub</a>.',
+  },
+  {
+    q: 'Can the number be recovered from the redacted file?',
+    a: 'Not from a file redacted here. Each page is turned into an image with your boxes drawn into it, and the new PDF is made from those images. A black rectangle added in an ordinary PDF editor is different, because the number is still underneath and can be copied out. <a href="/unredact-pdf/">How redactions get undone</a> has examples.',
+  },
+  {
+    q: 'Will a mortgage lender accept a redacted tax return?',
+    a: `Don't count on it. Lenders usually want complete returns, and may get your records from the IRS directly, with your consent, using <a href="${IRS.ives}">Form 4506-C</a>. Ask before you cover anything, and send the full return through the lender's own upload page and not by email.`,
+  },
+  {
+    q: 'Can I redact a W-2 or a 1099 the same way?',
+    a: `Yes, if it is a PDF. On a W-2 the number is in box a, and it may already be shortened: the IRS lets employers show only the last four digits on <a href="${IRS.w2}">employee copies</a>, but doesn't require it. For a photo of a paper form, use <a href="/redact-image/">Redact an image</a>.`,
+  },
+  {
+    q: 'I only have a paper copy. What should I do?',
+    a: 'Scan it to PDF and draw the boxes here. If you use a marker instead, photocopy or scan the marked page and send that copy, since ink on the original can often be read through against the light.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Redact a tax return", "item": "https://latchtools.com/redact-tax-return/" }
+      ]
+    },
+    howToSchema('How to redact your SSN from a tax return', steps),
+    {
+      "@type": "SoftwareApplication",
+      "name": "Redact a tax return",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Redact a tax return PDF: find and black out Social Security numbers, bank details and PINs while your name and income stay readable. Pages are rebuilt in your browser, so nothing under a box remains in the file.",
+      "url": "https://latchtools.com/redact-tax-return/"
+    },
+    faqSchema(faqs)
+  ]
+};
+const link = 'color:var(--accent-text);font-weight:600';
+---
+<Layout
+  title="How to Redact Your SSN From a Tax Return, Free · Latch Tools"
+  description="Black out Social Security numbers, bank details and PINs on a tax return PDF before you share it. Where each one is on Form 1040, and what to leave visible."
+  ogImage="/og/redact-tax-return.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">Redact a tax return</span>
+        </nav>
+        <h1>How to redact your SSN from a tax return</h1>
+        <p>A landlord or broker who asks for your tax return wants to see your income. The same pages carry your Social Security number, your family's, and often your bank account. Black those out here and send a copy that shows only what was asked for.</p>
+        <TrustPill />
+      </div>
+
+      <RedactWidget heading="Redact your tax return" defaultEffect="blackout" applyLabel="Redact return &amp; download" mode="pdf" findDefaults={['ssn']} />
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to black out an SSN on a tax return, step by step</h2>
+          <p class="sec-desc">Four steps in the editor above. You need the return as a PDF.</p>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- WHERE -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Where the sensitive numbers are on Form 1040</h2>
+      <p>These positions are from the 2026 form. The IRS moves things around from year to year, so on an older return look for the label and not the line number.</p>
+
+      <div class="table-wrap" role="region" aria-label="Sensitive details on Form 1040" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">What</th><th scope="col">Where</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Your SSN</th><td>Page 1, top right</td></tr>
+            <tr><th scope="row">Your spouse's SSN</th><td>Page 1, under yours on a joint return</td></tr>
+            <tr><th scope="row">Dependents' SSNs</th><td>Page 1, row 3 of the Dependents table</td></tr>
+            <tr><th scope="row">A former spouse's SSN</th><td>Page 2, line 26, if you made estimated payments together</td></tr>
+            <tr><th scope="row">Bank routing and account numbers</th><td>Page 2, lines 35b and 35d, if you asked for direct deposit</td></tr>
+            <tr><th scope="row">Identity Protection PINs</th><td>Page 2, beside each signature</td></tr>
+            <tr><th scope="row">Third-party designee's PIN</th><td>Page 2, above the signatures</td></tr>
+            <tr><th scope="row">Your phone number and email</th><td>Page 2, below the signatures</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>An Identity Protection PIN protects you from someone filing a return in your name. The IRS says <a href={IRS.ippin}>not to reveal it to anyone</a> except a tax professional you trust, when you are ready to file. Always cover it.</p>
+
+      <h3>The pages after Form 1040</h3>
+      <p>The PDF from your tax software is usually longer than two pages, and the numbers repeat. Schedules have a box for your SSN at the top. A W-2 shows it in box a. Schedule C may show your business's employer identification number, and a state return may have its own refund section with bank details.</p>
+      <p>If the person asking only needs your income, consider leaving most of those pages out. Two pages with a few boxes are easier to check than forty.</p>
+    </div>
+  </section>
+
+  <!-- WHAT TO KEEP -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What to black out and what to leave visible</h2>
+      <p>This split suits someone checking your income. If they have told you what they need, follow that instead.</p>
+
+      <div class="cover-grid">
+        <div class="cover-col">
+          <h3>Black out</h3>
+          <ul>
+            <li>Every Social Security number: yours, your spouse's and your dependents'.</li>
+            <li>Bank routing and account numbers.</li>
+            <li>Identity Protection PINs and any other PIN.</li>
+            <li>Your dependents' names, unless the reader needs to know who lives with you.</li>
+          </ul>
+        </div>
+        <div class="cover-col">
+          <h3>Leave visible</h3>
+          <ul>
+            <li>Your name and address, so the reader can match the return to you.</li>
+            <li>The tax year at the top of the form.</li>
+            <li>Total income on line 9 and adjusted gross income on line 11a. Line 11b on page 2 repeats it.</li>
+            <li>Wages on line 1a, if the reader is checking a salary.</li>
+          </ul>
+        </div>
+      </div>
+
+      <p>Cover the numbers you don't want seen, and never change one. A visible black box is honest about what it hides. An altered figure can be fraud.</p>
+    </div>
+  </section>
+
+  <!-- WHO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Who is asking, and whether to redact</h2>
+
+      <h3>Landlords and property managers</h3>
+      <p>They usually want proof of income, and a return with the identifiers covered can give them that. Some also run a credit check, which may need your SSN. If so, give it on the screening company's own form instead of leaving it on a document that gets emailed around. Recent bank statements are the other common request, and there is a separate guide to <a href="/redact-bank-statement/">redacting a bank statement</a>.</p>
+
+      <h3>Mortgage lenders</h3>
+      <p>Expect to be asked for complete, unredacted returns. The IRS also runs a service that lets a lender request your tax records <a href={IRS.ives}>with your consent</a>. Ask your loan officer before you cover anything.</p>
+
+      <h3>Courts</h3>
+      <p>In a US federal civil case, anything you file with the court is limited to the last four digits of a Social Security or financial account number, the year of a birth date and a child's initials, unless the court orders otherwise. That is <a href={RULE_52}>Federal Rule of Civil Procedure 5.2</a>, and the job of redacting falls on the person filing, not on the clerk. State courts, which handle most divorce and child support cases, have their own rules. Check them or ask your lawyer.</p>
+
+      <h3>Your tax preparer and the IRS</h3>
+      <p>Don't redact these. They need the full numbers. Use the preparer's secure upload page if there is one.</p>
+
+      <p class="note">This page is general information and not legal, tax or financial advice. Form 1040, the IRS pages linked here and Rule 5.2 were checked on 22 December 2026.</p>
+    </div>
+  </section>
+
+  <!-- TRANSCRIPT -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">An alternative: send an IRS transcript</h2>
+      <p>The IRS can give you a tax return transcript, a free summary of your return with the personal details <a href={IRS.masked}>already partly masked</a>. It shows the last four digits of each SSN and of any account or phone number, the first few letters of names and of the street address, and every dollar amount in full.</p>
+      <p>It covers most lines of the return as you filed it. The IRS says it usually meets the needs of mortgage lenders. You can get one online through your IRS account, or by mail in 5 to 10 days. The IRS explains the <a href={IRS.types}>types of transcript and how to order them</a>.</p>
+      <p>Because your name is cut short too, some landlords may find a transcript harder to match to you than a redacted return. Ask which they would prefer.</p>
+    </div>
+  </section>
+
+  <!-- THE FILE -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Before you send the redacted copy</h2>
+      <ul>
+        <li><strong>Look at every page.</strong> Search can't read a number inside a scanned page or a picture, such as a photographed W-2 added at the end.</li>
+        <li><strong>Check the file name.</strong> Some people save returns under a name or number they wouldn't want to share.</li>
+        <li><strong>Expect an image.</strong> The text in the new PDF can't be selected or searched, including the parts you left visible, and the file is usually larger. There is a limit of 150 pages and 100 MB.</li>
+        <li><strong>If you redacted it somewhere else</strong>, <a href="/check-pdf-redaction/">check the PDF</a> for text still sitting under the boxes.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Questions about redacting a tax return</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+
+      <p class="muted" style="font-size:14px;margin-top:30px">
+        Related: <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/redact-bank-statement/" style={link}>Redact a bank statement</a> · <a href="/check-pdf-redaction/" style={link}>Check a redacted PDF</a> · <a href="/unredact-pdf/" style={link}>Can redacted PDF text be recovered?</a> · <a href="/redact-image/" style={link}>Redact an image</a>
+      </p>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose .sec-title + p {
+    margin-top: 16px;
+  }
+  .prose h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin: 26px 0 0;
+  }
+  .prose h3 + p {
+    margin-top: 8px;
+  }
+  .prose ul,
+  .prose ol {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .prose .note {
+    margin-top: 20px;
+    padding: 14px 16px;
+    font-size: 14.5px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+
+  .cover-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 22px;
+  }
+  @media (max-width: 640px) {
+    .cover-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .cover-col {
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .cover-col h3 {
+    margin: 0 0 10px;
+    font-size: 16px;
+  }
+  .cover-col ul {
+    margin: 0;
+    padding-left: 1.2em;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  th,
+  td {
+    padding: 11px 16px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-2);
+  }
+  th {
+    color: var(--text);
+    font-weight: 600;
+  }
+  tbody tr {
+    border-top: 1px solid var(--border);
+  }
+</style>
