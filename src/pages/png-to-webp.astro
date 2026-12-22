@@ -633,12 +633,10 @@ const structuredData = {
     const ctx = canvas.getContext('2d')!;
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
-    return new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error('Canvas conversion failed'));
-      }, 'image/webp', quality);
-    });
+    // Safari can't encode WebP from a canvas (it returns a PNG instead), so this
+    // helper checks the bytes and falls back to a WASM encoder there.
+    const { canvasToWebp } = await import('../lib/webpEncode');
+    return canvasToWebp(canvas, quality);
   }
 
   cancelBtn.addEventListener('click', () => {

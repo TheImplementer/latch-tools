@@ -76,6 +76,7 @@ export default defineConfig({
       exclude: [
         "@jsquash/avif",
         "@jsquash/jxl",
+        "@jsquash/webp",
         "onnxruntime-web",
         "pdfjs-dist",
       ],

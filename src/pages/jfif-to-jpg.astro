@@ -47,6 +47,11 @@ const structuredData = {
         },
         {
           "@type": "Question",
+          "name": "Is JFIF to JPEG the same as JFIF to JPG?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. JPG and JPEG are the same format, and .jpg and .jpeg are two spellings of its file extension. This tool saves .jpg. If something insists on .jpeg, rename the file. The image data stays exactly the same and only the name changes." }
+        },
+        {
+          "@type": "Question",
           "name": "Why did I get a JFIF file instead of a JPG?",
           "acceptedAnswer": { "@type": "Answer", "text": "Certain browsers and email clients save downloaded JPEG images with a .jfif extension instead of .jpg. It's a long-standing Windows quirk. The image itself is fine and only the extension is unusual. Converting here gives you a normal .jpg." }
         },
@@ -66,8 +71,8 @@ const structuredData = {
 };
 ---
 <Layout
-  title="Convert JFIF to JPG — Free, Private, No Upload · Latch Tools"
-  description="Convert JFIF files to standard JPG in your browser. JFIF is just a JPEG with a different extension. Fix it instantly. Files never leave your device."
+  title="Convert JFIF to JPG (JPEG) — Free, Private, No Upload · Latch Tools"
+  description="Convert JFIF files to standard JPG (JPEG) in your browser. JFIF is just a JPEG with a different extension. Fix it instantly. Files never leave your device."
   ogImage="/og/jfif-to-jpg.png"
 >
   <Fragment slot="head">
@@ -311,6 +316,16 @@ const structuredData = {
 
         <details class="faq-item">
           <summary class="faq-q">
+            Is JFIF to JPEG the same as JFIF to JPG?
+            <span class="pm" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
+            </span>
+          </summary>
+          <p class="faq-a">Yes. JPG and JPEG are the same format, and <code>.jpg</code> and <code>.jpeg</code> are two spellings of its file extension. This tool saves <code>.jpg</code>. If something insists on <code>.jpeg</code>, rename the file. The image data stays exactly the same and only the name changes.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-q">
             Why did I get a JFIF file instead of a JPG?
             <span class="pm" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
@@ -350,7 +365,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:22px">Related tools</h2>
         </div>
       </div>
-      <div class="tool-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="tool-grid" style="grid-template-columns:repeat(4,1fr)">
         <a href="/png-to-jpg/" class="tool-card">
           <div class="tool-ic" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="5" width="2" height="14" rx="1" fill="currentColor" stroke="none" opacity=".22"/><path d="M3 12h5m0 0L5.5 9.5M8 12l-2.5 2.5"/><path d="M21 12h-5m0 0l2.5-2.5M16 12l2.5 2.5"/></svg>
@@ -373,6 +388,14 @@ const structuredData = {
           </div>
           <div class="tool-name">JFIF to PNG</div>
           <div class="tool-desc">For transparency or a lossless copy, convert JFIF to PNG.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+        </a>
+        <a href="/jfif-to-webp/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="10" rx="2.2"/><circle cx="6.8" cy="7.8" r="1.2"/><path d="M3.6 12.4l3.1-3 2.3 2.1L12 8.2l4 3.8"/><path d="M14.5 19.5h6m0 0l-2.4-2.4m2.4 2.4l-2.4 2.4"/></svg>
+          </div>
+          <div class="tool-name">JFIF to WebP</div>
+          <div class="tool-desc">Putting the image on a website? Convert it to WebP.</div>
           <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
         </a>
       </div>
