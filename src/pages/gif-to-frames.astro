@@ -1,0 +1,1164 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: 'Add your GIF',
+    text: 'Drag it onto the box above or click Browse. You will see its size, how many frames it has and how long it runs.',
+  },
+  {
+    name: 'Pick PNG or JPG, then split',
+    text: 'PNG keeps every pixel and any transparency. JPG fills transparent areas with a colour you choose.',
+  },
+  {
+    name: 'Look through the frames',
+    text: 'Use the arrow keys or the buttons to go one frame at a time. Save the frame you are looking at, or tick several.',
+  },
+  {
+    name: 'Download your pictures',
+    text: 'One ticked frame downloads as an ordinary image. Two or more come as a ZIP, numbered in order.',
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'How do I convert a GIF to PNG?',
+    a: 'Add the GIF, leave the format on PNG and press Split into frames. An animated GIF gives you one PNG per frame. A GIF that is a single still picture gives you one PNG. If you only want one moment from an animation, go to that frame and press Save this frame.',
+  },
+  {
+    q: 'Do I lose quality?',
+    a: 'Not with PNG: every pixel has the same colour as in the GIF. It can\'t look better than the GIF either. A GIF frame is usually limited to 256 colours, so the speckled or banded areas you see in the animation will be in the picture too. JPG adds a little compression of its own.',
+  },
+  {
+    q: 'Why are the pictures bigger than the GIF?',
+    a: 'Together they often are. A GIF can store one full picture and then only the parts that change. Here every frame is saved as a complete picture, so the parts that stay the same are saved again each time. If you don\'t need them all, tick the ones you want.',
+  },
+  {
+    q: 'Why do some frames look the same?',
+    a: 'Because the GIF holds them that way. Some programs repeat a picture to make it stay on screen for longer, and small changes such as a blinking cursor are easy to miss. Every frame in the file is shown and none are merged.',
+  },
+  {
+    q: 'What do the times under the frames mean?',
+    a: 'Each one is when that frame appears, counted from the start of the animation. GIFs can ask for a delay of zero or a hundredth of a second, but browsers show those frames for a tenth of a second, so that is how they are counted here. To change the timing itself, use the <a href="/gif-speed-changer/">GIF speed changer</a>.',
+  },
+  {
+    q: 'Is there a limit on size or number of frames?',
+    a: 'The file can be up to 100 MB. There is no fixed limit on frames, and GIFs with several hundred work. What matters is how much memory your device has, because the finished pictures stay in the browser until you download them. If a ZIP is too much for a phone, save the frames in smaller groups.',
+  },
+  {
+    q: 'My GIF is damaged or didn\'t finish downloading. Will it work?',
+    a: 'Often, in part. If the file stops early you get the frames that could be read, with a note saying so. The last of them may be only partly drawn.',
+  },
+  {
+    q: 'Can I put the frames back together as a GIF?',
+    a: 'Not on this page. It only takes GIFs apart. If the aim was a smaller or faster file, you don\'t need to split it first: the <a href="/gif-compressor/">GIF compressor</a> and the <a href="/gif-speed-changer/">speed changer</a> work on the whole animation.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "GIF to frames", "item": "https://latchtools.com/gif-to-frames/" }
+      ]
+    },
+    howToSchema('How to split a GIF into frames', steps),
+    {
+      "@type": "SoftwareApplication",
+      "name": "GIF to Frames",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Split an animated GIF into its separate frames in your browser, look through them one by one, and save them as PNG or JPG.",
+      "url": "https://latchtools.com/gif-to-frames/"
+    },
+    faqSchema(faqs)
+  ]
+};
+
+const related = [
+  { href: '/gif-speed-changer/', name: 'GIF speed changer', desc: 'Make a GIF play faster or slower.' },
+  { href: '/gif-compressor/', name: 'GIF compressor', desc: 'Make a GIF smaller when it is too big to send.' },
+  { href: '/gif-to-mp4/', name: 'GIF to MP4', desc: 'Turn a GIF into a video file.' },
+];
+---
+<Layout
+  title="GIF to Frames: Split a GIF into PNG or JPG · Latch Tools"
+  description="Break an animated GIF into its separate frames. Go through them one by one, then save the ones you want as PNG or JPG, or all of them as a ZIP."
+  ogImage="/og/gif-to-frames.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">GIF to frames</span>
+        </nav>
+        <h1>Split a GIF into frames</h1>
+        <p>Get the still pictures out of an animated GIF. Step through it frame by frame, then save one, a few or all of them as PNG or JPG.</p>
+        <TrustPill />
+      </div>
+
+      <div class="widget" id="widget" role="region" aria-label="GIF to frames">
+        <div class="widget-head">
+          <span class="wt" style="font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:-.01em" id="widget-title">Choose a GIF</span>
+          <span class="fmt-pill" aria-hidden="true">
+            <span class="from">GIF</span>
+            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+            <span class="to" id="fmt-to">PNG</span>
+          </span>
+        </div>
+
+        <!-- STATE: empty / drag -->
+        <div id="state-drop" class="widget-state">
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Drop a GIF here or click to browse" aria-describedby="dz-hint">
+            <div class="dz-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="13" height="12" rx="2"/><path d="M6 5h11a2 2 0 0 1 2 2v9.5M9.5 2H20a2 2 0 0 1 2 2v9"/></svg>
+            </div>
+            <p class="dz-title" id="dz-title">Drag &amp; drop your GIF</p>
+            <p class="dz-or" aria-hidden="true">or</p>
+            <button class="btn btn-secondary" type="button" id="browse-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
+              Browse files
+            </button>
+            <p class="dz-hint" id="dz-hint">One .gif at a time · up to 100&nbsp;MB</p>
+          </div>
+        </div>
+
+        <!-- STATE: ready -->
+        <div id="state-ready" class="widget-state" hidden>
+          <div class="filerow">
+            <span class="file-thumb" id="file-thumb">GIF</span>
+            <div class="file-meta">
+              <div class="file-name" id="file-name"></div>
+              <div class="file-sub" id="file-sub"></div>
+            </div>
+            <button class="icon-btn" type="button" id="remove-btn" aria-label="Remove this GIF">
+              <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>
+            </button>
+          </div>
+          <p class="notice" id="ready-note" hidden></p>
+
+          <fieldset class="fmt">
+            <legend>Save frames as</legend>
+            <label><input type="radio" name="format" value="png" checked /><span><strong>PNG</strong> Exact copy, keeps transparency</span></label>
+            <label><input type="radio" name="format" value="jpg" /><span><strong>JPG</strong> Smaller for photos, no transparency</span></label>
+          </fieldset>
+          <div class="bg-row" id="bg-row" hidden>
+            <label for="bg">Colour behind transparent areas</label>
+            <input type="color" id="bg" value="#ffffff" />
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary grow" type="button" id="split-btn">Split into frames</button>
+          </div>
+        </div>
+
+        <!-- STATE: working -->
+        <div id="state-working" class="widget-state" hidden>
+          <div class="proc">
+            <div class="proc-row">
+              <div class="spinner" aria-hidden="true"></div>
+              <div>
+                <div class="pt">Splitting your GIF</div>
+                <div class="ps" id="proc-status"></div>
+              </div>
+            </div>
+            <div class="bar" role="progressbar" aria-label="Frames done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+              <i id="progress-fill" style="width:0%"></i>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-ghost grow" type="button" id="cancel-btn">Cancel</button>
+          </div>
+        </div>
+
+        <!-- STATE: done -->
+        <div id="state-done" class="widget-state" hidden>
+          <div class="done-head">
+            <div>
+              <div class="rt" id="done-title" tabindex="-1"></div>
+              <div class="rs" id="done-sub"></div>
+            </div>
+            <button class="btn-link" type="button" id="format-btn">Change format</button>
+          </div>
+          <p class="notice" id="done-note" hidden></p>
+
+          <div class="viewer" id="viewer" role="group" aria-label="Frame viewer">
+            <div class="stage" id="stage"></div>
+            <div class="viewer-bar" id="viewer-bar">
+              <button class="view-step" type="button" id="prev-btn" aria-label="Previous frame">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4L6 9l5 5"/></svg>
+              </button>
+              <div class="viewer-label" aria-live="polite">
+                <strong id="view-pos"></strong>
+                <span id="view-time"></span>
+              </div>
+              <button class="view-step" type="button" id="next-btn" aria-label="Next frame">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l5 5-5 5"/></svg>
+              </button>
+              <button class="btn btn-secondary save-one" type="button" id="save-one-btn">Save this frame</button>
+            </div>
+          </div>
+
+          <div id="picker">
+            <div class="pick-bar">
+              <span id="pick-count" role="status"></span>
+              <span class="pick-btns">
+                <button class="btn-link" type="button" id="all-btn">Select all</button>
+                <button class="btn-link" type="button" id="none-btn">Select none</button>
+              </span>
+            </div>
+            <div class="frames" id="frames" role="listbox" aria-multiselectable="true" aria-label="Frames" aria-describedby="pick-hint"></div>
+            <p class="pick-hint" id="pick-hint">Click a frame to view it, or its tick to select it. On a keyboard, arrow keys move and Space ticks.</p>
+          </div>
+
+          <p class="notice notice--bad" id="save-error" role="alert" hidden></p>
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" id="another-btn">Split another GIF</button>
+            <button class="btn btn-primary grow" type="button" id="download-btn">
+              <span id="download-label"></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- STATE: error -->
+        <div id="state-error" class="widget-state" hidden>
+          <div class="err-head" role="alert">
+            <span class="err-badge" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
+            </span>
+            <div>
+              <div class="et" id="err-title"></div>
+              <div class="es" id="err-message"></div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary grow" type="button" id="retry-btn">Choose another file</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:26px">How to break a GIF into frames</h2>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- WHOLE PICTURES -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">You get whole pictures, not fragments</h2>
+      <p>To save space, many GIFs store the first frame in full and then only the rectangle that changed. The player draws each piece on top of what is already there. If you pull those pieces out as they are, you get cut-off scraps with holes in them.</p>
+      <p>This tool does what a player does. It builds the animation up in order and saves the complete picture you would see at each moment.</p>
+
+      <figure class="patches">
+        <svg viewBox="0 0 640 296" role="img" aria-labelledby="patch-title">
+          <title id="patch-title">A ball rolls across the ground in three frames. The file stores the first frame in full and two small patches. The saved pictures are all complete.</title>
+          <defs>
+            <g id="scene">
+              <rect width="150" height="96" class="sky" />
+              <rect y="70" width="150" height="26" class="ground" />
+              <circle cx="122" cy="22" r="9" class="sun" />
+            </g>
+            <clipPath id="patch-2"><rect x="16" y="38" width="66" height="36" /></clipPath>
+            <clipPath id="patch-3"><rect x="50" y="38" width="66" height="36" /></clipPath>
+          </defs>
+          <text x="0" y="16" class="cap">Stored in the GIF</text>
+          <g transform="translate(0 28)">
+            <use href="#scene" /><circle cx="32" cy="56" r="14" class="ball" />
+            <rect width="150" height="96" class="edge" />
+          </g>
+          <g transform="translate(245 28)">
+            <rect width="150" height="96" class="empty" />
+            <g clip-path="url(#patch-2)"><use href="#scene" /><circle cx="66" cy="56" r="14" class="ball" /></g>
+            <rect x="16" y="38" width="66" height="36" class="edge" />
+          </g>
+          <g transform="translate(490 28)">
+            <rect width="149" height="96" class="empty" />
+            <g clip-path="url(#patch-3)"><use href="#scene" /><circle cx="100" cy="56" r="14" class="ball" /></g>
+            <rect x="50" y="38" width="66" height="36" class="edge" />
+          </g>
+          <text x="0" y="172" class="cap">Saved here</text>
+          <g transform="translate(0 184)">
+            <use href="#scene" /><circle cx="32" cy="56" r="14" class="ball" /><rect width="150" height="96" class="edge" />
+          </g>
+          <g transform="translate(245 184)">
+            <use href="#scene" /><circle cx="66" cy="56" r="14" class="ball" /><rect width="150" height="96" class="edge" />
+          </g>
+          <g transform="translate(490 184)">
+            <use href="#scene" /><circle cx="100" cy="56" r="14" class="ball" /><rect width="149" height="96" class="edge" />
+          </g>
+        </svg>
+      </figure>
+    </div>
+  </section>
+
+  <!-- PNG OR JPG -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">GIF to PNG or GIF to JPG?</h2>
+      <p><strong>Choose PNG</strong> unless something won't accept it. It is an exact copy of the frame, transparent areas stay transparent, and text and flat colours stay sharp. Drawings, screen recordings and logos suit it well.</p>
+      <p><strong>Choose JPG</strong> for an upload form or an old program that insists on it. JPG has no transparency, so clear areas are filled with a colour: white, unless you pick another. The quality is fixed at 92%, which is hard to tell from the original on photos and film clips but can leave faint smudges around lettering.</p>
+      <p>JPG isn't always the smaller of the two. GIF frames have few colours, and PNG packs flat areas very tightly, so for a cartoon or a chart the PNG often wins. You can switch with Change format after splitting and compare the totals.</p>
+    </div>
+  </section>
+
+  <!-- FRAME BY FRAME -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Going through a GIF frame by frame</h2>
+      <p>A GIF on a web page usually has no pause button, so it is hard to stop on one moment. Once the GIF is split you can move through it at your own pace, whether or not you save anything.</p>
+      <ul>
+        <li><kbd>←</kbd> and <kbd>→</kbd> go back or forward one frame. Hold one down to run through the animation.</li>
+        <li><kbd>Home</kbd> and <kbd>End</kbd> jump to the first and last frame.</li>
+        <li>In the grid, <kbd>↑</kbd> and <kbd>↓</kbd> move by a row and <kbd>Space</kbd> ticks a frame.</li>
+        <li>To tick a run of frames, tick the first, then hold <kbd>Shift</kbd> and click the last.</li>
+      </ul>
+      <p>The keys work once you have clicked a frame or one of the buttons under the picture.</p>
+    </div>
+  </section>
+
+  <!-- LIMITS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What it won't do</h2>
+      <ul>
+        <li>It reads GIF files only. A file saved from a website can be a WebP or a video even when its name ends in .gif, and the page will tell you if yours is one of those.</li>
+        <li>It doesn't enlarge, sharpen or smooth the frames. They come out at the GIF's own size.</li>
+        <li>It takes one GIF at a time.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:26px">Questions about splitting GIFs</h2>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <!-- RELATED TOOLS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:22px">Other GIF tools</h2>
+      </div>
+      <div class="tool-grid">
+        {related.map((t) => (
+          <a href={t.href} class="tool-card">
+            <div class="tool-name">{t.name}</div>
+            <div class="tool-desc">{t.desc}</div>
+            <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p { margin: 14px 0 0; }
+  .prose ul { margin: 14px 0 0; padding-left: 1.3em; }
+  .prose li + li { margin-top: 8px; }
+  .prose strong { color: var(--text); }
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    padding: 1px 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .patches { margin: 26px 0 0; }
+  .patches svg { display: block; width: 100%; height: auto; }
+  .patches .cap { font: 600 14px var(--sans); fill: var(--text-2); }
+  .patches .sky { fill: var(--surface-soft); }
+  .patches .ground { fill: var(--border-strong); }
+  .patches .sun { fill: #e0a83a; }
+  .patches .ball { fill: var(--accent); }
+  .patches .edge { fill: none; stroke: var(--border-strong); stroke-width: 1.5; }
+  .patches .empty { fill: none; stroke: var(--border-strong); stroke-dasharray: 5 5; }
+
+  .notice {
+    margin: 14px 0 0;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .notice--bad { border-color: var(--danger); }
+
+  /* Format choice */
+  .fmt {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 20px 0 0;
+    padding: 0;
+    border: 0;
+  }
+  .fmt legend { padding: 0; margin-bottom: 8px; font-size: 13.5px; font-weight: 600; }
+  .fmt label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .fmt label:has(input:checked) { border-color: var(--accent); background: var(--accent-weak); }
+  .fmt label:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--ring); }
+  .fmt input { margin: 2px 0 0; accent-color: var(--accent); }
+  .fmt input:focus-visible { box-shadow: none; }
+  .fmt strong { display: block; font-size: 14.5px; color: var(--text); }
+  .bg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+  .bg-row[hidden] { display: none; }
+  .bg-row input {
+    width: 56px;
+    height: 34px;
+    padding: 3px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-xs);
+    background: var(--surface);
+    cursor: pointer;
+  }
+
+  /* Result */
+  .done-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 0 6px;
+  }
+  .done-head .rt { font-family: var(--font-display); font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
+  .done-head .rt:focus { outline: none; box-shadow: none; }
+  .done-head .rs { margin-top: 2px; font-size: 13px; color: var(--text-2); }
+  .done-head .btn-link { flex: 0 0 auto; padding-top: 2px; font-size: 13.5px; }
+
+  .viewer {
+    margin-top: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
+  /* The squares show through where a frame is transparent. */
+  .stage,
+  .frames :global(.pic) {
+    background: repeating-conic-gradient(var(--surface-3) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px;
+  }
+  .stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    padding: 12px;
+  }
+  .stage :global(img) {
+    max-width: 100%;
+    max-height: min(380px, 55vh);
+    width: auto;
+    height: auto;
+  }
+  .viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .viewer-bar[hidden] { display: none; }
+  .view-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .view-step:hover { background: var(--surface-2); }
+  .view-step:disabled { opacity: 0.4; cursor: default; }
+  .viewer-label {
+    /* Wide enough that the buttons don't shift as the numbers grow. */
+    min-width: 118px;
+    text-align: center;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .viewer-label strong { display: block; font-weight: 600; }
+  .viewer-label span { color: var(--text-3); font-size: 12.5px; }
+  .save-one { margin-left: auto; height: 42px; padding: 0 16px; font-size: 14px; }
+
+  .pick-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 18px 6px 8px;
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+  .pick-btns { display: inline-flex; gap: 14px; }
+  .pick-btns .btn-link { font-size: 13.5px; white-space: nowrap; }
+  .pick-hint { margin: 8px 6px 0; font-size: 12.5px; line-height: 1.5; color: var(--text-3); }
+
+  /* The cells are made by the script, hence :global(). */
+  .frames {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+    gap: 8px;
+    max-height: 372px;
+    padding: 8px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .frames :global(.cell) {
+    position: relative;
+    border: 2px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .frames :global(.cell.is-current) { border-color: var(--accent); }
+  .frames :global(.cell:focus-visible) { box-shadow: 0 0 0 3px var(--ring); border-radius: var(--r-sm); }
+  .frames :global(.pic) { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+  .frames :global(.cap) {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px 7px 5px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-3);
+  }
+  .frames :global(.cap b) { font-weight: 600; color: var(--text); }
+  /* A 38px target around a 20px box, so it can be hit with a thumb. */
+  .frames :global(.tick) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    width: 38px;
+    height: 38px;
+    padding: 5px;
+  }
+  .frames :global(.tick svg) {
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface);
+    color: transparent;
+  }
+  .frames :global(.tick:hover svg) { border-color: var(--accent); }
+  .frames :global([aria-selected='true'] .tick svg) {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--button-text);
+  }
+
+  @media (max-width: 480px) {
+    .fmt { grid-template-columns: 1fr; }
+    .viewer-bar { flex-wrap: wrap; }
+    .viewer-label { flex: 1; }
+    .save-one { flex: 1 0 100%; }
+    .pick-bar, .pick-btns .btn-link { font-size: 13px; }
+    .pick-btns { gap: 8px; }
+    /* The drawing shrinks to about half size here, and its labels with it. */
+    .patches .cap { font-size: 25px; }
+    .frames { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  }
+</style>
+
+<script>
+  import { createDropzone } from '../lib/dropzone';
+  import { attachThumb } from '../lib/thumbs';
+  import type { FrameFormat, GifSummary, SplitFrame } from '../lib/gifFrames';
+  import type { SplitReply, SplitRequest } from '../lib/gifFrames.worker';
+
+  // The reader, encoder and worker load once a file has been picked, and jszip
+  // when a ZIP is asked for. This script is only the interface.
+  const engine = () => import('../lib/gifFrames');
+
+  const MAX_BYTES = 100 * 1024 * 1024;
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  const widget = $('widget');
+  const title = $('widget-title');
+  const grid = $('frames');
+  const stage = $('stage');
+  const downloadBtn = $<HTMLButtonElement>('download-btn');
+  const bg = $<HTMLInputElement>('bg');
+  const STATES = ['drop', 'ready', 'working', 'done', 'error'] as const;
+  const TITLES = {
+    drop: 'Choose a GIF',
+    ready: 'GIF ready',
+    working: 'Splitting…',
+    done: 'Your frames',
+    error: 'Something went wrong',
+  };
+
+  function show(state: (typeof STATES)[number]) {
+    for (const s of STATES) $(`state-${s}`).hidden = s !== state;
+    title.textContent = TITLES[state];
+  }
+
+  let file: File | null = null;
+  let bytes: Uint8Array<ArrayBuffer> | null = null;
+  let summary: GifSummary | null = null;
+  let frames: SplitFrame[] = [];
+  /** When each frame appears and how long it stays, in milliseconds. */
+  let starts: number[] = [];
+  let lengths: number[] = [];
+  /** The format the frames on screen were made in. */
+  let format: FrameFormat = 'png';
+  let selected = new Set<number>();
+  let current = 0;
+  /** The last frame ticked by hand, where a Shift+click range starts. */
+  let anchor = 0;
+  let cells: HTMLElement[] = [];
+  let thumbUrls: string[] = [];
+  let viewUrl = '';
+  let worker: Worker | null = null;
+  /** Changes with every new file, split, cancel or reset. Work that finishes
+      after an await and finds a different number belongs to an old job. */
+  let job = 0;
+
+  const formatBytes = (b: number) =>
+    b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`;
+
+  function clock(ms: number) {
+    const s = ms / 1000;
+    if (s < 60) return `${s.toFixed(2)} s`;
+    return `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
+  }
+
+  const chosenFormat = () =>
+    document.querySelector<HTMLInputElement>('input[name="format"]:checked')!.value as FrameFormat;
+
+  // ---- Choosing a file ----
+
+  /** Stop any work and let go of the finished frames. */
+  function clearFrames() {
+    job++;
+    worker?.terminate();
+    worker = null;
+    for (const url of thumbUrls) URL.revokeObjectURL(url);
+    if (viewUrl) URL.revokeObjectURL(viewUrl);
+    thumbUrls = [];
+    viewUrl = '';
+    frames = [];
+    cells = [];
+    selected.clear();
+    grid.replaceChildren();
+    stage.replaceChildren();
+  }
+
+  function reset() {
+    clearFrames();
+    file = bytes = summary = null;
+    show('drop');
+  }
+
+  function fail(heading: string, message: string) {
+    clearFrames();
+    file = bytes = summary = null;
+    $('err-title').textContent = heading;
+    $('err-message').textContent = message;
+    show('error');
+  }
+
+  /** What a file that isn't a GIF really is, going by its first bytes. */
+  function realType(b: Uint8Array) {
+    const text = String.fromCharCode(...b.subarray(0, 12));
+    if (text.startsWith('RIFF') && text.endsWith('WEBP')) return 'a WebP image';
+    if (text.slice(4, 8) === 'ftyp') return 'a video, or a newer image format such as HEIC';
+    if (text.startsWith('\x89PNG')) return 'a PNG image';
+    if (text.startsWith('\xff\xd8\xff')) return 'a JPG image';
+    if (text.startsWith('\x1aE\xdf\xa3')) return 'a WebM video';
+    return null;
+  }
+
+  async function open(list: File[]) {
+    const picked = list.find((f) => f.type === 'image/gif' || /\.gif$/i.test(f.name)) ?? list[0];
+    clearFrames();
+    const mine = job;
+    if (picked.size > MAX_BYTES) {
+      fail('That file is too large', `${picked.name} is ${formatBytes(picked.size)}. The limit is 100 MB.`);
+      return;
+    }
+    let data: Uint8Array<ArrayBuffer>;
+    let lib: Awaited<ReturnType<typeof engine>>;
+    try {
+      [data, lib] = await Promise.all([picked.arrayBuffer().then((b) => new Uint8Array(b)), engine()]);
+    } catch {
+      if (mine === job) fail("We couldn't open that file", 'Your browser could not read it. Check that it is still there and try again.');
+      return;
+    }
+    if (mine !== job) return;
+    try {
+      summary = lib.inspectGif(data);
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === 'NOT_GIF') {
+        const really = realType(data);
+        fail(
+          "That isn't a GIF",
+          really && /\.gif$/i.test(picked.name)
+            ? `${picked.name} ends in .gif, but inside it is ${really}. This page can only split real GIF files.`
+            : `${picked.name} is ${really ?? 'not in GIF format'}. This page can only split GIF files.`,
+        );
+      } else if (code === 'TOO_BIG') {
+        fail('That GIF is too large', 'Its frames have more than 64 million pixels each, which is more than this page can handle.');
+      } else {
+        fail("We couldn't read that GIF", `${picked.name} is damaged, and no picture could be found in it. If you downloaded it, try downloading it again.`);
+      }
+      return;
+    }
+
+    file = picked;
+    bytes = data;
+    const { width, height } = summary.gif;
+    lengths = summary.lengths;
+    starts = [];
+    let total = 0;
+    for (const ms of lengths) {
+      starts.push(total);
+      total += ms;
+    }
+    const n = lengths.length;
+    $('file-name').textContent = picked.name;
+    $('file-sub').textContent = [
+      formatBytes(picked.size),
+      `${width} × ${height}`,
+      n === 1 ? '1 frame (still)' : `${n} frames`,
+      ...(n === 1 ? [] : [clock(total)]),
+    ].join(' · ');
+    $('file-thumb').textContent = 'GIF';
+    attachThumb($('file-thumb'), picked);
+    const note = $('ready-note');
+    note.hidden = list.length === 1;
+    note.textContent = `You added ${list.length} files. This page takes one at a time, so only ${picked.name} was opened.`;
+    updateFormat();
+    show('ready');
+  }
+
+  const dz = createDropzone({
+    dropzone: $('dropzone'),
+    fileInput: $<HTMLInputElement>('file-input'),
+    browseBtn: $('browse-btn'),
+    dzTitle: $('dz-title'),
+    idleLabel: 'Drag & drop your GIF',
+    dropLabel: 'Drop to open it',
+    onFiles: open,
+  });
+
+  // In the other states a dropped file would make the browser leave the page and
+  // lose the frames. Take it as the next GIF instead. The drop zone has already
+  // called preventDefault() on the events it handled.
+  widget.addEventListener('dragover', (e) => e.preventDefault());
+  widget.addEventListener('drop', (e) => {
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+    const dropped = Array.from(e.dataTransfer?.files ?? []);
+    if (dropped.length) open(dropped);
+  });
+
+  // ---- Options ----
+
+  function updateFormat() {
+    const f = chosenFormat();
+    $('fmt-to').textContent = f.toUpperCase();
+    $('bg-row').hidden = f !== 'jpg';
+    $('split-btn').textContent =
+      lengths.length === 1 ? `Convert to ${f.toUpperCase()}` : 'Split into frames';
+  }
+  for (const radio of document.querySelectorAll('input[name="format"]')) {
+    radio.addEventListener('change', updateFormat);
+  }
+
+  // ---- Splitting ----
+
+  function progress(done: number) {
+    const total = lengths.length;
+    const pct = Math.round((done / total) * 100);
+    $('proc-status').textContent = `${done} of ${total} frames`;
+    $('progress-fill').style.width = `${pct}%`;
+    $('progress-bar').setAttribute('aria-valuenow', String(pct));
+  }
+
+  /** Resolves true when finished, false when this thread can't do the job. */
+  function splitInWorker(request: SplitRequest, onFrame: (f: SplitFrame) => void) {
+    return new Promise<boolean>((resolve, reject) => {
+      const w = new Worker(new URL('../lib/gifFrames.worker.ts', import.meta.url), { type: 'module' });
+      worker = w;
+      let started = false;
+      w.onmessage = (e: MessageEvent<SplitReply>) => {
+        const m = e.data;
+        if (m.type === 'frame') {
+          started = true;
+          onFrame(m.frame);
+          return;
+        }
+        w.terminate();
+        if (m.type === 'failed') reject(new Error(m.message));
+        else resolve(m.type === 'done');
+      };
+      w.onerror = (e) => {
+        e.preventDefault();
+        w.terminate();
+        // Never got going: the browser may not run module workers at all.
+        if (started) reject(new Error(e.message));
+        else resolve(false);
+      };
+      w.postMessage(request);
+    });
+  }
+
+  async function split() {
+    if (!bytes || !summary) return;
+    clearFrames();
+    const mine = job;
+    const { gif } = summary;
+    const request: SplitRequest = { bytes, opts: { format: chosenFormat(), background: bg.value } };
+    format = request.opts.format;
+    progress(0);
+    show('working');
+    $('cancel-btn').focus({ preventScroll: true });
+
+    const made: SplitFrame[] = [];
+    const onFrame = (f: SplitFrame) => {
+      if (mine !== job) return;
+      made.push(f);
+      progress(made.length);
+    };
+    try {
+      const finished = await splitInWorker(request, onFrame).catch((err) => {
+        // `new Worker` itself throws where workers are blocked or missing.
+        if (made.length) throw err;
+        return false;
+      });
+      if (mine !== job) return;
+      if (!finished) {
+        const { splitFrames } = await engine();
+        for await (const f of splitFrames(request.bytes, gif, request.opts)) {
+          onFrame(f);
+          // Let the page repaint and take a click on Cancel.
+          await new Promise((r) => setTimeout(r));
+          if (mine !== job) return;
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      if (mine !== job) return;
+      fail(
+        "We couldn't split that GIF",
+        'The browser stopped part-way, most likely because it ran out of memory. Closing other tabs can help, and so can a smaller GIF.',
+      );
+      return;
+    }
+    if (mine !== job) return;
+    worker = null;
+    frames = made;
+    showFrames();
+  }
+
+  // ---- Looking through the frames ----
+
+  function showFrames() {
+    const n = frames.length;
+    const size = frames.reduce((sum, f) => sum + f.blob.size, 0);
+    const kind = format.toUpperCase();
+    $('done-title').textContent = n === 1 ? `Your ${kind} is ready` : `${n} frames ready`;
+    $('done-sub').textContent = `${n === 1 ? '' : `${kind} · `}${formatBytes(size)}${n === 1 ? '' : ' in all'}`;
+    $('viewer-bar').hidden = $('picker').hidden = n === 1;
+
+    const note = $('done-note');
+    note.hidden = !summary!.cutShort;
+    if (summary!.cutShort) {
+      note.textContent =
+        `This GIF ends early, so part of the file is missing. ${n === 1 ? 'One frame' : `${n} frames`} could be read` +
+        (summary!.lastIsPartial ? `, and ${n === 1 ? 'it' : 'the last one'} is only partly drawn.` : '.');
+    }
+
+    const list = document.createDocumentFragment();
+    cells = frames.map((f, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.id = `frame-${i + 1}`;
+      cell.setAttribute('role', 'option');
+      cell.setAttribute('aria-label', `Frame ${i + 1}, at ${clock(starts[i])}`);
+      cell.tabIndex = -1;
+      const url = URL.createObjectURL(f.thumb ?? f.blob);
+      thumbUrls.push(url);
+      cell.innerHTML = `
+        <img class="pic" alt="" loading="lazy" decoding="async" draggable="false" src="${url}">
+        <div class="cap"><b>${i + 1}</b><span>${clock(starts[i])}</span></div>
+        <span class="tick"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.5l3 3 6-6.5"/></svg></span>`;
+      list.append(cell);
+      return cell;
+    });
+    grid.replaceChildren(list);
+    $('save-error').hidden = true;
+    show('done');
+    selectAll(true);
+    view(0);
+    $('done-title').focus({ preventScroll: true });
+  }
+
+  async function view(index: number) {
+    const i = Math.max(0, Math.min(frames.length - 1, index));
+    cells[current]?.classList.remove('is-current');
+    cells[current]?.setAttribute('tabindex', '-1');
+    current = i;
+    const cell = cells[i];
+    cell.classList.add('is-current');
+    cell.tabIndex = 0;
+    // Scroll the grid only. scrollIntoView() would move the page as well, away
+    // from the picture being looked at.
+    if (cell.offsetTop < grid.scrollTop) grid.scrollTop = cell.offsetTop - 8;
+    const below = cell.offsetTop + cell.offsetHeight - grid.clientHeight;
+    if (below > grid.scrollTop) grid.scrollTop = below + 8;
+
+    $('view-pos').textContent = `Frame ${i + 1} of ${frames.length}`;
+    $('view-time').textContent = `${clock(starts[i])}, for ${clock(lengths[i])}`;
+    $<HTMLButtonElement>('prev-btn').disabled = i === 0;
+    $<HTMLButtonElement>('next-btn').disabled = i === frames.length - 1;
+
+    // Decode before swapping, so stepping doesn't flash an empty box.
+    const mine = job;
+    const url = URL.createObjectURL(frames[i].blob);
+    const img = new Image(summary!.gif.width, summary!.gif.height);
+    img.alt = frames.length === 1 ? 'The picture' : `Frame ${i + 1}`;
+    img.src = url;
+    await img.decode().catch(() => {});
+    if (mine !== job || current !== i) {
+      URL.revokeObjectURL(url);
+      return;
+    }
+    if (viewUrl) URL.revokeObjectURL(viewUrl);
+    viewUrl = url;
+    stage.replaceChildren(img);
+  }
+
+  $('prev-btn').addEventListener('click', () => view(current - 1));
+  $('next-btn').addEventListener('click', () => view(current + 1));
+
+  $('state-done').addEventListener('keydown', (e) => {
+    const inGrid = grid.contains(e.target as Node);
+    if (frames.length < 2 || (!inGrid && !$('viewer').contains(e.target as Node))) return;
+    if (inGrid && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      selectAll(true);
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (inGrid && e.key === ' ') {
+      e.preventDefault();
+      toggle(current, false);
+      return;
+    }
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const moves: Record<string, number> = {
+      ArrowLeft: current - 1,
+      ArrowRight: current + 1,
+      Home: 0,
+      End: frames.length - 1,
+      ...(inGrid && { ArrowUp: current - columns, ArrowDown: current + columns }),
+    };
+    if (!(e.key in moves)) return;
+    e.preventDefault();
+    const to = moves[e.key];
+    // Up from the top row or down from the bottom one stays where it is.
+    if (to >= 0 && to < frames.length) view(to);
+    if (inGrid) cells[current].focus();
+    // A button that has just been disabled drops the focus, and the keys with it.
+    else if ((document.activeElement as HTMLButtonElement | null)?.disabled !== false)
+      $(current === 0 ? 'next-btn' : 'prev-btn').focus({ preventScroll: true });
+  });
+
+  // ---- Selecting ----
+
+  function updateSelection() {
+    const n = selected.size;
+    const total = frames.length;
+    cells.forEach((cell, i) => cell.setAttribute('aria-selected', String(selected.has(i))));
+    $('pick-count').textContent = `${n} of ${total} selected`;
+    const kind = format.toUpperCase();
+    const only = selected.values().next().value;
+    $('download-label').textContent =
+      total === 1 ? `Download ${kind}`
+      : n === 0 ? 'Select frames to download'
+      : n === 1 ? `Download frame ${only! + 1} · ${kind}`
+      : `Download ${n} frames · ZIP`;
+    downloadBtn.disabled = n === 0;
+  }
+
+  function selectAll(on: boolean) {
+    selected = new Set(on ? frames.keys() : []);
+    anchor = 0;
+    updateSelection();
+  }
+
+  function toggle(index: number, range: boolean) {
+    const on = !selected.has(index);
+    const from = range ? Math.min(anchor, index) : index;
+    const to = range ? Math.max(anchor, index) : index;
+    for (let i = from; i <= to; i++) {
+      if (on) selected.add(i);
+      else selected.delete(i);
+    }
+    anchor = index;
+    updateSelection();
+  }
+
+  $('all-btn').addEventListener('click', () => selectAll(true));
+  $('none-btn').addEventListener('click', () => selectAll(false));
+
+  grid.addEventListener('click', (e) => {
+    const target = e.target as Element;
+    const cell = target.closest<HTMLElement>('.cell');
+    if (!cell) return;
+    const i = cells.indexOf(cell);
+    if (e.shiftKey || target.closest('.tick')) toggle(i, e.shiftKey);
+    view(i);
+    cell.focus({ preventScroll: true });
+  });
+
+  // ---- Saving ----
+
+  function save(blob: Blob, name: string) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  async function saveFrame(i: number) {
+    const { frameName } = await engine();
+    if (file && frames[i]) save(frames[i].blob, frameName(file.name, i, frames.length, format));
+  }
+
+  $('save-one-btn').addEventListener('click', () => saveFrame(current));
+
+  downloadBtn.addEventListener('click', async () => {
+    const picks = [...selected].sort((a, b) => a - b);
+    if (picks.length === 1) {
+      saveFrame(picks[0]);
+      return;
+    }
+    const mine = job;
+    const source = file!.name;
+    const label = $('download-label');
+    downloadBtn.disabled = true;
+    label.textContent = 'Making the ZIP…';
+    $('save-error').hidden = true;
+    try {
+      const [{ default: JSZip }, { frameName }] = await Promise.all([import('jszip'), engine()]);
+      const zip = new JSZip();
+      for (const i of picks) zip.file(frameName(source, i, frames.length, format), frames[i].blob);
+      // PNG and JPG are already compressed, so the ZIP only holds them together.
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }, (m) => {
+        if (mine === job) label.textContent = `Making the ZIP… ${Math.round(m.percent)}%`;
+      });
+      if (mine === job) save(blob, `${source.replace(/\.gif$/i, '') || 'gif'}-frames.zip`);
+    } catch (err) {
+      console.error(err);
+      if (mine === job) {
+        $('save-error').textContent =
+          "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer frames at a time.";
+        $('save-error').hidden = false;
+      }
+    }
+    if (mine === job) updateSelection();
+  });
+
+  // ---- Moving between states ----
+
+  function backToReady() {
+    clearFrames();
+    updateFormat();
+    show('ready');
+    $('split-btn').focus({ preventScroll: true });
+  }
+
+  $('split-btn').addEventListener('click', split);
+  $('cancel-btn').addEventListener('click', backToReady);
+  $('format-btn').addEventListener('click', backToReady);
+  $('remove-btn').addEventListener('click', reset);
+  $('another-btn').addEventListener('click', reset);
+  $('retry-btn').addEventListener('click', () => {
+    reset();
+    dz.openPicker();
+  });
+
+  widget.dataset.ready = 'true';
+</script>

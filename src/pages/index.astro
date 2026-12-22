@@ -52,6 +52,7 @@ import TrustPill from '../components/TrustPill.astro';
             <a class="tool-row" href="/redact-pdf/" data-tool-row><span class="format-label">pdf · redact</span><span class="tool-name">Redact a PDF</span><span class="tool-description">Black out text so it can't be copied back out</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/redact-bank-statement/" data-tool-row><span class="format-label">pdf · statement</span><span class="tool-name">Redact a bank statement</span><span class="tool-description">Hide account details and transactions, keep your income readable</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/redact-tax-return/" data-tool-row><span class="format-label">pdf · tax</span><span class="tool-name">Redact a tax return</span><span class="tool-description">Black out Social Security numbers and bank details before you share it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/redact-outlook-email/" data-tool-row><span class="format-label">pdf · email</span><span class="tool-name">Redact an Outlook email</span><span class="tool-description">Black out names and addresses in an email before sharing</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/subject-access-request-redaction/" data-tool-row><span class="format-label">pdf · sar</span><span class="tool-name">Redact a SAR response</span><span class="tool-description">What to take out of a subject access request response, and how</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/check-pdf-redaction/" data-tool-row><span class="format-label">pdf · check</span><span class="tool-name">Check a redacted PDF</span><span class="tool-description">Find pages where text is still sitting under a black box</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/redact-image/" data-tool-row><span class="format-label">redact</span><span class="tool-name">Redact an image</span><span class="tool-description">Black out details permanently, with nothing left underneath</span><span class="tool-arrow" aria-hidden="true">→</span></a>
@@ -71,6 +72,16 @@ import TrustPill from '../components/TrustPill.astro';
           <h3>Sign</h3>
           <div class="tool-list">
             <a class="tool-row" href="/sign-pdf/" data-tool-row><span class="format-label">pdf · sign</span><span class="tool-name">Sign a PDF</span><span class="tool-description">Draw, type or upload a signature and place it on any page</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+          </div>
+        </section>
+
+        <section class="tool-group" data-tool-group>
+          <h3>GIFs</h3>
+          <div class="tool-list">
+            <a class="tool-row" href="/gif-speed-changer/" data-tool-row><span class="format-label">gif · speed</span><span class="tool-name">GIF speed changer</span><span class="tool-description">Speed up or slow down a GIF without losing quality</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/gif-compressor/" data-tool-row><span class="format-label">gif · smaller</span><span class="tool-name">GIF compressor</span><span class="tool-description">Make a GIF smaller when it is too big to send</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/gif-to-frames/" data-tool-row><span class="format-label">gif · frames</span><span class="tool-name">GIF to frames</span><span class="tool-description">Save the frames of a GIF as PNG or JPG pictures</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/gif-to-mp4/" data-tool-row><span class="format-label">.gif → .mp4</span><span class="tool-name">GIF to MP4</span><span class="tool-description">Turn an animated GIF into a video, timing intact</span><span class="tool-arrow" aria-hidden="true">→</span></a>
           </div>
         </section>
 
@@ -106,6 +117,8 @@ import TrustPill from '../components/TrustPill.astro';
             <a class="tool-row" href="/jfif-to-jpg/" data-tool-row><span class="format-label">.jfif → .jpg</span><span class="tool-name">JFIF to JPG</span><span class="tool-description">Fix a .jfif so any app can open it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/jfif-to-png/" data-tool-row><span class="format-label">.jfif → .png</span><span class="tool-name">JFIF to PNG</span><span class="tool-description">Turn a .jfif into a lossless PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/jfif-to-webp/" data-tool-row><span class="format-label">.jfif → .webp</span><span class="tool-name">JFIF to WebP</span><span class="tool-description">Turn a .jfif into a WebP for the web</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/tiff-to-jpg/" data-tool-row><span class="format-label">.tiff → .jpg</span><span class="tool-name">TIFF to JPG</span><span class="tool-description">Turn TIFF scans and photos into JPGs, every page included</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/tiff-to-png/" data-tool-row><span class="format-label">.tiff → .png</span><span class="tool-name">TIFF to PNG</span><span class="tool-description">Lossless copies of TIFF scans, faxes and line art</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/svg-to-jpg/" data-tool-row><span class="format-label">.svg → .jpg</span><span class="tool-name">SVG to JPG</span><span class="tool-description">Rasterise vector SVGs to a JPG at any size</span><span class="tool-arrow" aria-hidden="true">→</span></a>
             <a class="tool-row" href="/svg-to-png/" data-tool-row><span class="format-label">.svg → .png</span><span class="tool-name">SVG to PNG</span><span class="tool-description">Rasterise vector SVGs to PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
           </div>

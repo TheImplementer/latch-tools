@@ -25,7 +25,7 @@ That single `fetch(` is a **GET for a static file on this site's own origin**: t
 
 The only external URLs referenced in the codebase are `schema.org` and `w3.org` (XML/JSON-LD namespace identifiers — not network requests), the site's own canonical URLs, and documentation links in comments and page copy.
 
-**The bundled libraries, in fairness.** Greps over `src/` cover the code this project wrote, so it's worth being straight about the one dependency that does have a network layer of its own. The PDF tools use Mozilla's [pdf.js](https://github.com/mozilla/pdf.js), which can load a document either from a URL or from bytes you hand it. We always hand it bytes we already hold ([`src/lib/pdf.ts`](src/lib/pdf.ts)), so that path is never used. What it does fetch is its own static assets — the worker, the JBIG2/JPEG 2000/colour decoders, character maps and font data — and all of them are served from this origin out of [`public/pdfjs/`](public/pdfjs/), never a CDN, for the same reason the ONNX runtime binary is. A Playwright test asserts that a full redaction round-trip makes **no off-origin request of any kind**; `npm test` runs it in both Chromium and WebKit.
+**The bundled libraries, in fairness.** Greps over `src/` cover the code this project wrote, so it's worth being straight about the libraries that contain network code of their own. The PDF tools use Mozilla's [pdf.js](https://github.com/mozilla/pdf.js), which can load a document either from a URL or from bytes you hand it. We always hand it bytes we already hold ([`src/lib/pdf.ts`](src/lib/pdf.ts)), so that path is never used. What it does fetch is its own static assets — the worker, the JBIG2/JPEG 2000/colour decoders, character maps and font data — and all of them are served from this origin out of [`public/pdfjs/`](public/pdfjs/), never a CDN, for the same reason the ONNX runtime binary is. A Playwright test asserts that a full redaction round-trip makes **no off-origin request of any kind**; `npm test` runs it in both Chromium and WebKit. The TIFF tools take their JPEG decoder and fax code tables from [utif2](https://www.npmjs.com/package/utif2), which also includes a helper that loads images by URL. We never call it ([`src/lib/tiff.ts`](src/lib/tiff.ts)), and the TIFF tests check that nothing leaves the origin either. The WebAssembly codecs' loaders can fetch too, and what they fetch is their own `.wasm` file from this site.
 
 **Face detection runs on your device too.** Most tools that offer automatic face blurring upload your photo to a server to find the faces. This one downloads a small open-source model ([YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), MIT) into your browser instead and runs it locally, so the image still never moves. The ONNX runtime's WebAssembly binary is self-hosted for the same reason — it is served from this origin, never a CDN.
 
@@ -33,7 +33,9 @@ The only external URLs referenced in the codebase are `schema.org` and `w3.org` 
 
 ## Tools
 
-**Convert** — HEIC→JPG/PNG · PNG↔JPG · WebP↔JPG/PNG/AVIF · AVIF→JPG/PNG/WebP · PNG/JPG→AVIF · JPEG&nbsp;XL (JXL↔PNG/JPG, PNG/JPG→JXL) · SVG→PNG/JPG · JFIF→JPG/PNG
+**Convert** — HEIC→JPG/PNG · PNG↔JPG · WebP↔JPG/PNG/AVIF · AVIF→JPG/PNG/WebP · PNG/JPG→AVIF · JPEG&nbsp;XL (JXL↔PNG/JPG, PNG/JPG→JXL) · SVG→PNG/JPG · JFIF→JPG/PNG/WebP · TIFF→JPG/PNG · GIF→MP4 · GIF→PNG/JPG frames
+
+**GIFs** — change the speed · compress, resize or drop frames
 
 **Redact & protect** — [view](https://latchtools.com/exif-viewer/) and remove photo metadata · blur faces (with on-device auto-detection) · blur license plates · pixelate regions · black-box redaction · [redact PDFs](https://latchtools.com/redact-pdf/)
 

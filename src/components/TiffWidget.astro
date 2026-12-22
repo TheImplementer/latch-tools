@@ -1,0 +1,677 @@
+---
+// The converter on /tiff-to-jpg/ and /tiff-to-png/. The two pages differ only in
+// the options and wording; reading and writing the files happens in
+// src/lib/tiff.worker.ts.
+import type { OutputFormat } from '../lib/tiff.worker';
+
+export interface Props {
+  format: OutputFormat;
+}
+const { format } = Astro.props;
+const name = format.toUpperCase();
+---
+
+<div class="widget" data-el="widget" data-format={format} role="region" aria-label={`TIFF to ${name} converter`}>
+  <div class="widget-head">
+    <span class="wt tw-heading" data-el="heading">Convert your images</span>
+    <span class="fmt-pill" aria-hidden="true">
+      <span class="from">TIFF</span>
+      <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+      <span class="to">{name}</span>
+    </span>
+  </div>
+
+  <div class="widget-state" data-panel="drop">
+    <div class="dropzone" data-el="dropzone" role="button" tabindex="0" aria-label="Drop TIFF files here or click to browse" aria-describedby="tw-hint">
+      <div class="dz-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h7l4 4V17a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 6.5 17V5A1.5 1.5 0 0 1 8 3.5z"></path><path d="M14.5 3.5V8H19"></path><path d="M3.5 8v11.5A1.5 1.5 0 0 0 5 21h9.5"></path></svg>
+      </div>
+      <p class="dz-title" data-el="dz-title">Drag &amp; drop your TIFF files</p>
+      <p class="dz-or" aria-hidden="true">or</p>
+      <button class="btn btn-secondary" type="button" data-el="browse-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"></path></svg>
+        Browse files
+      </button>
+      <p class="dz-hint" id="tw-hint">Accepts .tif and .tiff · up to 10 files, 50 MB each</p>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="selected" hidden>
+    <div class="filelist file-list" data-el="files" role="group" aria-label="Selected files"></div>
+    <p class="batch-summary" data-el="summary" aria-live="polite"></p>
+    <p class="tw-left-out" data-el="left-out" role="status" hidden></p>
+    {
+      format === 'jpg' && (
+        <div class="opts">
+          <div class="opt">
+            <label for="tw-quality">Quality</label>
+            <input class="slider" type="range" min="40" max="100" value="92" id="tw-quality" data-el="quality" />
+            <output class="val" for="tw-quality" data-el="quality-value">92%</output>
+          </div>
+          <div class="opt">
+            <label for="tw-background">Transparent areas filled with</label>
+            <input class="tw-colour" type="color" value="#ffffff" id="tw-background" data-el="background" />
+          </div>
+        </div>
+      )
+    }
+    <div class="actions">
+      <button class="btn btn-primary grow" type="button" data-el="convert-btn">
+        <span data-el="convert-label">Convert to {name}</span>
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="working" hidden>
+    <div class="proc">
+      <div class="proc-row">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <div class="pt">Converting to {name}</div>
+          <div class="ps" data-el="status" role="status"></div>
+        </div>
+      </div>
+      <div class="bar" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-el="bar">
+        <i data-el="bar-fill" style="width:0%"></i>
+      </div>
+      <div class="proc-pct">
+        <span data-el="percent">0%</span>
+        <span>Converting…</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost grow" type="button" data-el="cancel-btn">Cancel</button>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="done" hidden>
+    <div class="result-head">
+      <span class="result-badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
+      </span>
+      <div>
+        <div class="rt" data-el="done-title" tabindex="-1"></div>
+        <div class="rs" data-el="done-sub"></div>
+      </div>
+    </div>
+    <ul class="tw-notes" data-el="notes" hidden></ul>
+    <div class="filelist file-list" data-el="results" role="group" aria-label="Converted images"></div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" data-el="again-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"></path></svg>
+        Convert another
+      </button>
+      <button class="btn btn-primary grow" type="button" data-el="download-btn">
+        <span data-el="download-label">Download</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="error" hidden>
+    <div class="err-head">
+      <span class="err-badge" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6.5v7"></path><path d="M12 17.5v.01"></path></svg>
+      </span>
+      <div>
+        <div class="et" data-el="err-title" tabindex="-1"></div>
+        <ul class="tw-problems" data-el="err-list"></ul>
+        <p class="help-text">Your original files have not been changed.</p>
+        <details class="support-details">
+          <summary>Technical details</summary>
+          <code data-el="err-code"></code>
+        </details>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary grow" type="button" data-el="retry-btn">Try another file</button>
+    </div>
+  </div>
+
+  <input type="file" data-el="file-input" accept=".tif,.tiff,image/tiff" multiple hidden aria-hidden="true" />
+</div>
+
+<script>
+  import { createDropzone } from '../lib/dropzone';
+  import { attachThumb } from '../lib/thumbs';
+  import type { Failure, OutputFormat, PageResult, Reply, Request } from '../lib/tiff.worker';
+  import type { OtherFormat, PageNotes } from '../lib/tiff';
+
+  const MAX_FILES = 10;
+  const MAX_MB = 50;
+
+  interface Item {
+    file: File;
+    /** Known once the worker has had a first look at the file. */
+    pages?: number;
+    failure?: Failure;
+  }
+  interface Output extends PageResult {
+    name: string;
+    source: File;
+    page: number;
+    pages: number;
+  }
+  interface Problem {
+    where: string;
+    failure: Failure;
+  }
+
+  const widget = document.querySelector<HTMLElement>('[data-el="widget"]')!;
+  const el = <T extends HTMLElement = HTMLElement>(name: string) =>
+    widget.querySelector<T>(`[data-el="${name}"]`)!;
+  const format = widget.dataset.format as OutputFormat;
+  const NAME = format.toUpperCase();
+
+  let items: Item[] = [];
+  let outputs: Output[] = [];
+  /** Goes up whenever the current work is dropped, so late replies are ignored. */
+  let session = 0;
+
+  // ---- Worker ------------------------------------------------------------
+
+  let worker: Worker | undefined;
+  let nextId = 1;
+  const waiting = new Map<number, { onReply(r: Reply): void; onCrash(): void }>();
+
+  type Job = Request extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never;
+
+  /** Send a job to the worker. Resolves with how it failed, or with nothing. */
+  function run(job: Job, onReply: (r: Reply) => void): Promise<Failure | void> {
+    if (!worker) {
+      // Made on first use, so the decoder isn't fetched until there is a file.
+      worker = new Worker(new URL('../lib/tiff.worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }: MessageEvent<Reply>) => waiting.get(data.id)?.onReply(data);
+      worker.onerror = () => {
+        const lost = [...waiting.values()];
+        stopWorker();
+        lost.forEach((w) => w.onCrash());
+      };
+    }
+    const id = nextId++;
+    return new Promise((resolve) => {
+      const settle = (failure?: Failure) => {
+        waiting.delete(id);
+        resolve(failure);
+      };
+      waiting.set(id, {
+        onReply(r) {
+          if (r.type === 'failed') settle(r.failure);
+          else {
+            onReply(r);
+            if (r.type === 'finished' || (r.type === 'opened' && job.type === 'inspect')) settle();
+          }
+        },
+        onCrash: () =>
+          settle({
+            code: 'WORKER_STOPPED',
+            message: 'The converter stopped, most likely because the browser ran out of memory or lost its connection while loading. Reload the page and try again.',
+          }),
+      });
+      worker!.postMessage({ ...job, id } as Request);
+    });
+  }
+
+  function stopWorker() {
+    worker?.terminate();
+    worker = undefined;
+    waiting.clear();
+  }
+
+  // ---- Panels ------------------------------------------------------------
+
+  type Panel = 'drop' | 'selected' | 'working' | 'done' | 'error';
+  function show(panel: Panel, heading: string) {
+    widget.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => {
+      p.hidden = p.dataset.panel !== panel;
+    });
+    el('heading').textContent = heading;
+  }
+
+  function reset() {
+    session++;
+    stopWorker();
+    items = [];
+    outputs = [];
+    el('results').replaceChildren();
+    show('drop', 'Convert your images');
+  }
+
+  const node = (tag: string, className: string, text = '') => {
+    const n = document.createElement(tag);
+    n.className = className;
+    n.textContent = text;
+    return n;
+  };
+  const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+  function size(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  function fileRow(tileText: string, name: string, sub: string) {
+    const row = node('div', 'filerow');
+    const tile = node('span', 'file-thumb', tileText);
+    const meta = node('div', 'file-meta');
+    const title = node('div', 'file-name', name);
+    title.title = name;
+    const line = node('div', 'file-sub', sub);
+    meta.append(title, line);
+    row.append(tile, meta);
+    return { row, tile, line };
+  }
+
+  // ---- Choosing files ----------------------------------------------------
+
+  createDropzone({
+    dropzone: el('dropzone'),
+    fileInput: el<HTMLInputElement>('file-input'),
+    browseBtn: el('browse-btn'),
+    dzTitle: el('dz-title'),
+    idleLabel: 'Drag & drop your TIFF files',
+    dropLabel: 'Drop to add your files',
+    onFiles: addFiles,
+  });
+
+  function addFiles(incoming: File[]) {
+    reset();
+    const leftOut: Problem[] = [];
+    const leave = (f: File, code: string, message: string) =>
+      leftOut.push({ where: f.name, failure: { code, message } });
+
+    for (const file of incoming) {
+      if (!/\.tiff?$/i.test(file.name) && file.type !== 'image/tiff')
+        leave(file, 'UNSUPPORTED_FILE_TYPE', 'This tool only takes .tif and .tiff files.');
+      else if (file.size > MAX_MB * 1024 * 1024)
+        leave(file, 'FILE_TOO_LARGE', `It is ${size(file.size)}, and the limit is ${MAX_MB} MB.`);
+      else if (items.length >= MAX_FILES)
+        leave(file, 'TOO_MANY_FILES', `Only ${MAX_FILES} files can be converted at a time.`);
+      else items.push({ file });
+    }
+    if (!items.length) {
+      showProblems(leftOut);
+      return;
+    }
+
+    const note = el('left-out');
+    note.hidden = !leftOut.length;
+    note.replaceChildren(...leftOut.map((p) => node('span', '', `${p.where} was left out. ${p.failure.message}`)));
+    renderItems();
+    show('selected', items.length === 1 ? 'File ready' : `${items.length} files ready`);
+    void lookInside();
+  }
+
+  /** Count each file's pages, and catch the ones that can't be read early. */
+  async function lookInside() {
+    const mine = session;
+    for (const item of [...items]) {
+      const failure = await run({ type: 'inspect', file: item.file }, (r) => {
+        if (r.type === 'opened') item.pages = r.pages;
+      });
+      if (mine !== session) return;
+      if (failure) item.failure = failure;
+      if (items.length && items.every((i) => i.failure)) {
+        showProblems(items.map((i) => ({ where: i.file.name, failure: i.failure! })));
+        return;
+      }
+      renderItems();
+    }
+  }
+
+  function renderItems() {
+    // Rows are rebuilt as page counts come in, so keep the keyboard's place.
+    const buttons = () => Array.from(el('files').querySelectorAll('button'));
+    const focused = buttons().indexOf(document.activeElement as HTMLButtonElement);
+
+    el('files').replaceChildren(
+      ...items.map((item) => {
+        const { file, pages, failure } = item;
+        const sub = size(file.size) + (pages ? ` · ${count(pages, 'page')}` : '');
+        const { row, line } = fileRow('TIFF', file.name, sub);
+        if (failure) {
+          line.textContent = failure.message;
+          line.classList.add('tw-bad');
+        }
+        const remove = node('button', 'icon-btn') as HTMLButtonElement;
+        remove.type = 'button';
+        remove.setAttribute('aria-label', `Remove ${file.name}`);
+        remove.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>';
+        remove.addEventListener('click', () => {
+          items = items.filter((i) => i !== item);
+          if (!items.length) reset();
+          else renderItems();
+        });
+        row.append(remove);
+        return row;
+      }),
+    );
+    if (focused >= 0) buttons()[Math.min(focused, items.length - 1)]?.focus();
+
+    const usable = items.filter((i) => !i.failure);
+    const total = usable.reduce((n, i) => n + i.file.size, 0);
+    const known = usable.every((i) => i.pages);
+    const pages = usable.reduce((n, i) => n + (i.pages ?? 0), 0);
+    let summary = `${count(usable.length, 'file')}, ${size(total)}`;
+    if (known && pages > usable.length) summary += ` · ${pages} pages, each saved as its own ${NAME}`;
+    el('summary').textContent = summary;
+    el('convert-label').textContent =
+      known && pages > 1 ? `Convert ${pages} pages to ${NAME}` : `Convert to ${NAME}`;
+    el<HTMLButtonElement>('convert-btn').disabled = !usable.length;
+  }
+
+  // ---- Converting --------------------------------------------------------
+
+  if (format === 'jpg') {
+    const slider = el<HTMLInputElement>('quality');
+    slider.addEventListener('input', () => {
+      el('quality-value').textContent = `${slider.value}%`;
+    });
+  }
+
+  function progress(share: number, status: string) {
+    const percent = Math.min(100, Math.round(share * 100));
+    el('bar-fill').style.width = `${percent}%`;
+    el('bar').setAttribute('aria-valuenow', String(percent));
+    el('percent').textContent = `${percent}%`;
+    if (el('status').textContent !== status) el('status').textContent = status;
+  }
+
+  el('convert-btn').addEventListener('click', async () => {
+    const mine = ++session;
+    const quality = format === 'jpg' ? Number(el<HTMLInputElement>('quality').value) / 100 : 1;
+    const background = format === 'jpg' ? el<HTMLInputElement>('background').value : '#ffffff';
+    const problems: Problem[] = [];
+    const remarks: string[] = [];
+    const taken = new Set<string>();
+    outputs = [];
+    progress(0, '');
+    show('working', 'Converting…');
+    el('cancel-btn').focus();
+
+    for (const [n, item] of items.entries()) {
+      const { file } = item;
+      if (item.failure) {
+        problems.push({ where: file.name, failure: item.failure });
+        continue;
+      }
+      let pages = 1;
+      let cutShort = false;
+      let good = 0;
+      const at = (page: number, done: number) => {
+        const where = pages > 1 ? `${file.name}, page ${page + 1} of ${pages}` : file.name;
+        progress((n + (page + done) / pages) / items.length, where);
+      };
+      at(0, 0);
+      const failure = await run({ type: 'convert', file, format, quality, background }, (r) => {
+        if (mine !== session) return;
+        if (r.type === 'opened') {
+          ({ pages, cutShort } = r);
+          at(0, 0);
+        } else if (r.type === 'progress') {
+          at(r.page, r.done);
+        } else if (r.type === 'page') {
+          const name = outputName(file.name, r.page, pages, taken);
+          outputs.push({ ...r.result, name, source: file, page: r.page, pages });
+          good++;
+          at(r.page, 1);
+        } else if (r.type === 'page-failed') {
+          const where = pages > 1 ? `${file.name}, page ${r.page + 1}` : file.name;
+          problems.push({ where, failure: r.failure });
+        }
+      });
+      if (mine !== session) return;
+      if (failure) problems.push({ where: file.name, failure });
+      if (cutShort)
+        remarks.push(`${file.name} is damaged: it points to another page that isn't there. The ${count(pages, 'page')} that could be found ${pages === 1 ? 'is' : 'are'} here, but there may have been more.`);
+      else if (pages > 1 && good)
+        remarks.push(`${file.name} has ${pages} pages. ` + (good === pages ? `Each one is its own ${NAME}.` : `${good} of them ${good === 1 ? 'was' : 'were'} converted.`));
+    }
+
+    if (outputs.length) showDone(problems, remarks);
+    else showProblems(problems);
+  });
+
+  /** photo.tif → photo.jpg; a scan with 12 pages → scan-page-01.jpg and so on. */
+  function outputName(source: string, page: number, pages: number, taken: Set<string>): string {
+    const digits = Math.max(2, String(pages).length);
+    let base = source.replace(/\.tiff?$/i, '') || 'image';
+    if (pages > 1) base += `-page-${String(page + 1).padStart(digits, '0')}`;
+    // scan.tif and scan.tiff in one batch would land on the same name, and the
+    // second would silently replace the first in the ZIP.
+    let name = `${base}.${format}`;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} (${n}).${format}`;
+    taken.add(name.toLowerCase());
+    return name;
+  }
+
+  // ---- Results -----------------------------------------------------------
+
+  function showDone(problems: Problem[], remarks: string[]) {
+    const total = outputs.reduce((n, o) => n + o.blob.size, 0);
+    const before = [...new Set(outputs.map((o) => o.source))].reduce((n, f) => n + f.size, 0);
+    el('done-title').textContent =
+      `${count(outputs.length, NAME)} ready` + (problems.length ? `, ${count(problems.length, 'problem')}` : '');
+    el('done-sub').textContent = `${size(before)} of TIFF → ${size(total)} of ${NAME}`;
+
+    const list = el('notes');
+    list.replaceChildren(
+      ...problems.map((p) => problemItem(p, true)),
+      ...[...remarks, ...describe(outputs)].map((t) => node('li', '', t)),
+    );
+    if (format === 'jpg' && total > before && outputs.every((o) => o.notes.blackAndWhite)) {
+      const tip = node('li', '', 'Black and white scans get bigger as JPGs. ');
+      const link = node('a', 'prose-link', 'TIFF to PNG') as HTMLAnchorElement;
+      link.href = '/tiff-to-png/';
+      tip.append(link, ' keeps them sharp and much smaller.');
+      list.append(tip);
+    }
+    list.hidden = !list.childElementCount;
+
+    el('results').replaceChildren(
+      ...outputs.map((o) => {
+        const where = o.pages > 1 ? `Page ${o.page + 1} of ${o.pages} · ` : '';
+        const { row, tile } = fileRow(NAME, o.name, `${where}${o.width} × ${o.height} · ${size(o.blob.size)}`);
+        tile.classList.add('done');
+        attachThumb(tile, o.thumb);
+        if (outputs.length > 1) {
+          const save = node('button', 'btn btn-secondary tw-save', 'Save') as HTMLButtonElement;
+          save.type = 'button';
+          save.setAttribute('aria-label', `Save ${o.name}`);
+          save.addEventListener('click', () => download(o.blob, o.name));
+          row.append(save);
+        }
+        return row;
+      }),
+    );
+    el('download-label').textContent =
+      outputs.length > 1 ? `Download all ${outputs.length} (ZIP)` : `Download ${NAME}`;
+    show('done', 'Ready to download');
+    el('done-title').focus();
+  }
+
+  /** What was changed on the way, said once however many pages it applies to. */
+  function describe(all: { notes: PageNotes }[]): string[] {
+    const having = (key: keyof PageNotes) => all.filter((o) => o.notes[key]).length;
+    const some = (n: number) =>
+      all.length === 1 ? 'This image' : n === all.length ? 'These images' : `${n} of these images`;
+    const out: string[] = [];
+    let n: number;
+    if ((n = having('cmyk')))
+      out.push(`${some(n)} used CMYK, the colours of printing ink. The conversion to screen colours doesn't use the printer's profile, so expect small shifts in colour.`);
+    if ((n = having('sixteenBit')))
+      out.push(`${some(n)} had 16 bits per channel. The ${NAME} has 8, which looks the same but leaves less room for heavy editing.`);
+    if ((n = having('stretched')))
+      out.push(`${some(n)} had pixels that weren't square, which is normal for a fax. Rows or columns were repeated to give the page its proper shape.`);
+    if ((n = having('damagedRows')))
+      out.push(`${some(n)} had damaged rows, probably from a poor phone line. They were filled in from the row above or left white, so check the text before you rely on it.`);
+    if ((n = having('unlabelledAlpha')))
+      out.push(`${some(n)} had an extra channel with no label. It was read as transparency, which is what it usually is.`);
+    if ((n = having('extraChannel')))
+      out.push(`${some(n)} had extra channels besides the picture, such as a saved selection or a spot ink. They were left out.`);
+    return out;
+  }
+
+  function showProblems(problems: Problem[]) {
+    el('err-title').textContent =
+      problems.length === 1 ? "We couldn't convert that file" : "We couldn't convert those files";
+    el('err-list').replaceChildren(...problems.map((p) => problemItem(p, false)));
+    el('err-code').textContent = [...new Set(problems.map((p) => p.failure.code))].join(', ');
+    show('error', 'Something went wrong');
+    el('err-title').focus();
+  }
+
+  /** Extension each lookalike should have, and the page here that converts it. */
+  const REALLY: Record<OtherFormat, { ext: string; jpg?: string; png?: string }> = {
+    jpeg: { ext: 'jpg' },
+    png: { ext: 'png', jpg: '/png-to-jpg/' },
+    webp: { ext: 'webp', jpg: '/webp-to-jpg/', png: '/webp-to-png/' },
+    avif: { ext: 'avif', jpg: '/avif-to-jpg/', png: '/avif-to-png/' },
+    heic: { ext: 'heic', jpg: '/heic-to-jpg/', png: '/heic-to-png/' },
+    jxl: { ext: 'jxl', jpg: '/jxl-to-jpg/', png: '/jxl-to-png/' },
+    gif: { ext: 'gif' },
+    bmp: { ext: 'bmp' },
+    pdf: { ext: 'pdf' },
+    psd: { ext: 'psd' },
+    zip: { ext: 'zip' },
+    html: { ext: 'html' },
+  };
+
+  function problemItem({ where, failure }: Problem, marked: boolean) {
+    const li = node('li', marked ? 'tw-bad' : '');
+    li.append(node('strong', '', where), ` ${marked ? 'was not converted. ' : ''}${failure.message}`);
+    const kind = failure.kind;
+    if (kind === 'html') {
+      li.append(' The download probably failed, so try getting the file again.');
+    } else if (kind) {
+      const { ext, [format]: href } = REALLY[kind];
+      li.append(` Change the ending of its name to .${ext} and it should open.`);
+      if (href) {
+        const a = node('a', 'prose-link', `${ext.toUpperCase()} to ${NAME}`) as HTMLAnchorElement;
+        a.href = href;
+        li.append(' To convert it, use ', a, '.');
+      }
+    }
+    return li;
+  }
+
+  // ---- Downloads and buttons ---------------------------------------------
+
+  function download(blob: Blob, name: string) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }
+
+  el('download-btn').addEventListener('click', async () => {
+    if (outputs.length === 1) {
+      download(outputs[0].blob, outputs[0].name);
+      return;
+    }
+    const button = el<HTMLButtonElement>('download-btn');
+    button.disabled = true;
+    try {
+      const all = outputs;
+      const { default: JSZip } = await import('jszip');
+      const zip = new JSZip();
+      for (const o of all) zip.file(o.name, o.blob);
+      const one = all.every((o) => o.source === all[0].source);
+      const name = one ? all[0].source.name.replace(/\.tiff?$/i, '') + `-${format}` : `tiff-to-${format}`;
+      download(await zip.generateAsync({ type: 'blob' }), `${name}.zip`);
+    } catch {
+      const list = el('notes');
+      list.prepend(node('li', 'tw-bad', "The ZIP couldn't be made. Use the Save buttons to download the images one by one."));
+      list.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  const startOver = () => {
+    reset();
+    el('dropzone').focus();
+  };
+  el('cancel-btn').addEventListener('click', startOver);
+  el('again-btn').addEventListener('click', startOver);
+  el('retry-btn').addEventListener('click', startOver);
+
+  widget.dataset.ready = 'true';
+</script>
+
+<style>
+  .tw-heading {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .tw-colour {
+    width: 44px;
+    height: 36px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    padding: 3px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .tw-colour:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tw-left-out {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--danger);
+    overflow-wrap: anywhere;
+  }
+  .tw-left-out :global(span) {
+    display: block;
+  }
+  .tw-left-out :global(span + span) {
+    margin-top: 4px;
+  }
+  .tw-notes {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .tw-notes :global(li + li) {
+    margin-top: 8px;
+  }
+  .tw-problems {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .tw-problems :global(li + li) {
+    margin-top: 10px;
+  }
+  .widget :global(.tw-bad) {
+    color: var(--danger);
+  }
+  .widget :global(.tw-save) {
+    flex: 0 0 auto;
+    height: 40px;
+    padding: 0 16px;
+  }
+  .rt:focus,
+  .et:focus {
+    outline: none;
+  }
+</style>

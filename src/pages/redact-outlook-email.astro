@@ -1,0 +1,405 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import RedactWidget from '../components/RedactWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// This page's job: getting an Outlook email into a PDF, what to cover in it,
+// and what must not be sent alongside it. How redactions fail lives on
+// /unredact-pdf/, the general PDF steps on /redact-pdf/, Word files on
+// /redact-word-document/ and UK requests for personal data on
+// /subject-access-request-redaction/; this page links to them instead of
+// repeating them.
+//
+// Checked on 22 December 2026, on the pages in MS, APPLE and GMAIL below:
+// - PDF steps for new Outlook, classic Outlook and the web: MS.save.
+//   "Create PDF" and sensitivity labels: MS.labels (updated 8 December 2026).
+// - Mac: Microsoft has no PDF steps for Outlook for Mac. MS.mac gives
+//   Command+P, and APPLE gives Save as PDF in the Mac's own print window.
+// - Phones: MS.android says printing isn't supported and carries no date. Two
+//   answers on Microsoft's forum, MS.ios (September 2026) and MS.phone
+//   (October 2025), describe a Print command. The page reports both.
+// - Bcc not printing: MS.bcc. What a message file's headers hold: MS.headers.
+//   Forwarding takes the attachments along: MS.forward. Recall: MS.recall.
+// - No redact command: none of the Outlook pages above, nor a search of
+//   Microsoft's Outlook help, mentions one. Purview does have redaction.
+// - The mailbox name at the top of a classic printout: MEMO, an independent
+//   Outlook site last updated in 2016. Microsoft doesn't document it.
+//
+// Tried on an email printed to PDF by Chromium on 22 December 2026, and kept as
+// tests: black-highlighted and white words were still in the PDF, a link's
+// full address was in the file behind its label, and an address broken across
+// two lines was missed or only partly covered by Find.
+const MS = {
+  save: 'https://support.microsoft.com/en-us/outlook/mail/save-an-outlook-message-as-a-eml-file-a-pdf-file-or-as-a-draft',
+  labels:
+    'https://support.microsoft.com/en-us/support/known-issues/print-to-pdf-is-blocked-if-mandatory-labeling-is-enabled',
+  mac: 'https://support.microsoft.com/en-us/topic/basic-tasks-using-screen-reader-with-email-in-outlook-for-mac-bef1a79f-9bb9-487f-a7b9-a36bb4cdc2f7',
+  android: 'https://support.microsoft.com/en-us/office/how-do-i-print-emails-d6ff9f29-f9c5-42b9-aa29-b978f2fe360f',
+  ios: 'https://learn.microsoft.com/en-us/answers/questions/6015625/unable-to-print-emails-i-received-the-three-dots-d',
+  phone: 'https://learn.microsoft.com/en-us/answers/questions/5598895/how-to-create-a-pdf-from-outlook-folder-on-my-mobi',
+  bcc: 'https://support.microsoft.com/en-US/Outlook/print-emails-showing-bcc-recipients',
+  headers: 'https://support.microsoft.com/en-us/outlook/view-internet-message-headers-in-outlook',
+  forward: 'https://support.microsoft.com/en-us/outlook/reply-to-or-forward-an-email-message',
+  recall:
+    'https://support.microsoft.com/en-us/outlook/mail/how-to-recall-an-email-in-outlook-requirements-limitations-steps',
+  purview: 'https://learn.microsoft.com/en-us/purview/edisc-review-set-view',
+};
+const APPLE = 'https://support.apple.com/guide/mac-help/save-a-document-as-a-pdf-on-mac-mchlp1531/mac';
+const GMAIL = 'https://support.google.com/mail/answer/8255?hl=en&co=GENIE.Platform%3DDesktop';
+const MEMO = 'https://msoutlook.info/?p=859';
+
+const steps: Step[] = [
+  {
+    name: 'Save the email as a PDF',
+    text: 'Open the message in Outlook and print it to a PDF file. The <a href="#save-as-pdf">steps for each version of Outlook</a> are below. Then drag the PDF onto the editor or click Browse.',
+  },
+  {
+    name: 'Find the addresses, numbers and names',
+    text: 'Email addresses and phone numbers are already ticked, so press Find &amp; black out to box them. Then type a name to box each mention of it. Do that for every name you need gone.',
+  },
+  {
+    name: 'Box what the search missed',
+    text: 'Go down every page, including the older messages quoted at the bottom. Drag a box over anything left, such as a link, a picture or a long address that runs onto a second line. Delete any box you don\'t want.',
+  },
+  {
+    name: 'Download, check and send',
+    text: 'Press the button, open the new file and read it through. Attach it to a new email instead of forwarding the original.',
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'Can you redact an email in Outlook itself?',
+    a: `No. Outlook has no redact command, and Microsoft's help for it doesn't describe one. You can save the message as a PDF from Outlook and redact that. Some organisations on Microsoft 365 also have <a href="${MS.purview}">redaction in Purview eDiscovery</a>, a separate tool for legal and compliance staff.`,
+  },
+  {
+    q: "Can I redact an email I've already sent?",
+    a: `No. The recipient has their own copy, and nothing you do to yours changes it. On some work and school accounts Outlook can <a href="${MS.recall}">recall a message</a>, but only from mailboxes where it hasn't been opened yet, and not from an Outlook.com address. Otherwise, ask the recipient to delete it and send them a redacted copy.`,
+  },
+  {
+    q: 'Will the search find every address and phone number?',
+    a: 'No, so read each page yourself. It finds addresses and numbers written in the usual ways. It can miss an address that is split over two lines, or cover only one half of it. It also misses an address tucked inside a long web link, and anything in a picture. Names are only found if you type them.',
+  },
+  {
+    q: 'Can the recipient uncover what I blacked out?',
+    a: 'Not from the file you download here. Each page becomes an image with the boxes drawn into it, and the new PDF is made from those images. The words under a box, and the web addresses behind any links, are not in it. A black rectangle drawn in an ordinary PDF reader is different, as <a href="/unredact-pdf/">how redactions get undone</a> explains.',
+  },
+  {
+    q: 'Does redacting change the email in my mailbox?',
+    a: 'No. You are working on a PDF copy, and the message stays in Outlook as it was. Keep it there. If someone questions what you covered, the original is what you will need.',
+  },
+  {
+    q: 'Can I redact a Gmail or Apple Mail message the same way?',
+    a: `Yes, once it is a PDF. In Gmail on a computer, open the message, click More at its top right, then Print, and save it as a PDF from the print window. Google says that messages sent in confidential mode <a href="${GMAIL}">can't be printed</a>. In Mail on a Mac, choose File, then Print, then <a href="${APPLE}">Save as PDF</a> from the PDF menu.`,
+  },
+  {
+    q: 'What if only the attachment needs redacting?',
+    a: 'Then you can leave the email alone. Save the attachment, redact it by itself, and attach the new copy to a new message. If it is a PDF, <a href="/redact-pdf/">Redact PDF</a> has the full steps. Forwarding the email would send the original attachment along with it.',
+  },
+  {
+    q: 'Is my email uploaded when I redact it here?',
+    a: 'No. The PDF is opened and redacted by your browser on your own device. You can load this page, switch off your internet connection and still do the whole job. The code is on <a href="https://github.com/TheImplementer/latch-tools">GitHub</a>.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Redact an Outlook email", "item": "https://latchtools.com/redact-outlook-email/" }
+      ]
+    },
+    howToSchema('How to redact an email in Outlook', steps),
+    {
+      "@type": "SoftwareApplication",
+      "name": "Redact an Outlook email",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Redact an email saved as a PDF: find and black out email addresses, phone numbers and names in the message, the quoted thread and the signatures. Pages are rebuilt in your browser, so nothing under a box remains in the file.",
+      "url": "https://latchtools.com/redact-outlook-email/"
+    },
+    faqSchema(faqs)
+  ]
+};
+const link = 'color:var(--accent-text);font-weight:600';
+---
+<Layout
+  title="How to Redact an Email in Outlook, Step by Step · Latch Tools"
+  description="Outlook has no redact button. Save the email as a PDF, black out addresses, names and numbers here, and send a copy that can't be uncovered."
+  ogImage="/og/redact-outlook-email.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">Redact an Outlook email</span>
+        </nav>
+        <h1>How to redact an email in Outlook</h1>
+        <p>Outlook can't black out part of a message. What works is to save the email as a PDF, cover the private parts in the editor here, and send the new file. This guide has the steps for each version of Outlook, and the places in an email where personal details get overlooked.</p>
+        <TrustPill />
+      </div>
+
+      <RedactWidget heading="Redact an email saved as PDF" defaultEffect="blackout" applyLabel="Redact email &amp; download" mode="pdf" findDefaults={['email', 'phone']} />
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to redact an Outlook email, step by step</h2>
+          <p class="sec-desc">Outlook makes the PDF, and the editor above does the rest.</p>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- SAVE AS PDF -->
+  <section class="section" id="save-as-pdf" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">How to save an Outlook email as a PDF</h2>
+      <p>If the message is part of a conversation, open that one message in its own window first, so that you don't print the others with it. Any replies quoted inside it will still be there.</p>
+
+      <h3>New Outlook for Windows</h3>
+      <ol>
+        <li>Open the message and choose More actions (the three dots), then Print, then Print again.</li>
+        <li>Under Printer, pick Microsoft Print to PDF and select Print.</li>
+        <li>Choose a folder, type a file name and save.</li>
+      </ol>
+
+      <h3>Classic Outlook for Windows</h3>
+      <ol>
+        <li>Open the message and choose File &gt; Print.</li>
+        <li>Under Printer, pick Microsoft Print to PDF and select Print.</li>
+        <li>Choose a folder, type a file name and save.</li>
+      </ol>
+      <p>Recent Microsoft 365 versions also have <a href={MS.labels}>File &gt; Open &amp; Export &gt; Create PDF</a>. If the message carries a sensitivity label, Outlook may send you there instead of printing. A label is your organisation's marking for how the message should be handled, so check you are allowed to share it at all.</p>
+
+      <h3>Outlook on the web and Outlook.com</h3>
+      <ol>
+        <li>Open the message and choose More actions, then Print, then Print again.</li>
+        <li>In the print window, pick Microsoft Print to PDF as the printer and select Print. If your browser offers Save as PDF, that works too.</li>
+        <li>Choose a folder, type a file name and save.</li>
+      </ol>
+      <p>Don't use Download in the same menu. It saves the original message as an .eml or .msg file, which is <a href="#attachments">the one thing not to send</a>.</p>
+
+      <h3>Outlook for Mac</h3>
+      <ol>
+        <li>Select the message and press Command+P.</li>
+        <li>In the print window, click the PDF button or open the menu beside it, and choose Save as PDF.</li>
+        <li>Type a name, choose a location and save.</li>
+      </ol>
+
+      <h3>Outlook on a phone</h3>
+      <p>A computer is the safer choice. We found no PDF steps for the phone apps in Microsoft's help, and its <a href={MS.android}>Android page</a> says printing isn't supported. People on Microsoft's own forum do describe a Print command, in the three-dot menu at the top right of the conversation <a href={MS.ios}>on an iPhone</a>, and with a Save as PDF option <a href={MS.phone}>on Android</a>. If your app has it, use that. If it doesn't, sign in to Outlook on a computer, or take a screenshot of a short email and <a href="/redact-image/">redact the image</a>.</p>
+
+      <p class="note">The Windows and web steps come from Microsoft's page on <a href={MS.save}>saving a message as a PDF</a>. For the Mac, Microsoft documents <a href={MS.mac}>the print shortcut</a> and Apple documents <a href={APPLE}>Save as PDF</a>. All were checked on 22 December 2026. Menus move, so yours may differ slightly.</p>
+    </div>
+  </section>
+
+  <!-- WHAT TO COVER -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What people miss when they redact an email</h2>
+      <p>The message itself usually gets a careful read. The details that slip through tend to be around it.</p>
+
+      <div class="table-wrap" role="region" aria-label="Where personal details hide in an email" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Where</th><th scope="col">What it can give away</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">To and Cc</th><td>The name and address of everyone who got it, including people with no part in the matter.</td></tr>
+            <tr><th scope="row">Subject line</th><td>A name, a case number or an account number. It is repeated in the quoted replies.</td></tr>
+            <tr><th scope="row">Quoted replies</th><td>Every earlier message underneath, each with its own From, To and Cc lines. On a long thread this runs for pages.</td></tr>
+            <tr><th scope="row">Greetings and signatures</th><td>First names, job titles, direct lines and mobile numbers, once for each reply.</td></tr>
+            <tr><th scope="row">Links</th><td>A meeting link can let anyone who has it join. Tracking and account links often carry a code or an email address inside them.</td></tr>
+            <tr><th scope="row">Attachment names</th><td>"J-Smith-medical-report.pdf" says a lot without being opened.</td></tr>
+            <tr><th scope="row">Pictures</th><td>Pasted screenshots, scanned signatures and logos with a phone number in them. Search can't read any of these.</td></tr>
+            <tr><th scope="row">Top and bottom of the page</th><td>Whatever the printout added. See below.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>What printing adds</h3>
+      <p>Classic Outlook can print <a href={MEMO}>the mailbox owner's name</a> in large letters above the message. That may be you, or a colleague whose mailbox you were in. When a web browser prints, it can add the date, the page title and the web address in the margins of every page. If the print window has a Headers and footers option, turn it off. Otherwise box them in the editor.</p>
+
+      <h3>What printing leaves out</h3>
+      <p>Microsoft says a printed email <a href={MS.bcc}>doesn't show Bcc recipients</a>. If it matters who was blind-copied, the printout won't tell the reader.</p>
+
+      <h3>What to leave visible</h3>
+      <p>Leave the date, the subject and enough of the From and To lines for the reader to follow who wrote to whom. If every name has to go, tell the reader in your covering message which box is which person, for example "Colleague A".</p>
+    </div>
+  </section>
+
+  <!-- WHY NOT IN OUTLOOK -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Why not black it out in Outlook and forward it?</h2>
+      <p>When you press Forward, the old message becomes text you can edit, so it's tempting to fix it there. These are the usual attempts.</p>
+
+      <h3>Highlighting the words in black</h3>
+      <p>The colour goes behind the words, and the words are still in the message. The person you send it to can select them, copy them, or change the highlighting back. Saving it as a PDF doesn't help. We printed a test email to PDF from Chromium, the browser that Chrome and Edge are built on. The words highlighted in black came straight back out of the PDF as text.</p>
+
+      <h3>Turning the text white</h3>
+      <p>This fails in the same way. White words show up as soon as somebody selects them, and they were still in our test PDF as well.</p>
+
+      <h3>Deleting lines before you forward</h3>
+      <p>The words you delete do go. The trouble is that the forward still shows the original sender and date, and nothing tells the reader that part of it was taken out. If the email is being shared as a record of what was said, that can look like tampering. A black box is plain about what it hides. Forwarding also <a href={MS.forward}>brings the attachments along</a>, and it's easy to miss a detail further down the thread.</p>
+      <p>If the reader only needs one fact from the email, write a new message and tell them the fact. You may not need to share the original at all.</p>
+    </div>
+  </section>
+
+  <!-- ATTACHMENTS -->
+  <section class="section" id="attachments" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Attachments and the original message file</h2>
+      <p>Attachments are separate files. Printing the email to PDF gives you the message without them, and redacting the PDF does nothing to them. If the reader needs one, save it from Outlook and redact it by itself: <a href="/redact-pdf/">a PDF</a>, <a href="/redact-word-document/">a Word document</a> or <a href="/redact-image/">a photo or screenshot</a>.</p>
+      <p>Don't send the message in its original form next to the redacted copy. That is what happens when you:</p>
+      <ul>
+        <li>attach a .msg or .eml file, which is how Outlook saves a message;</li>
+        <li>use Forward as Attachment;</li>
+        <li>forward the email with the redacted PDF added to it.</li>
+      </ul>
+      <p>The first two hand over the whole message, attachments included. A message you received also has <a href={MS.headers}>internet headers</a> stored with it, which you don't see when you read it. Headers record who sent it, the software they used and the mail servers it passed through.</p>
+    </div>
+  </section>
+
+  <!-- BEFORE YOU SEND -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Before you send the redacted email</h2>
+      <ul>
+        <li><strong>Read it as the recipient would.</strong> "The new manager in the Leeds office" can identify someone whose name you covered.</li>
+        <li><strong>Check the file name.</strong> The redacted copy keeps the name of the PDF you opened, with "-redacted" on the end. If that name gives something away, rename it.</li>
+        <li><strong>Start a new message.</strong> Attach the redacted PDF to that, and look at the file once more before you send.</li>
+        <li><strong>Expect an image.</strong> Nothing in the new PDF can be selected, searched or clicked, and a screen reader can't read it. There is a limit of 150 pages and 100 MB.</li>
+        <li><strong>If someone else did the redacting</strong>, <a href="/check-pdf-redaction/">check the PDF</a> for text left under the boxes.</li>
+      </ul>
+      <p>If you are sharing emails because someone in the UK asked for their personal data, what to cover is a legal question as well as a practical one. See <a href="/subject-access-request-redaction/">redacting a subject access request response</a>. This page isn't legal advice.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Questions about redacting emails</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+
+      <p class="muted" style="font-size:14px;margin-top:30px">
+        Related: <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/redact-word-document/" style={link}>Redact in Word</a> · <a href="/check-pdf-redaction/" style={link}>Check a redacted PDF</a> · <a href="/unredact-pdf/" style={link}>Can redacted PDF text be recovered?</a> · <a href="/subject-access-request-redaction/" style={link}>Redact a SAR response</a> · <a href="/redact-image/" style={link}>Redact an image</a>
+      </p>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  /* Step 1 links to the PDF steps. The markup is HowToSteps', so :global. */
+  :global(.howto-step p a) {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose .sec-title + p {
+    margin-top: 16px;
+  }
+  .prose h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin: 26px 0 0;
+  }
+  .prose h3 + p {
+    margin-top: 8px;
+  }
+  .prose ul,
+  .prose ol {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .prose .note {
+    margin-top: 20px;
+    padding: 14px 16px;
+    font-size: 14.5px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  th,
+  td {
+    padding: 11px 16px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-2);
+  }
+  th {
+    color: var(--text);
+    font-weight: 600;
+  }
+  tbody tr {
+    border-top: 1px solid var(--border);
+  }
+</style>

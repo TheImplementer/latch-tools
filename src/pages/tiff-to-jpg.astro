@@ -1,0 +1,280 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import TiffWidget from '../components/TiffWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// The sharing half of the pair: file size, forms, multi-page scans, and the
+// list of what the reader supports. What lossless means is on /tiff-to-png/.
+//
+// Checked on 22 December 2026: the sizes in the table (Chromium, quality 92; the
+// letter is generated text with noise added for paper grain, the photos are two
+// that ship with macOS), Gmail's limit on the page linked, and that Chromium
+// can't decode a TIFF.
+
+const steps: Step[] = [
+  {
+    name: `Add your TIFF files`,
+    text: `Drop up to 10 files on the box above, or click Browse. The list shows how many pages each one has.`,
+  },
+  {
+    name: `Set the quality`,
+    text: `92% suits photos and colour scans. If the picture has transparent areas, choose the colour to fill them with, because a JPG can't be see-through.`,
+  },
+  {
+    name: `Download your JPGs`,
+    text: `A single image saves straight away. Several pages or files come in one ZIP, or you can save them one by one.`,
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: `Is converting TIFF to JPEG the same as TIFF to JPG?`,
+    a: `Yes. JPEG and JPG are two spellings of one format, just as .tiff and .tif are. The files you download end in .jpg. If a form insists on .jpeg, rename the file and it will work.`,
+  },
+  {
+    q: `What happens to a TIFF with more than one page?`,
+    a: `Each page becomes its own JPG, numbered in order: scan-page-01.jpg, scan-page-02.jpg and so on. The page count is shown before you convert. A JPG can only hold one picture, so the pages can't stay together in a single file.`,
+  },
+  {
+    q: `Does converting a TIFF to JPG lose quality?`,
+    a: `A little. JPG makes files small by dropping fine detail, and at 92% that is hard to see in a photo or a colour scan. It shows more around small text, so go up to 95% or higher there, or use <a href="/tiff-to-png/">TIFF to PNG</a>, which drops nothing. Keep the TIFF if you may need to edit or print from it later.`,
+  },
+  {
+    q: `Why do the colours look different after converting?`,
+    a: `The TIFF was probably CMYK, the ink colours used for printing. Screens and JPGs use RGB, and this tool converts one to the other by calculation, without the printer's colour profile. Strong, saturated colours change the most. If the colour has to match a proof, convert it in the program that made the file. RGB TIFFs keep their colours, and their colour profile is copied to the JPG.`,
+  },
+  {
+    q: `Is the date, camera or location copied to the JPG?`,
+    a: `No. Camera details, dates, names and GPS coordinates stay behind in the TIFF. Two things do come across, because they affect how the picture looks and prints: the resolution in dpi and the colour profile.`,
+  },
+  {
+    q: `Why won't my TIFF open in a browser?`,
+    a: `Chrome has no TIFF support, so it can't show the picture. Safari can. So a TIF that looks fine on a Mac may not show at all for the person you send it to. A JPG opens in either.`,
+  },
+  {
+    q: `How big can the files be?`,
+    a: `Up to 50 MB each and 10 at a time. A single page can have up to 100 megapixels, which covers A3 at 600 dpi, and a file can have up to 500 pages. Very large pages need a lot of memory, so use a computer for those if your phone struggles.`,
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "TIFF to JPG", "item": "https://latchtools.com/tiff-to-jpg/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "TIFF to JPG Converter",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Convert TIFF and TIF files to JPG (JPEG) in your browser, with adjustable quality, batches of up to 10 files and every page of a multi-page scan saved.",
+      "url": "https://latchtools.com/tiff-to-jpg/"
+    },
+    howToSchema('How to convert TIFF to JPG', steps),
+    faqSchema(faqs)
+  ]
+};
+---
+<Layout
+  title="Convert TIFF to JPG (JPEG) — Free, No Upload · Latch Tools"
+  description="Turn TIFF and TIF files into JPG (JPEG) images that open almost anywhere. Saves every page of a scan, with adjustable quality. Runs in your browser."
+  ogImage="/og/tiff-to-jpg.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">TIFF to JPG</span>
+        </nav>
+        <h1>TIFF to JPG converter</h1>
+        <p>Scanners, fax services and print shops hand out TIFFs, but upload forms usually want a JPG. Convert <code>.tif</code> and <code>.tiff</code> files here, with every page included.</p>
+        <TrustPill />
+      </div>
+
+      <TiffWidget format="jpg" />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to convert TIFF to JPG</h2>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">How much smaller a JPG gets</h2>
+      <p>A TIFF often stores every pixel in full. One A4 page scanned in colour at 300 dpi takes about 25 MB that way, and <a href="https://support.google.com/mail/answer/6584" rel="noopener">Gmail stops attachments at 25 MB</a>. These are test files converted with this page in Chrome, at the 92% setting:</p>
+      <div class="table-wrap" role="region" aria-label="File sizes before and after" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Picture</th><th scope="col">TIFF</th><th scope="col">JPG</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">A4 letter on grainy paper, in colour</th><td>24.9 MB</td><td>2.1 MB</td></tr>
+            <tr><th scope="row">Photo full of fine detail, 3600 × 2400</th><td>24.7 MB</td><td>4.2 MB</td></tr>
+            <tr><th scope="row">Soft, misty photo, 3600 × 2400</th><td>24.7 MB</td><td>0.6 MB</td></tr>
+            <tr><th scope="row">A4 letter in pure black and white</th><td>93 KB</td><td>1.6 MB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The last row goes the wrong way, and it isn't a mistake. Scanners and fax machines pack black and white pages very tightly inside a TIFF, and JPG is poor at sharp black edges. If your scan has no greys or colours, <a href="/tiff-to-png/">convert it to PNG</a> unless the form you're filling in only takes JPG. The same letter came out at 135 KB.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Scans and faxes with several pages</h2>
+      <p>A TIFF can hold a whole document. Some programs only show or convert the first page and don't mention the rest, so check the page count in the list before you press the button. Every page is converted and numbered in its original order.</p>
+      <p>Some files also carry a thumbnail of the picture, marked as one. Those are skipped and not counted. If the file is damaged and pages may be missing, or one page can't be read, the result says so.</p>
+      <p>Faxes have a quirk of their own. In standard mode a fax machine records about 204 dots per inch across the page and only 98 down it, so a program that ignores this shows the page squashed to half its height. Rows are repeated here to bring it back to the right shape.</p>
+      <p>Scans tend to contain things you didn't mean to share, such as an account number or a signature. Convert the page first, then <a href="/redact-image/">black out the private parts</a> of the JPG.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0" id="supported">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Which TIFFs open here</h2>
+      <p>TIFF is less one format than a family of them, and no program reads every member. When this tool can't read a file correctly it says why and saves nothing, so you don't end up with a scrambled picture.</p>
+      <ul>
+        <li><strong>Supported:</strong> black and white, greyscale, indexed colour and RGB, with no compression, LZW, ZIP (Deflate), PackBits, JPEG, or Group 3 and Group 4 fax compression. If the file says a page was stored sideways, it is turned the right way up.</li>
+        <li><strong>Converted with a small change:</strong> CMYK becomes RGB, so its colours are close but not exact. 16 bits per channel becomes 8, which is all a JPG can hold.</li>
+        <li><strong>Not supported:</strong> BigTIFF, 32-bit floating point, Lab colour, camera raw files, and TIFFs compressed with JPEG 2000, WebP, Zstandard or the old style of JPEG.</li>
+      </ul>
+      <p>For a file that isn't supported, open it in the program that made it and save it again as an 8-bit RGB TIFF with LZW compression.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:22px">Related tools</h2>
+        </div>
+      </div>
+      <div class="tool-grid" style="grid-template-columns:repeat(3,1fr)">
+        <a href="/tiff-to-png/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="10" rx="2.2"></rect><circle cx="6.8" cy="7.8" r="1.2"></circle><path d="M3.6 12.4l3.1-3 2.3 2.1L12 8.2l4 3.8"></path><path d="M14.5 19.5h6m0 0l-2.4-2.4m2.4 2.4l-2.4 2.4"></path></svg>
+          </div>
+          <div class="tool-name">TIFF to PNG</div>
+          <div class="tool-desc">A lossless copy, best for text, faxes and line drawings.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/redact-image/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.2"></rect><path d="M7 9h4M7 15h10"></path><rect x="12.5" y="7" width="5.5" height="4" fill="currentColor"></rect></svg>
+          </div>
+          <div class="tool-name">Redact an image</div>
+          <div class="tool-desc">Black out names, numbers and signatures on a scan.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/resize-image/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"></path></svg>
+          </div>
+          <div class="tool-name">Resize an image</div>
+          <div class="tool-desc">Make a large scan small enough for an upload form.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  th,
+  td {
+    padding: 11px 16px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-2);
+  }
+  th {
+    color: var(--text);
+    font-weight: 600;
+  }
+  tbody tr {
+    border-top: 1px solid var(--border);
+  }
+  td {
+    white-space: nowrap;
+  }
+</style>

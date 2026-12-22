@@ -1,0 +1,273 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import TiffWidget from '../components/TiffWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// The fidelity half of the pair: what a lossless copy keeps, text and line art,
+// transparency, 16-bit. File sizes for sharing and the list of supported
+// TIFFs are on /tiff-to-jpg/.
+//
+// Checked on 22 December 2026: the sizes (same test files as /tiff-to-jpg/, in
+// Chromium), and every row of the table by tests/tiff-converters.spec.ts.
+
+const steps: Step[] = [
+  {
+    name: `Add your TIFF files`,
+    text: `Drop them on the box above, or click Browse. You can add up to 10 at once, ending in .tif or .tiff.`,
+  },
+  {
+    name: `Press Convert`,
+    text: `There is no quality setting, because a PNG doesn't throw anything away to save space.`,
+  },
+  {
+    name: `Download your PNGs`,
+    text: `Save one image directly. For a document with several pages, download the ZIP or pick the pages you need.`,
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: `Is TIFF to PNG conversion lossless?`,
+    a: `For ordinary 8-bit greyscale, black and white and RGB files, yes: every pixel in the PNG has the same value as in the TIFF. Three kinds of file change. 16-bit files are reduced to 8 bits, CMYK files are converted to RGB, and a TIFF that was compressed as JPEG has already lost detail that a PNG can't bring back.`,
+  },
+  {
+    q: `Does the PNG keep transparent areas?`,
+    a: `Yes, including soft edges and shadows. Some TIFFs store half-transparent colours already mixed with black, and undoing that can move a colour by one step out of 255, which you won't see. If you need a solid background instead, <a href="/tiff-to-jpg/">TIFF to JPG</a> lets you choose its colour.`,
+  },
+  {
+    q: `What happens to a 16-bit TIFF?`,
+    a: `Each channel is cut from 16 bits to 8, and the page tells you when it has done that. On screen the two look alike. The difference shows if you go on to brighten shadows or stretch the contrast, so do that work on the TIFF and convert at the end.`,
+  },
+  {
+    q: `Why is my microscope or medical image almost black?`,
+    a: `Many scientific cameras record 12 bits but save them in a 16-bit file. The brightest value they can produce is then 4,095 out of 65,535, or about 6% of full brightness. This tool keeps the brightness as stored. Adjust the display range in software such as ImageJ and save an 8-bit copy first.`,
+  },
+  {
+    q: `Why is the PNG larger than my TIFF?`,
+    a: `If the TIFF was compressed as JPEG, a lossless copy of the same pixels will be bigger. Black and white scans with fax compression also grow a little. An uncompressed TIFF nearly always gets smaller.`,
+  },
+  {
+    q: `Can I convert a multi-page TIFF to PNG?`,
+    a: `Yes. Each page is saved as its own PNG, named after the original: plans.tif gives plans-page-01.png, plans-page-02.png and so on. A PNG holds a single picture, so there is no way to keep them in one file.`,
+  },
+  {
+    q: `Is anything besides the picture copied?`,
+    a: `The resolution is, so a 300 dpi scan still prints at its real size, and so is the colour profile. Camera details, dates, author names and GPS location are not. If the file also holds Photoshop layers, they are left out and you get the main picture.`,
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "TIFF to PNG", "item": "https://latchtools.com/tiff-to-png/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "TIFF to PNG Converter",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Convert TIFF files to lossless PNG in your browser. Keeps transparency, saves black and white scans at one bit per pixel and exports every page.",
+      "url": "https://latchtools.com/tiff-to-png/"
+    },
+    howToSchema('How to convert TIFF to PNG', steps),
+    faqSchema(faqs)
+  ]
+};
+---
+<Layout
+  title="Convert TIFF to PNG — Lossless, Free, No Upload · Latch Tools"
+  description="Convert TIFF to PNG without losing detail. Keeps transparency and sharp text, saves each page of a scan as its own image, and runs in your browser."
+  ogImage="/og/tiff-to-png.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">TIFF to PNG</span>
+        </nav>
+        <h1>TIFF to PNG converter</h1>
+        <p>For scanned text, line drawings and pictures with transparent areas. PNG keeps the pixels as they are, in a file that browsers and most programs can open.</p>
+        <TrustPill />
+      </div>
+
+      <TiffWidget format="png" />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to convert TIFF to PNG</h2>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Best for text, faxes and line art</h2>
+      <p>JPG blurs hard edges slightly, which leaves grey specks around letters and thin lines. PNG doesn't, so small print stays readable and a drawing can be traced, filled or enlarged without the marks showing up.</p>
+      <p>It also suits the way scanners save documents. A page scanned as pure black and white needs only one bit for each pixel, and this converter writes the PNG that way too. In our test, a 300 dpi A4 letter that took 93 KB as a fax-compressed TIFF became a 135 KB PNG. As a JPG at 92% quality it was 1.6 MB, and less sharp.</p>
+      <p>If the page came from a fax machine, its rows may be spaced further apart than its columns. They are repeated to restore the shape of the page, with no blending, so the result is still only black and white.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What stays the same and what changes</h2>
+      <div class="table-wrap" role="region" aria-label="What is kept in the PNG" tabindex="0">
+        <table class="kept">
+          <thead>
+            <tr><th scope="col">In the TIFF</th><th scope="col">In the PNG</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">8-bit RGB, greyscale, indexed colour</th><td>Same pixel values</td></tr>
+            <tr><th scope="row">Black and white</th><td>Same pixels, one bit each</td></tr>
+            <tr><th scope="row">Transparency</th><td>Kept</td></tr>
+            <tr><th scope="row">Resolution (dpi) and RGB colour profile</th><td>Kept</td></tr>
+            <tr><th scope="row">A sideways or upside-down flag</th><td>Applied, so the page is upright</td></tr>
+            <tr><th scope="row">16 bits per channel</th><td>Reduced to 8</td></tr>
+            <tr><th scope="row">CMYK</th><td>Converted to RGB, colours approximate</td></tr>
+            <tr><th scope="row">Camera details, dates, location</th><td>Not copied</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A few rarer kinds of TIFF can't be read, including BigTIFF and 32-bit floating point images. You get an explanation and no file. There is more on this under <a href="/tiff-to-jpg/#supported">which TIFFs open here</a>, and it applies to both converters.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">When a PNG is the wrong choice</h2>
+      <p>Photos. A PNG has to record all the fine grain that a JPG would quietly drop, and there is a lot of it. A detailed 3600 × 2400 photo went from 24.7 MB as an uncompressed TIFF to 19 MB as a PNG, against 4.2 MB as a JPG. For emailing or uploading pictures, use <a href="/tiff-to-jpg/">TIFF to JPG</a>.</p>
+      <p>A lossless copy of a document also keeps everything legible, including what you'd rather not send. <a href="/redact-image/">Cover private details in the image</a> before you share it.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:22px">Related tools</h2>
+        </div>
+      </div>
+      <div class="tool-grid" style="grid-template-columns:repeat(3,1fr)">
+        <a href="/tiff-to-jpg/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="10" rx="2.2"></rect><circle cx="6.8" cy="7.8" r="1.2"></circle><path d="M3.6 12.4l3.1-3 2.3 2.1L12 8.2l4 3.8"></path><path d="M14.5 19.5h6m0 0l-2.4-2.4m2.4 2.4l-2.4 2.4"></path></svg>
+          </div>
+          <div class="tool-name">TIFF to JPG</div>
+          <div class="tool-desc">Smaller files for photos, email and upload forms.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/redact-image/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.2"></rect><path d="M7 9h4M7 15h10"></path><rect x="12.5" y="7" width="5.5" height="4" fill="currentColor"></rect></svg>
+          </div>
+          <div class="tool-name">Redact an image</div>
+          <div class="tool-desc">Black out names, numbers and signatures on a scan.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/png-to-webp/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="10" rx="2.2"></rect><circle cx="6.8" cy="7.8" r="1.2"></circle><path d="M3.6 12.4l3.1-3 2.3 2.1L12 8.2l4 3.8"></path><path d="M14.5 19.5h6m0 0l-2.4-2.4m2.4 2.4l-2.4 2.4"></path></svg>
+          </div>
+          <div class="tool-name">PNG to WebP</div>
+          <div class="tool-desc">Shrink the PNG for use on a website.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  th,
+  td {
+    padding: 11px 16px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-2);
+  }
+  th {
+    color: var(--text);
+    font-weight: 600;
+  }
+  tbody tr {
+    border-top: 1px solid var(--border);
+  }
+</style>

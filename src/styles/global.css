@@ -391,7 +391,7 @@ button {
 }
 .btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--button-text);
 }
 .btn-primary:hover {
   background: var(--accent-press);
@@ -1383,6 +1383,10 @@ h1.hero-h {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
+}
+/* Three steps: no empty fourth column. */
+.howto:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, 1fr);
 }
 @media (max-width: 860px) {
   /* !important overrides any per-page inline grid-template-columns. */

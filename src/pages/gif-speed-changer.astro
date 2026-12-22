@@ -1,0 +1,853 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// Speeds a GIF up or slows it down by rewriting its frame delays. The rules
+// are in src/lib/gifSpeed.ts.
+//
+// Checked on 22 December 2026, in each engine's source: Chromium
+// (deferred_image_decoder.cc), WebKit (ImageDecoderCG.cpp) and Firefox
+// (FrameTimeout.h) all replace a delay of 10 ms or less with 100 ms. The
+// Firefox file also records what Internet Explorer 6 did. The meaning of the
+// delay field is from the GIF89a specification.
+const SPEC = 'https://www.w3.org/Graphics/GIF/spec-gif89a.txt';
+const FIREFOX = 'https://github.com/mozilla-firefox/firefox/blob/main/image/FrameTimeout.h';
+
+const PRESETS = [0.25, 0.5, 0.75, 1.5, 2, 3];
+
+const steps: Step[] = [
+  {
+    name: 'Add your GIF',
+    text: 'Drop it on the box above or click Browse. You see how many frames it has, how long it runs and its average frame rate.',
+  },
+  {
+    name: 'Pick a speed',
+    text: 'Use a preset, type a speed such as 1.25, or type the length you want in seconds. The preview plays at the new speed straight away.',
+  },
+  {
+    name: 'Download it',
+    text: 'Press the button and save the new file. The speed goes in the name, so <code>cat.gif</code> becomes <code>cat-2x.gif</code>.',
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'How do I slow down a GIF?',
+    a: 'Add it above and choose 0.75×, 0.5× or 0.25×, or type any speed down to 0.1×. At 0.5× every frame stays on screen twice as long, so a 3-second GIF takes 6 seconds.',
+  },
+  {
+    q: 'Can I make a smooth slow motion GIF?',
+    a: 'Not from the GIF alone. Slowing it down shows the same frames for longer, so the movement gets choppier the further you go. Smooth slow motion needs more frames. If you still have the video the GIF came from, slow that down and make a new GIF from it.',
+  },
+  {
+    q: "Why can't I speed my GIF up any further?",
+    a: 'Its frames have reached 2 hundredths of a second each, which is 50 frames a second. Browsers slow down anything shorter, so the only way past that point is to remove frames. This tool stops there.',
+  },
+  {
+    q: 'How do I change the frame rate (FPS) of a GIF?',
+    a: "A GIF has no frame rate setting, only a delay on each frame, so changing the speed changes the frame rate with it. A GIF that averages 10 FPS runs at 20 FPS at 2× and 5 FPS at 0.5×. To aim for a particular rate, divide the number of frames by it and type the answer as the length: 60 frames at 20 FPS is 3 seconds. You can't change the frame rate and keep the same length here, because that means adding or removing frames.",
+  },
+  {
+    q: 'Will changing the speed reduce the quality?',
+    a: "No. The picture data is copied across without being opened, so every pixel stays as it was. If the GIF looks grainy or banded, it did before too.",
+  },
+  {
+    q: 'Why does my GIF play more slowly than it should?',
+    a: 'Often because its delays are stored as 0 or 1. That looks like "as fast as possible", but browsers play those frames at a tenth of a second each. The preview above plays the file the way your browser does, and picking a higher speed replaces those delays with ones browsers follow.',
+  },
+  {
+    q: 'Will it still loop?',
+    a: 'Yes, exactly as before. A GIF that repeats forever still does, and one that plays once still plays once.',
+  },
+  {
+    q: 'Can I change the speed of just one part?',
+    a: "No, the whole GIF changes together. Frames that were held longer than the others stay longer in proportion, except close to the top speed, where long pauses have to shrink more. The page tells you when that happens.",
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "GIF speed changer", "item": "https://latchtools.com/gif-speed-changer/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "GIF Speed Changer",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Speed up or slow down an animated GIF in your browser. Only the frame timing is changed, so the pictures are not re-encoded.",
+      "url": "https://latchtools.com/gif-speed-changer/"
+    },
+    howToSchema('How to change the speed of a GIF', steps),
+    faqSchema(faqs)
+  ]
+};
+---
+<Layout
+  title="GIF Speed Changer: Speed Up or Slow Down GIFs · Latch Tools"
+  description="Speed up a GIF or slow it down, and watch the result before you save it. Only the timing changes, so the picture quality stays exactly the same."
+  ogImage="/og/gif-speed-changer.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <!-- TOOL HERO + WIDGET -->
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">GIF speed changer</span>
+        </nav>
+        <h1>GIF speed changer</h1>
+        <p>Speed up a GIF that drags, or slow down one that goes by too fast. Only the timing is changed, so it looks as sharp as the original.</p>
+        <TrustPill />
+      </div>
+
+      <!-- WIDGET -->
+      <div class="widget" id="widget" role="region" aria-label="GIF speed changer">
+        <div class="widget-head">
+          <span class="wt" style="font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:-.01em" id="widget-title">
+            Change the speed of a GIF
+          </span>
+        </div>
+
+        <!-- STATE: empty / drag -->
+        <div id="state-drop" class="widget-state">
+          <div
+            class="dropzone"
+            id="dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Drop a GIF here or click to browse"
+            aria-describedby="dz-hint"
+          >
+            <div class="dz-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 17.5a9 9 0 1 1 15.6 0"/><path d="M12 13.5l4-4.5"/><circle cx="12" cy="13.5" r="1.4"/></svg>
+            </div>
+            <p class="dz-title" id="dz-title">Drag &amp; drop a GIF</p>
+            <p class="dz-or" aria-hidden="true">or</p>
+            <button class="btn btn-secondary" type="button" id="browse-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
+              Browse files
+            </button>
+            <p class="dz-hint" id="dz-hint">One animated .gif, up to 100 MB</p>
+          </div>
+        </div>
+
+        <!-- STATE: reading (only shown when it takes a moment) -->
+        <div id="state-reading" class="widget-state" hidden>
+          <div class="proc">
+            <div class="proc-row" style="margin-bottom:0">
+              <div class="spinner" aria-hidden="true"></div>
+              <div role="status">
+                <div class="pt">Reading your GIF</div>
+                <div class="ps" id="reading-name"></div>
+              </div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-ghost grow" type="button" id="cancel-btn">Cancel</button>
+          </div>
+        </div>
+
+        <!-- STATE: ready, then done. The preview is shared by both. -->
+        <div id="state-work" class="widget-state" hidden tabindex="-1">
+          <div class="result-head" id="done-head" hidden>
+            <span class="result-badge" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+            </span>
+            <div class="done-text">
+              <div class="rt">Your GIF is ready</div>
+              <div class="rs" id="done-sub"></div>
+            </div>
+          </div>
+
+          <div class="filerow" id="file-row">
+            <span class="file-thumb" aria-hidden="true">GIF</span>
+            <div class="file-meta">
+              <div class="file-name" id="file-name"></div>
+              <div class="file-sub" id="file-size"></div>
+            </div>
+            <button class="icon-btn" type="button" id="remove-btn" aria-label="Remove this GIF">
+              <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>
+            </button>
+          </div>
+          <p class="note" id="file-note" hidden></p>
+
+          <div class="result-preview preview" id="preview">
+            <img id="preview-img" alt="" hidden />
+            <canvas id="preview-still" role="img" aria-label="First frame of your GIF" hidden></canvas>
+          </div>
+          <div class="preview-bar">
+            <button class="btn-link" type="button" id="play-btn">Pause preview</button>
+          </div>
+
+          <dl class="stats">
+            <div><dt>Frames</dt><dd id="stat-frames"></dd></div>
+            <div><dt>Length</dt><dd aria-live="polite"><span id="stat-length"></span><span class="new" id="stat-length-new"></span></dd></div>
+            <div><dt>Average FPS</dt><dd><span id="stat-fps"></span><span class="new" id="stat-fps-new"></span></dd></div>
+            <div><dt>Repeats</dt><dd id="stat-loop"></dd></div>
+          </dl>
+
+          <div id="controls">
+            <div class="presets" role="group" aria-label="Speed presets" id="presets">
+              {PRESETS.map((p) => (
+                <button class="speed-btn" type="button" data-speed={p} aria-pressed="false">{p}×</button>
+              ))}
+              <button class="speed-btn" type="button" data-speed="max" aria-pressed="false" id="max-btn" hidden></button>
+            </div>
+            <div class="exact">
+              <label for="speed-input">Speed</label>
+              <span class="field"><input type="number" id="speed-input" min="0.1" step="0.05" inputmode="decimal" aria-describedby="note" /><span aria-hidden="true">×</span></span>
+              <label for="length-input">or length</label>
+              <span class="field"><input type="number" id="length-input" min="0.01" step="0.1" inputmode="decimal" aria-describedby="note" /><span>seconds</span></span>
+            </div>
+            <p class="note" id="note" role="status" hidden></p>
+            <div class="actions">
+              <button class="btn btn-primary grow" type="button" id="apply-btn" disabled>Choose a speed</button>
+            </div>
+          </div>
+
+          <div class="actions" id="done-actions" hidden>
+            <button class="btn btn-secondary" type="button" id="another-btn">Use another GIF</button>
+            <button class="btn btn-secondary" type="button" id="adjust-btn">Adjust speed</button>
+            <button class="btn btn-primary grow" type="button" id="download-btn">
+              Download GIF
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- STATE: error -->
+        <div id="state-error" class="widget-state" hidden>
+          <div class="err-head" role="alert">
+            <span class="err-badge" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
+            </span>
+            <div style="min-width:0">
+              <div class="et" id="err-title"></div>
+              <div class="es" id="err-message" style="overflow-wrap:anywhere"></div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary grow" type="button" id="try-another-btn">Try another file</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to change the speed of a GIF</h2>
+        </div>
+      </div>
+      <div class="three"><HowToSteps steps={steps} /></div>
+    </div>
+  </section>
+
+  <!-- FASTER / SLOWER -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Speeding up and slowing down aren't mirror images</h2>
+
+      <h3>Speeding up a GIF</h3>
+      <p>The same frames go by in less time, so movement usually looks smoother. It suits screen recordings, timelapses and anything that takes too long to get to the point. How far you can go depends on the GIF: one that averages 10 frames a second can go up to 5×, and one that averages 25 can go up to 2×.</p>
+
+      <h3>Slowing a GIF down</h3>
+      <p>Each frame stays on screen longer, and nothing is added between them. A small change, say 0.75×, is usually fine. At 0.25× a GIF that averaged 12 frames a second shows only 3, and you see the individual steps. That can be what you want, for instance to follow a card trick or read a caption, but it isn't the smooth slow motion you get from a high-speed camera.</p>
+      <p>If you want to study single moments, <a href="/gif-to-frames/">saving the frames as images</a> may work better than a very slow GIF.</p>
+    </div>
+  </section>
+
+  <!-- TIMING -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">How GIF timing works</h2>
+      <p>A video has a frame rate. A GIF has a number in front of each frame saying how long to wait before the next one, in <a href={SPEC}>hundredths of a second</a>. Different frames can have different waits, which is how a GIF pauses on its last picture. The frame rate shown above is an average.</p>
+
+      <div class="table-wrap" role="region" aria-label="GIF frame delays and frame rates" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Delay on every frame</th><th scope="col">Plays at</th><th scope="col">Can go up to</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">20 hundredths</th><td>5 FPS</td><td>10×</td></tr>
+            <tr><th scope="row">10 hundredths</th><td>10 FPS</td><td>5×</td></tr>
+            <tr><th scope="row">5 hundredths</th><td>20 FPS</td><td>2.5×</td></tr>
+            <tr><th scope="row">4 hundredths</th><td>25 FPS</td><td>2×</td></tr>
+            <tr><th scope="row">3 hundredths</th><td>33 FPS</td><td>1.5×</td></tr>
+            <tr><th scope="row">2 hundredths</th><td>50 FPS</td><td>Already at the limit</td></tr>
+            <tr><th scope="row">0 or 1</th><td>10 FPS in browsers</td><td>5×</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Because the waits are whole hundredths, most speeds don't divide evenly. A frame of 3 hundredths at 0.7× should last 4.29. Rounding each one to 4 would make the whole GIF about 7% too short, so the tool mixes 4s and 5s, and the total comes out within half a hundredth of a second of what you asked for.</p>
+
+      <h3>Why 50 frames a second is the limit</h3>
+      <p>Chrome, Safari and Firefox all treat a wait of 0 or 1 hundredths as a mistake and use 10 instead. Set a frame to 1 and it plays five times slower than a frame set to 2. So 2 is the shortest wait that works.</p>
+      <p>Going faster would mean taking frames out. In many GIFs a frame holds only the part of the picture that changed, so you can't simply delete one: the frames after it would be drawn on top of the wrong picture. They would have to be redrawn and compressed again. This tool doesn't do that. It shows the top speed for your GIF and stops there.</p>
+
+      <h3>Why the same GIF can play at different speeds</h3>
+      <p>The wait is a request, and each program decides what to do with very short ones. The three browsers above agree now, but older software didn't: according to a <a href={FIREFOX}>note in Firefox's code</a>, Internet Explorer 6 slowed every wait from 1 to 5 hundredths down to 10. If a GIF has to look right everywhere, waits of 6 hundredths or more (about 17 FPS) are the cautious choice.</p>
+    </div>
+  </section>
+
+  <!-- NOT RE-ENCODED -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Why the file size stays the same</h2>
+      <p>The tool finds the two bytes that hold each wait and writes a new number there. The pictures, colours, transparency and loop setting are copied as they are. That's why a large GIF is ready almost at once, and why the new file is the same size to the byte. The one exception is a GIF with no timing on some of its frames: each of those needs 8 bytes added to hold it.</p>
+      <p>Tools that open each frame and save it again work differently. Saving can mean choosing a new set of up to 256 colours, so gradients may change slightly and the file may grow or shrink. If you want to know which kind of tool you used, compare the two file sizes.</p>
+      <p>It also means speeding a GIF up won't make it smaller, even though it's shorter. For that, use the <a href="/gif-compressor/">GIF compressor</a> or <a href="/gif-to-mp4/">turn the GIF into an MP4</a>.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Questions about GIF speed</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <!-- RELATED TOOLS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:22px">Other GIF tools</h2>
+        </div>
+      </div>
+      <div class="tool-grid" style="grid-template-columns:repeat(3,1fr)">
+        {[
+          { href: '/gif-compressor/', name: 'GIF compressor', desc: 'Make a GIF small enough to send or upload.' },
+          { href: '/gif-to-mp4/', name: 'GIF to MP4', desc: 'Turn a GIF into a video file.' },
+          { href: '/gif-to-frames/', name: 'GIF to frames', desc: 'Save the frames of a GIF as separate images.' },
+        ].map((t) => (
+          <a href={t.href} class="tool-card">
+            <div class="tool-name">{t.name}</div>
+            <div class="tool-desc">{t.desc}</div>
+            <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  #state-work:focus { outline: none; box-shadow: none; }
+  [hidden] { display: none !important; }
+
+  .done-text { min-width: 0; }
+  .done-text .rs { overflow-wrap: anywhere; }
+
+  .preview { margin: 14px 0 0; min-height: 120px; }
+  .preview img,
+  .preview canvas { max-height: 320px; }
+  .preview-bar { display: flex; justify-content: center; margin-top: 4px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 0.7fr 1.3fr 1.2fr 0.9fr;
+    gap: 10px 16px;
+    margin: 8px 0 18px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+  }
+  .stats dt { font-size: 12.5px; color: var(--text-3); }
+  .stats dd {
+    margin: 3px 0 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .stats .new { color: var(--accent-text); }
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+  }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .speed-btn {
+    flex: 1 1 auto;
+    min-width: 62px;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-xs);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .speed-btn:hover:not(:disabled) { background: var(--surface-2); }
+  .speed-btn[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-weak);
+    color: var(--accent-text);
+  }
+  .speed-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .exact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+  .exact label { font-weight: 500; }
+  .field { display: inline-flex; align-items: center; gap: 7px; }
+  .field + label { margin-left: 8px; }
+  .field input {
+    width: 88px;
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-xs);
+    background: var(--surface);
+    color: var(--text);
+    /* 16px stops iOS zooming the page in when the field is tapped. */
+    font: 500 16px/1 var(--font-body);
+  }
+  @media (max-width: 480px) {
+    .exact { display: grid; grid-template-columns: auto 1fr; }
+    .field + label { margin-left: 0; }
+  }
+
+  .note {
+    margin: 14px 0 0;
+    padding: 10px 13px;
+    border-radius: var(--r-xs);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 861px) {
+    .three :global(.howto) { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .prose p { color: var(--text-2); font-size: 15.5px; line-height: 1.65; margin: 14px 0 0; }
+  .prose .sec-title + p { margin-top: 16px; }
+  .prose h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin: 26px 0 0;
+  }
+  .prose h3 + p { margin-top: 8px; }
+  .prose a { color: var(--accent-text); font-weight: 600; }
+
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+  th, td { padding: 11px 16px; text-align: left; vertical-align: top; color: var(--text-2); }
+  th { color: var(--text); font-weight: 600; }
+  tbody tr { border-top: 1px solid var(--border); }
+</style>
+
+<script>
+  import { createDropzone } from '../lib/dropzone';
+  import type { Gif, Limits, SpeedPlan } from '../lib/gifSpeed';
+
+  const MAX_BYTES = 100 * 1024 * 1024;
+  /** Above this share, a long pause has visibly given up time to short frames. */
+  const SHIFT_NOTICE = 0.05;
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  // Loaded with the first file, not with the page.
+  const loadLib = () => import('../lib/gifSpeed');
+  type Lib = Awaited<ReturnType<typeof loadLib>>;
+
+  interface Job {
+    lib: Lib;
+    file: File;
+    bytes: Uint8Array;
+    gif: Gif;
+    limits: Limits;
+    /** What was asked for, after the limits. 1 is the original. */
+    speed: number;
+    plan: SpeedPlan;
+    blob: Blob;
+  }
+
+  let job: Job | null = null;
+  /** Bumped by every new file and reset, so a slow read can tell it is stale. */
+  let ticket = 0;
+  let previewUrl = '';
+  let previewTimer = 0;
+  let playing = true;
+
+  const panels = {
+    drop: $('state-drop'),
+    reading: $('state-reading'),
+    work: $('state-work'),
+    error: $('state-error'),
+  };
+  const img = $<HTMLImageElement>('preview-img');
+  const still = $<HTMLCanvasElement>('preview-still');
+  const speedInput = $<HTMLInputElement>('speed-input');
+  const lengthInput = $<HTMLInputElement>('length-input');
+  const applyBtn = $<HTMLButtonElement>('apply-btn');
+  const presetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('#presets [data-speed]'));
+
+  function show(name: keyof typeof panels, title: string) {
+    for (const [key, el] of Object.entries(panels)) el.hidden = key !== name;
+    $('widget-title').textContent = title;
+  }
+
+  const formatBytes = (b: number) =>
+    b < 1024 ? `${b} B` : b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
+  const trim = (n: number, places = 2) => String(Number(n.toFixed(places)));
+  /** Never round a limit up past itself. */
+  const floor2 = (n: number) => Math.floor(n * 100 + 1e-6) / 100;
+
+  function setText(id: string, text: string) {
+    const el = $(id);
+    el.textContent = text;
+    el.hidden = text === '';
+  }
+
+  // ---- Opening a file ----
+  createDropzone({
+    dropzone: $('dropzone'),
+    fileInput: $<HTMLInputElement>('file-input'),
+    browseBtn: $('browse-btn'),
+    dzTitle: $('dz-title'),
+    idleLabel: 'Drag & drop a GIF',
+    dropLabel: 'Drop to open it',
+    onFiles: (files) => void open(files[0], files.length),
+  });
+
+  async function open(file: File, count: number) {
+    reset();
+    const mine = ticket;
+    const stale = () => mine !== ticket;
+    $('reading-name').textContent = file.name;
+    // Most files are read before this fires, so the panel doesn't flash by.
+    const slow = window.setTimeout(() => {
+      if (!stale()) show('reading', 'One moment');
+    }, 250);
+
+    try {
+      const lib = await loadLib();
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (stale()) return;
+      const other = lib.sniffOther(head);
+      if (other) {
+        fail("That file isn't a GIF", `${file.name} is really ${other}, whatever its name says. This tool only works on animated GIFs.`);
+        return;
+      }
+      if (file.size > MAX_BYTES) {
+        fail('That file is too large', `${file.name} is ${formatBytes(file.size)}. The limit is 100 MB.`);
+        return;
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (stale()) return;
+      const gif = lib.parseGif(bytes);
+      if (gif.frames.length === 1) {
+        fail(
+          gif.truncated ? 'Only one frame could be read' : 'This GIF has just one frame',
+          gif.truncated
+            ? `${file.name} is incomplete, and one frame is all that's left to play. Try downloading it again.`
+            : `${file.name} is a still picture, so there is nothing to speed up or slow down.`,
+        );
+        return;
+      }
+      const limits = lib.speedLimits(gif);
+      job = {
+        lib, file, bytes, gif, limits,
+        speed: 1,
+        plan: lib.planDelays(gif, limits.current),
+        blob: file,
+      };
+      start(count);
+    } catch (err) {
+      if (stale()) return;
+      const code = (err as { code?: string }).code;
+      if (code === 'NOT_GIF') {
+        fail("That file isn't a GIF", `${file.name} isn't in GIF format. This tool only works on animated GIFs.`);
+      } else if (code === 'NO_FRAMES') {
+        fail("This GIF can't be read", `${file.name} is damaged or incomplete, and no frames could be found in it. Try downloading it again.`);
+      } else if (code === 'TOO_BIG') {
+        fail('This GIF is too large', `The picture in ${file.name} has more pixels than a browser can reliably show.`);
+      } else {
+        fail("This file couldn't be opened", `${file.name} couldn't be read. It may have been moved or changed since you picked it. Choose it again.`);
+      }
+    } finally {
+      window.clearTimeout(slow);
+    }
+  }
+
+  function start(count: number) {
+    const { file, gif, limits } = job!;
+    $('file-name').textContent = file.name;
+    $('file-size').textContent = `${formatBytes(file.size)} · ${gif.width} × ${gif.height}`;
+    const notes: string[] = [];
+    if (count > 1) notes.push('This tool takes one GIF at a time, so only the first file was opened.');
+    if (gif.truncated) notes.push('This file is incomplete, so it may stop early or show a broken last frame. The speed can still be changed.');
+    setText('file-note', notes.join(' '));
+
+    $('stat-frames').textContent = String(gif.frames.length);
+    $('stat-loop').textContent = gif.loop === 0 ? 'Forever' : gif.loop === null ? 'Plays once' : gif.loop === 1 ? '1 time' : `${gif.loop} times`;
+
+    const max = floor2(limits.maxSpeed);
+    for (const b of presetBtns) {
+      if (b.dataset.speed !== 'max') b.disabled = Number(b.dataset.speed) > limits.maxSpeed + 1e-9;
+    }
+    const maxBtn = $('max-btn');
+    maxBtn.textContent = `Max ${max}×`;
+    maxBtn.hidden = max <= 1 || presetBtns.some((b) => Number(b.dataset.speed) === max);
+    speedInput.max = String(max);
+
+    playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    img.alt = `Preview of ${file.name}`;
+    img.width = gif.width;
+    img.height = gif.height;
+    void drawStill();
+    setSpeed(1);
+    setDone(false);
+    show('work', 'Choose a speed');
+    panels.work.focus({ preventScroll: true });
+  }
+
+  function fail(title: string, message: string) {
+    $('err-title').textContent = title;
+    $('err-message').textContent = message;
+    show('error', 'Something went wrong');
+  }
+
+  function reset() {
+    ticket++;
+    job = null;
+    window.clearTimeout(previewTimer);
+    img.removeAttribute('src');
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = '';
+    show('drop', 'Change the speed of a GIF');
+  }
+
+  // ---- Choosing a speed ----
+  function setSpeed(wanted: number, from?: HTMLInputElement) {
+    if (!job) return;
+    const { current, longest, maxSpeed } = job.limits;
+    const minSpeed = current / longest;
+    job.speed = Math.min(maxSpeed, Math.max(minSpeed, wanted));
+    aimFor(current / job.speed, from, wanted > floor2(maxSpeed) + 0.01 ? 'fast' : wanted < minSpeed - 1e-9 ? 'slow' : null);
+  }
+
+  function setLength(hundredths: number) {
+    if (!job) return;
+    const { current, longest, shortest } = job.limits;
+    const target = Math.min(longest, Math.max(shortest, hundredths));
+    job.speed = current / target;
+    aimFor(target, lengthInput, hundredths < shortest ? 'fast' : hundredths > longest ? 'slow' : null);
+  }
+
+  /** `from` is the field being typed in, which must not be rewritten. */
+  function aimFor(target: number, from: HTMLInputElement | undefined, past: 'fast' | 'slow' | null) {
+    const { lib, gif, limits, speed } = job!;
+    const plan = (job!.plan = lib.planDelays(gif, target));
+    const changed = isChanged();
+    const n = gif.frames.length;
+
+    if (from !== speedInput) speedInput.value = trim(speed === limits.maxSpeed ? floor2(speed) : speed);
+    if (from !== lengthInput) lengthInput.value = trim(plan.total / 100);
+    for (const b of presetBtns) {
+      const value = b.dataset.speed === 'max' ? limits.maxSpeed : Number(b.dataset.speed);
+      b.setAttribute('aria-pressed', String(changed && Math.abs(value - speed) < 1e-6));
+    }
+
+    $('stat-length').textContent = `${trim(limits.current / 100)} s`;
+    $('stat-fps').textContent = trim((n * 100) / limits.current, 1);
+    setText('stat-length-new', changed ? ` → ${trim(plan.total / 100)} s` : '');
+    setText('stat-fps-new', changed ? ` → ${trim((n * 100) / plan.total, 1)}` : '');
+
+    applyBtn.disabled = !changed;
+    applyBtn.textContent = !changed ? 'Choose a speed' : speed > 1 ? `Speed up to ${trim(speed)}×` : `Slow down to ${trim(speed)}×`;
+    setText('note', noteFor(past));
+
+    window.clearTimeout(previewTimer);
+    previewTimer = window.setTimeout(refreshPreview, from ? 250 : 0);
+  }
+
+  const isChanged = () => job !== null && job.plan.total !== job.limits.current;
+
+  function noteFor(past: 'fast' | 'slow' | null): string {
+    const { gif, limits, plan } = job!;
+    const max = floor2(limits.maxSpeed);
+    if (max <= 1) {
+      if (plan.total === limits.current) return 'This GIF already runs at 50 frames a second, the fastest a browser will play. You can still slow it down.';
+    } else if (past === 'fast') {
+      return `${max}× is as fast as this GIF can go. That is 50 frames a second, and browsers won't play a GIF faster.`;
+    }
+    if (past === 'slow') return `The slowest this GIF can go here is ${trim(limits.current / limits.longest)}×.`;
+    if (plan.shifted > SHIFT_NOTICE) {
+      return 'Some frames are already as short as browsers allow, so the longer pauses have been cut by more to reach this length.';
+    }
+    const each = plan.total / gif.frames.length;
+    if (plan.speed < 1 && each > 15) {
+      return `Each frame now stays up for about ${trim(each / 100, 1)} seconds, so the movement will look choppy. Slowing a GIF down doesn't add frames.`;
+    }
+    if (max > 1 && max < 3 && plan.total === limits.current) return `This GIF can go up to ${max}×. Past that it would need more than 50 frames a second, which browsers won't play.`;
+    return '';
+  }
+
+  for (const b of presetBtns) {
+    b.addEventListener('click', () => {
+      if (job) setSpeed(b.dataset.speed === 'max' ? job.limits.maxSpeed : Number(b.dataset.speed));
+    });
+  }
+  speedInput.addEventListener('input', () => {
+    const v = speedInput.valueAsNumber;
+    if (v > 0) setSpeed(v, speedInput);
+  });
+  lengthInput.addEventListener('input', () => {
+    const v = lengthInput.valueAsNumber;
+    if (v > 0) setLength(v * 100);
+  });
+  // On leaving a field, show the value that is really in use. The note stays,
+  // so someone who typed 20 can see why it now says 5.
+  for (const field of [speedInput, lengthInput]) {
+    field.addEventListener('change', () => {
+      if (!job) return;
+      speedInput.value = trim(job.speed === job.limits.maxSpeed ? floor2(job.speed) : job.speed);
+      lengthInput.value = trim(job.plan.total / 100);
+    });
+  }
+
+  // ---- Preview ----
+  function build(): Blob {
+    const { lib, file, bytes, gif, plan } = job!;
+    return isChanged() ? new Blob([lib.writeDelays(bytes, gif, plan.delays)], { type: 'image/gif' }) : file;
+  }
+
+  function refreshPreview() {
+    window.clearTimeout(previewTimer);
+    previewTimer = 0;
+    if (!job) return;
+    job.blob = build();
+    paint();
+  }
+
+  /** A new URL each time, so pressing Play starts the animation from the top. */
+  function paint() {
+    if (!job) return;
+    $('play-btn').textContent = playing ? 'Pause preview' : 'Play preview';
+    img.hidden = !playing;
+    still.hidden = playing;
+    const old = previewUrl;
+    previewUrl = '';
+    if (playing) {
+      previewUrl = URL.createObjectURL(job.blob);
+      img.src = previewUrl;
+    } else {
+      img.removeAttribute('src');
+    }
+    if (old) URL.revokeObjectURL(old);
+  }
+
+  async function drawStill() {
+    const mine = ticket;
+    try {
+      const first = await createImageBitmap(job!.file);
+      if (mine === ticket) {
+        // Big enough for the box at double density; a full-size copy of a
+        // huge GIF would only cost memory.
+        const scale = Math.min(1, 1200 / first.width, 640 / first.height);
+        still.width = Math.max(1, Math.round(first.width * scale));
+        still.height = Math.max(1, Math.round(first.height * scale));
+        still.getContext('2d')!.drawImage(first, 0, 0, still.width, still.height);
+      }
+      first.close();
+    } catch {
+      // Leaves an empty box where the paused picture would be.
+    }
+  }
+
+  $('play-btn').addEventListener('click', () => {
+    playing = !playing;
+    paint();
+  });
+
+  // ---- Result ----
+  function setDone(done: boolean) {
+    $('done-head').hidden = !done;
+    $('done-actions').hidden = !done;
+    $('file-row').hidden = done;
+    $('controls').hidden = done;
+  }
+
+  applyBtn.addEventListener('click', () => {
+    if (!job || !isChanged()) return;
+    // Typing and pressing the button at once can beat the preview's delay.
+    if (previewTimer) refreshPreview();
+    $('done-sub').textContent = `${job.lib.outputName(job.file.name, job.speed)} · ${formatBytes(job.blob.size)}`;
+    setDone(true);
+    $('widget-title').textContent = 'Ready to download';
+    $('download-btn').focus({ preventScroll: true });
+  });
+
+  $('download-btn').addEventListener('click', () => {
+    if (!job) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(job.blob);
+    a.download = job.lib.outputName(job.file.name, job.speed);
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  });
+
+  $('adjust-btn').addEventListener('click', () => {
+    setDone(false);
+    $('widget-title').textContent = 'Choose a speed';
+    speedInput.focus({ preventScroll: true });
+  });
+
+  for (const id of ['cancel-btn', 'remove-btn', 'another-btn', 'try-another-btn']) {
+    $(id).addEventListener('click', () => {
+      reset();
+      $('dropzone').focus({ preventScroll: true });
+    });
+  }
+
+  $('widget').dataset.ready = 'true';
+</script>

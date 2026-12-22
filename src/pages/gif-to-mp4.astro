@@ -1,0 +1,666 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { howToSchema, faqSchema, type Step, type Faq } from '../lib/guide';
+
+const steps: Step[] = [
+  { name: 'Add your GIF', text: 'Drop it on the box above, or click Browse. You’ll see its size, frame count and length.' },
+  { name: 'Choose how it plays', text: 'Pick a quality, and how many times the animation should run. A short loop is often better repeated.' },
+  { name: 'Convert and download', text: 'Watch the video in the preview, then save it. <code>cat.gif</code> becomes <code>cat.mp4</code>.' },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'Will the MP4 loop like the GIF did?',
+    a: 'Not by itself. A GIF carries an instruction to start again; an MP4 has no equivalent that players follow, so it plays through and stops unless the app or web page showing it is set to loop. If you need the movement to go on for longer, set Plays to 2, 3 or 5 times and the repeats become part of the video.',
+  },
+  {
+    q: 'Is the MP4 smaller than the GIF?',
+    a: 'Usually, and sometimes by a lot. We converted 14 GIFs in Chrome at the Balanced setting. Twelve came out smaller, the typical one at a bit over a third of its original size, and clips of real footage at about a tenth. Two did not: a set of plain drawings came out 5% bigger, and a mostly still screen animation doubled. If that happens, the result says so. The Smaller file setting got all 14 below their original size, at some cost in sharpness.',
+  },
+  {
+    q: 'Does converting a GIF to video lose quality?',
+    a: 'A little. H.264 is lossy, and it stores colour at half the resolution of brightness, which can soften the edges of small coloured text. It can’t add anything either: a GIF has at most 256 colours a frame, and the speckled dithering that hides this is copied into the video along with everything else. If you still have the clip the GIF was made from, start from that instead.',
+  },
+  {
+    q: 'What happens to a transparent background?',
+    a: 'It’s filled with a solid colour, because this kind of video has no transparency. When your GIF has see-through areas, a colour picker appears next to the other settings. It starts at white; match it to the page or slide the video will sit on.',
+  },
+  {
+    q: 'Does the video have sound?',
+    a: 'No. GIFs are silent, so the MP4 has a picture track and no audio track. You can add music or a voiceover afterwards in a video editor.',
+  },
+  {
+    q: 'Which browsers does this work in?',
+    a: 'The video is made by the H.264 encoder that comes with your browser. We tested it on a Mac in December 2026 with Chrome 159, Edge 159, Firefox 162 and the engine inside Safari 26.6, and it worked in all four. We haven’t tested phones or Windows. If your browser has no encoder, the tool tells you before you pick a file.',
+  },
+  {
+    q: 'Can I turn an MP4 into a GIF here?',
+    a: 'No, this page only goes from GIF to MP4. Making a GIF from a video is a different job, and we don’t have a tool for it.',
+  },
+];
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Tools', item: 'https://latchtools.com/' },
+        { '@type': 'ListItem', position: 2, name: 'GIF to MP4', item: 'https://latchtools.com/gif-to-mp4/' },
+      ],
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'GIF to MP4 Converter',
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'Web Browser',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      description: 'Turn an animated GIF into an H.264 MP4 video in your browser, with the original timing and optional repeats.',
+      url: 'https://latchtools.com/gif-to-mp4/',
+    },
+    howToSchema('How to convert a GIF to MP4', steps),
+    faqSchema(faqs),
+  ],
+};
+
+const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
+---
+<Layout
+  title="GIF to MP4 Converter: Turn a GIF into a Video · Latch Tools"
+  description="Convert an animated GIF to an MP4 video in your browser. Keeps the GIF’s own timing, can repeat short loops, and shows you the result before you save."
+  ogImage="/og/gif-to-mp4.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <!-- TOOL HERO + WIDGET -->
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">GIF to MP4</span>
+        </nav>
+        <h1>GIF to MP4 converter</h1>
+        <p>Turn an animated GIF into a video file, for the apps, editors and slides that want an MP4. Every frame keeps its original timing.</p>
+        <TrustPill />
+      </div>
+
+      <!-- WIDGET -->
+      <div class="widget" id="widget" role="region" aria-label="GIF to MP4 converter">
+        <div class="widget-head">
+          <span class="wt" style="font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:-.01em" id="widget-title">Convert your GIF</span>
+          <span class="fmt-pill" aria-hidden="true">
+            <span class="from">GIF</span>
+            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+            <span class="to">MP4</span>
+          </span>
+        </div>
+
+        <!-- STATE: empty / drag -->
+        <div id="state-drop" class="widget-state">
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Drop a GIF here or click to browse" aria-describedby="dz-hint">
+            <div class="dz-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg>
+            </div>
+            <p class="dz-title" id="dz-title">Drag &amp; drop your GIF</p>
+            <p class="dz-or" aria-hidden="true">or</p>
+            <button class="btn btn-secondary" type="button" id="browse-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
+              Browse files
+            </button>
+            <p class="dz-hint" id="dz-hint">One animated .gif at a time, up to 100 MB</p>
+          </div>
+        </div>
+
+        <!-- STATE: this browser has no H.264 encoder -->
+        <div id="state-unsupported" class="widget-state" hidden>
+          <div class="err-head" role="status">
+            <span class="err-badge" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg>
+            </span>
+            <div>
+              <div class="et">This browser can’t make MP4 videos</div>
+              <div class="es">The converter relies on an H.264 video encoder built into the browser, and this one doesn’t offer it. We’ve tested it in Chrome 159, Edge 159, Firefox 162 and Safari 26.6 on a Mac. Opening this page in a current version of one of those should work.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STATE: ready -->
+        <div id="state-ready" class="widget-state" hidden>
+          <div class="filelist">
+            <div class="filerow">
+              <span class="file-thumb" id="file-thumb">GIF</span>
+              <div class="file-meta">
+                <div class="file-name" id="file-name"></div>
+                <div class="file-sub" id="file-sub" aria-live="polite"></div>
+              </div>
+              <button class="icon-btn" type="button" id="remove-btn" aria-label="Remove this GIF">
+                <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="note" id="ready-note" hidden></p>
+          <div class="opts">
+            <div class="opt">
+              <label for="quality">Quality</label>
+              <select class="qsel" id="quality">
+                <option value="small">Smaller file</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="best">Best</option>
+              </select>
+            </div>
+            <div class="opt">
+              <label for="repeat">Plays</label>
+              <select class="qsel" id="repeat">
+                <option value="1" selected>Once</option>
+                <option value="2">2 times</option>
+                <option value="3">3 times</option>
+                <option value="5">5 times</option>
+              </select>
+            </div>
+            <div class="opt" id="background-opt" hidden>
+              <label for="background">Background</label>
+              <input type="color" id="background" value="#ffffff" />
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary grow" type="button" id="convert-btn" disabled>
+              Convert to MP4
+              <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- STATE: processing -->
+        <div id="state-processing" class="widget-state" hidden>
+          <div class="proc">
+            <div class="proc-row">
+              <div class="spinner" aria-hidden="true"></div>
+              <div>
+                <div class="pt" role="status">Making your video</div>
+                <div class="ps" id="proc-status"></div>
+              </div>
+            </div>
+            <div class="bar" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+              <i id="progress-fill" style="width:0%"></i>
+            </div>
+            <div class="proc-pct"><span id="proc-pct">0%</span><span>Encoding…</span></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-ghost grow" type="button" id="cancel-btn">Cancel</button>
+          </div>
+        </div>
+
+        <!-- STATE: done -->
+        <div id="state-done" class="widget-state" hidden>
+          <div class="result-head">
+            <span class="result-badge" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+            </span>
+            <div role="status">
+              <div class="rt" id="done-title"></div>
+              <div class="rs" id="done-sub"></div>
+            </div>
+          </div>
+          <div class="result-preview">
+            <video id="preview" muted loop playsinline controls aria-label="Preview of your MP4"></video>
+          </div>
+          <p class="note" id="done-note"></p>
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" id="settings-btn">Change settings</button>
+            <button class="btn btn-primary grow" type="button" id="download-btn">
+              Download MP4
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/></svg>
+            </button>
+          </div>
+          <div class="actions">
+            <button class="btn btn-ghost grow" type="button" id="another-btn">Convert another</button>
+          </div>
+        </div>
+
+        <!-- STATE: error -->
+        <div id="state-error" class="widget-state" hidden>
+          <div class="err-head" role="alert">
+            <span class="err-badge" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
+            </span>
+            <div>
+              <div class="et" id="err-title"></div>
+              <div class="es" id="err-message"></div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary grow" type="button" id="error-btn">Try another file</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div><h2 class="sec-title" style="font-size:26px">How to make a GIF into a video</h2></div>
+      </div>
+      <div class="three"><HowToSteps steps={steps} /></div>
+    </div>
+  </section>
+
+  <!-- DETAIL -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:22px">What carries over, and what changes</h2>
+      <p>
+        A GIF is a stack of pictures, each with its own delay. The converter draws those pictures the way a browser would, hands them to your browser’s video encoder one at a time, and writes the result as an H.264 MP4.
+      </p>
+      <p>
+        <strong>Timing stays exact.</strong> Plenty of GIFs hold one frame for longer than the rest, often the last one, so you can read a punchline or see a finished drawing. The video keeps each frame on screen for just as long. The final pause is saved as several short frames, because in our tests Chrome, Edge and Firefox all cut it off early when it was saved as one long one.
+      </p>
+      <p>
+        <strong>Dimensions stay the same, give or take a pixel.</strong> H.264 needs an even width and height. If your GIF is 321 pixels wide, the last column is repeated to make 322. Nothing is cropped or stretched. GIFs under 16 pixels on a side are enlarged by a whole number, and the longest side can’t go past 4,096.
+      </p>
+      <p>
+        <strong>Transparency and looping don’t carry over.</strong> See-through areas get a background colour, and the video plays once for each repeat you ask for, then stops.
+      </p>
+
+      <h2 class="sec-title" style="font-size:22px">Putting the MP4 on a web page</h2>
+      <p>
+        To make a video behave like the GIF it replaces, use these attributes. <code>loop</code> brings back the endless repeat, and <code>muted</code> is worth keeping even though there’s no sound, since browsers are far readier to autoplay a video that’s marked as silent.
+      </p>
+      <pre class="snippet" tabindex="0" aria-label="HTML example"><code>{snippet}</code></pre>
+      <p>
+        The file’s index is stored at the front, so playback can begin while the rest is still downloading.
+      </p>
+
+      <h2 class="sec-title" style="font-size:22px">When to stay with the GIF</h2>
+      <p>
+        Keep it if the place you’re sending it only shows images, if you need the transparency, or if it has to loop and you don’t control the player. If size is the only problem, <a class="prose-link" href="/gif-compressor/">compressing the GIF</a> may be enough. To change the pace before converting, use the <a class="prose-link" href="/gif-speed-changer/">GIF speed changer</a> first, then bring the result back here.
+      </p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div><h2 class="sec-title" style="font-size:26px">Frequently asked</h2></div>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <!-- RELATED TOOLS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div><h2 class="sec-title" style="font-size:22px">Related tools</h2></div>
+      </div>
+      <div class="tool-grid" style="grid-template-columns:repeat(3,1fr)">
+        <a href="/gif-compressor/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+          </div>
+          <div class="tool-name">GIF compressor</div>
+          <div class="tool-desc">Make a GIF smaller and keep it a GIF.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+        </a>
+        <a href="/gif-speed-changer/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/></svg>
+          </div>
+          <div class="tool-name">GIF speed changer</div>
+          <div class="tool-desc">Speed a GIF up or slow it down.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+        </a>
+        <a href="/gif-to-frames/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M7 4.5h11A2.5 2.5 0 0 1 20.5 7v9"/></svg>
+          </div>
+          <div class="tool-name">GIF to frames</div>
+          <div class="tool-desc">Save the frames as separate pictures.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .result-preview video {
+    display: block;
+    max-width: 100%;
+    max-height: 420px;
+    /* Room for the controls under a very small GIF. */
+    min-width: min(100%, 220px);
+    border-radius: 8px;
+  }
+  .note {
+    margin: 12px 4px 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+  #state-done .note { margin: 0 4px 14px; }
+  #state-done .actions + .actions { margin-top: 8px; }
+  input[type='color'] {
+    width: 44px;
+    height: 32px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    cursor: pointer;
+  }
+  @media (min-width: 861px) {
+    .three :global(.howto) { grid-template-columns: repeat(3, 1fr); }
+  }
+  .prose p {
+    color: var(--text-2);
+    line-height: 1.7;
+    margin: 0 0 16px;
+  }
+  .prose .sec-title { margin: 0 0 14px; }
+  .prose p + .sec-title { margin-top: 34px; }
+  .prose strong { color: var(--text); }
+  .snippet {
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+</style>
+
+<script>
+  import { createDropzone } from '../lib/dropzone';
+  import { attachThumb } from '../lib/thumbs';
+  import type { FromWorker, GifInfo, ToWorker } from '../lib/gifToMp4.worker';
+
+  // The parsing, encoding and MP4 writing all live in the worker, which is only
+  // fetched once a file has been chosen.
+
+  const MAX_BYTES = 100 * 1024 * 1024;
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const states = ['drop', 'unsupported', 'ready', 'processing', 'done', 'error'] as const;
+  type State = (typeof states)[number];
+
+  const title = $('widget-title');
+  const quality = $<HTMLSelectElement>('quality');
+  const repeat = $<HTMLSelectElement>('repeat');
+  const background = $<HTMLInputElement>('background');
+  const convertBtn = $<HTMLButtonElement>('convert-btn');
+  const preview = $<HTMLVideoElement>('preview');
+
+  let worker: Worker | null = null;
+  let file: File | null = null;
+  let info: GifInfo | null = null;
+  let result: { url: string; name: string } | null = null;
+
+  function show(state: State, heading: string) {
+    for (const s of states) $(`state-${s}`).hidden = s !== state;
+    title.textContent = heading;
+  }
+
+  function dropResult() {
+    if (!result) return;
+    preview.removeAttribute('src');
+    preview.load();
+    URL.revokeObjectURL(result.url);
+    result = null;
+  }
+
+  function reset() {
+    worker?.terminate();
+    worker = null;
+    file = null;
+    info = null;
+    dropResult();
+    show('drop', 'Convert your GIF');
+  }
+
+  const bytesText = (n: number) =>
+    n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+  const lengthText = (ms: number) => {
+    const s = ms / 1000;
+    if (s < 60) return `${s < 10 ? +s.toFixed(2) : s.toFixed(1)} s`;
+    const whole = Math.round(s);
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')} min`;
+  };
+
+  const ERRORS: Record<string, [string, string]> = {
+    NOT_GIF: ['That isn’t a GIF', 'The file has a different format inside, whatever its name says. Pick an animated .gif file.'],
+    IS_VIDEO: ['That’s already a video', 'This page turns GIFs into MP4 videos. It can’t go the other way.'],
+    NO_FRAMES: ['This GIF has no pictures in it', 'The file starts like a GIF but there’s nothing in it to show. It was probably cut off while downloading or copying.'],
+    UNREADABLE: ['We couldn’t read that file', 'It may have been moved, renamed or damaged. Try choosing it again.'],
+    STILL: ['This GIF doesn’t move', 'It holds a single picture, so there’s no animation to turn into a video.'],
+    BAD_SHAPE: ['This GIF is the wrong shape for video', 'An MP4 made here can be at most 4,096 pixels on its longest side, or about 4,096 × 2,304 overall. Very long, thin GIFs don’t fit either.'],
+    TOO_BIG: ['This GIF is too large', 'Its dimensions are beyond what a browser can draw.'],
+    FILE_TOO_LARGE: ['That file is too large', 'The limit is 100 MB.'],
+    NO_ENCODER: ['Your browser can’t make this video', 'Its H.264 encoder won’t accept a video of this size and speed. Another browser may manage it.'],
+    ENCODE_FAILED: ['The video didn’t come out right', 'Your browser’s video encoder stopped or skipped frames, so there’s nothing safe to download. Try again, or try another browser.'],
+  };
+
+  function fail(code: string) {
+    worker?.terminate();
+    worker = null;
+    file = null;
+    dropResult();
+    const [heading, text] = ERRORS[code] ?? ERRORS.ENCODE_FAILED;
+    $('err-title').textContent = heading;
+    $('err-message').textContent = text;
+    show('error', 'Something went wrong');
+  }
+
+  /** A fresh worker for the current file. Also how a running job is stopped. */
+  function openWorker() {
+    worker?.terminate();
+    const w = new Worker(new URL('../lib/gifToMp4.worker.ts', import.meta.url), { type: 'module' });
+    worker = w;
+    w.onmessage = ({ data }: MessageEvent<FromWorker>) => {
+      if (w === worker) receive(data);
+    };
+    w.onerror = () => {
+      if (w === worker) fail('ENCODE_FAILED');
+    };
+    send({ type: 'open', file: file! });
+  }
+
+  const send = (message: ToWorker) => worker?.postMessage(message);
+
+  function load(files: File[]) {
+    const next = files[0];
+    dropResult();
+    if (next.type.startsWith('video/')) return fail('IS_VIDEO');
+    if (next.size > MAX_BYTES) return fail('FILE_TOO_LARGE');
+    file = next;
+    info = null;
+    convertBtn.disabled = true;
+    repeat.value = '1';
+    $('background-opt').hidden = true;
+    $('ready-note').hidden = true;
+    $('file-name').textContent = file.name;
+    $('file-sub').textContent = bytesText(file.size);
+    const thumb = $('file-thumb');
+    thumb.textContent = 'GIF';
+    // The thumbnail is the GIF itself, so it moves.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) attachThumb(thumb, file);
+    show('ready', 'Your GIF');
+    openWorker();
+  }
+
+  function receive(message: FromWorker) {
+    if (message.type === 'info') {
+      info = message.info;
+      const { width, height, frames, durationMs, videoWidth, videoHeight } = info;
+      $('file-sub').textContent =
+        `${bytesText(file!.size)} · ${width} × ${height} · ${frames} frames · ${lengthText(durationMs)}`;
+      const notes: string[] = [];
+      if (info.truncated)
+        notes.push('The end of this file is missing. The frames that are there will be converted.');
+      if (videoWidth > width + 1 || videoHeight > height + 1)
+        notes.push(`Video can’t be this small, so it will be enlarged to ${videoWidth} × ${videoHeight}.`);
+      else if (videoWidth !== width || videoHeight !== height)
+        notes.push(`The video will be ${videoWidth} × ${videoHeight}, because H.264 needs even numbers. The edge is repeated to fill the gap.`);
+      $('ready-note').textContent = notes.join(' ');
+      $('ready-note').hidden = notes.length === 0;
+      for (const option of repeat.options) {
+        const n = Number(option.value);
+        option.textContent = `${n === 1 ? 'Once' : `${n} times`} (${lengthText(durationMs * n)})`;
+      }
+      convertBtn.disabled = false;
+    } else if (message.type === 'see-through') {
+      $('background-opt').hidden = !message.value;
+    } else if (message.type === 'progress') {
+      progress(message.done);
+    } else if (message.type === 'done') {
+      finish(message);
+    } else {
+      fail(message.code);
+    }
+  }
+
+  function progress(done: number) {
+    const pct = Math.round(done * 100);
+    $('progress-fill').style.width = `${pct}%`;
+    $('progress-bar').setAttribute('aria-valuenow', String(pct));
+    $('proc-pct').textContent = `${pct}%`;
+    $('proc-status').textContent = `Frame ${Math.round(done * info!.frames)} of ${info!.frames}`;
+  }
+
+  function convert() {
+    if (!file || !info) return;
+    dropResult();
+    progress(0);
+    show('processing', 'Converting…');
+    $('cancel-btn').focus({ preventScroll: true });
+    const hex = parseInt(background.value.slice(1), 16);
+    send({
+      type: 'convert',
+      options: {
+        quality: quality.value as 'small' | 'balanced' | 'best',
+        repeat: Number(repeat.value),
+        background: [hex >> 16, (hex >> 8) & 255, hex & 255],
+      },
+    });
+  }
+
+  function finish(made: Extract<FromWorker, { type: 'done' }>) {
+    const blob = new Blob([made.mp4], { type: 'video/mp4' });
+    const name = `${file!.name.replace(/\.gif$/i, '')}.mp4`;
+    result = { url: URL.createObjectURL(blob), name };
+
+    const ratio = blob.size / file!.size;
+    $('done-title').textContent = name;
+    $('done-sub').textContent =
+      `${bytesText(blob.size)} · ${made.width} × ${made.height} · ${lengthText(made.durationMs)}`;
+    const change = Math.round(Math.abs(1 - ratio) * 100);
+    const plays = Number(repeat.value);
+    let sizes = `The GIF was ${bytesText(file!.size)}, `;
+    if (change === 0) sizes += 'about the same.';
+    else if (ratio < 1) sizes += `so this is ${change}% smaller.`;
+    else {
+      sizes += `so this is ${ratio < 2 ? `${change}% bigger` : `${ratio.toFixed(1)} times the size`}.`;
+      if (plays > 1) sizes += ` It holds the animation ${plays} times over.`;
+      if (quality.value !== 'small') sizes += ' Try the Smaller file setting if size matters.';
+    }
+    $('done-note').textContent = `${sizes} The preview loops, but the file itself stops at the end.`;
+
+    preview.src = result.url;
+    show('done', 'Ready to download');
+    $('download-btn').focus({ preventScroll: true });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) preview.play().catch(() => {});
+  }
+
+  // The last check on the file: if the browser that made it can't play it,
+  // don't offer it.
+  preview.addEventListener('error', () => {
+    if (result && preview.getAttribute('src')) fail('ENCODE_FAILED');
+  });
+
+  const { openPicker } = createDropzone({
+    dropzone: $('dropzone'),
+    fileInput: $<HTMLInputElement>('file-input'),
+    browseBtn: $('browse-btn'),
+    dzTitle: $('dz-title'),
+    idleLabel: 'Drag & drop your GIF',
+    dropLabel: 'Drop to add your GIF',
+    onFiles: load,
+  });
+
+  convertBtn.addEventListener('click', convert);
+  $('remove-btn').addEventListener('click', reset);
+  $('another-btn').addEventListener('click', reset);
+  $('error-btn').addEventListener('click', () => {
+    reset();
+    openPicker();
+  });
+  $('cancel-btn').addEventListener('click', () => {
+    convertBtn.disabled = true;
+    openWorker();
+    show('ready', 'Your GIF');
+  });
+  $('settings-btn').addEventListener('click', () => {
+    dropResult();
+    show('ready', 'Your GIF');
+    quality.focus({ preventScroll: true });
+  });
+  $('download-btn').addEventListener('click', () => {
+    if (!result) return;
+    const a = document.createElement('a');
+    a.href = result.url;
+    a.download = result.name;
+    a.click();
+  });
+
+  // A GIF dropped anywhere on the tool replaces the current one, even part-way
+  // through a job. Without this the browser would leave the page to open it.
+  const widget = $('widget');
+  widget.addEventListener('dragover', (e) => e.preventDefault());
+  widget.addEventListener('drop', (e) => {
+    if (e.defaultPrevented) return; // the drop zone has dealt with it
+    e.preventDefault();
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    if (files.length && $('state-unsupported').hidden) load(files);
+  });
+
+  async function canEncode(): Promise<boolean> {
+    if (typeof VideoEncoder === 'undefined') return false;
+    try {
+      const { supported } = await VideoEncoder.isConfigSupported({
+        codec: 'avc1.42e01e',
+        width: 640,
+        height: 480,
+        bitrate: 1_000_000,
+        avc: { format: 'avc' },
+      });
+      return supported === true;
+    } catch {
+      return false;
+    }
+  }
+
+  canEncode().then((yes) => {
+    if (!yes) show('unsupported', 'Not available here');
+    widget.dataset.ready = 'true';
+  });
+</script>

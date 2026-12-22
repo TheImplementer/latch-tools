@@ -1,0 +1,1087 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// Checked on 22 December 2026, in Discord's own developer documentation (its
+// help centre refuses automated requests, so Nitro and boost limits are not
+// stated on this page):
+// - Upload limit: 20 MiB by default for every user, raised from 10 MiB on
+//   3 September 2026. /developers/reference#uploading-files and the change log.
+// - Stickers: PNG, APNG, GIF or Lottie, 512 KiB, 320 x 320 px, 5 seconds.
+//   /developers/resources/sticker
+// - Emoji: 256 KiB. /developers/resources/emoji
+// Limits like these move. Recheck all three before changing the date below.
+const DISCORD = {
+  uploads: 'https://docs.discord.com/developers/reference',
+  sticker: 'https://docs.discord.com/developers/resources/sticker',
+  emoji: 'https://docs.discord.com/developers/resources/emoji',
+};
+
+// The sizes in the copy and the table were measured with this tool on
+// 22 December 2026: GIFs of 30 to 80 frames made from photographs, a drawn
+// screen recording and a drawn sticker, saved by a well-behaved GIF encoder.
+const results = [
+  { what: 'Photo clip, still background', size: '4.8 MB', light: '408 KB', balanced: '269 KB', strong: '204 KB' },
+  { what: 'Photo clip, everything moving', size: '4.8 MB', light: '3.1 MB', balanced: '1.9 MB', strong: '995 KB' },
+  { what: 'Sticker with a clear background', size: '296 KB', light: '128 KB', balanced: '112 KB', strong: '96 KB' },
+  { what: 'Screen recording', size: '186 KB', light: '151 KB', balanced: '139 KB', strong: '128 KB' },
+];
+
+const steps: Step[] = [
+  { name: 'Add a GIF', text: 'Drop it on the box above or click Browse. You see its size, dimensions, frames and length.' },
+  { name: 'Pick a strength', text: 'Balanced suits most GIFs. You can also make the picture smaller or leave out some frames.' },
+  { name: 'Compare', text: 'Switch between before and after to see what changed. If it still isn\'t small enough, change the settings and try again.' },
+  { name: 'Download', text: 'Save the result as a normal GIF. Your original file isn\'t changed.' },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'How much smaller will my GIF get?',
+    a: 'It depends on what moves. In our tests on Balanced, a clip with a still background shrank by 94%, one where the whole picture moved by 61%, and a tidy screen recording by 25%. A GIF that has already been through a compressor has less left to give.',
+  },
+  {
+    q: 'Will compressing a GIF make it look worse?',
+    a: 'A little, except on Lossless. Light is hard to tell from the original. Balanced adds slight grain to photos. Strong can leave bands or streaks in skies and other smooth gradients. Text and flat colour hold up well on all of them. Use the Before and After buttons to judge your own file.',
+  },
+  {
+    q: 'Can I compress a GIF to an exact size, like 5 MB?',
+    a: 'Not directly. Nobody can know the size of a GIF until it has been written, so the tool shows you the result and lets you adjust. If you are far off, change the size first, since that makes the biggest difference.',
+  },
+  {
+    q: 'How do I resize a GIF?',
+    a: 'Choose 75%, 50% or a custom width under Size. The height follows, so nothing is stretched. For a resize with as little other change as possible, pick Lossless as the strength. GIFs can be made smaller here, not larger.',
+  },
+  {
+    q: 'Why didn\'t my GIF get any smaller?',
+    a: 'It was probably well compressed already. The tool tells you when that happens and doesn\'t offer you a bigger file. Try a higher strength, a smaller size, or leaving out frames.',
+  },
+  {
+    q: 'Does it keep the speed, looping and transparent background?',
+    a: 'Yes. The animation lasts exactly as long as before and loops the same number of times, even if you leave out frames, because each missing frame\'s time is added to the one before it. Transparent areas stay transparent. To change the timing on purpose, use the <a href="/gif-speed-changer/">GIF speed changer</a>.',
+  },
+  {
+    q: 'What is the largest GIF I can use?',
+    a: '100 MB, with a picture of up to 16 million pixels, such as 4000 × 4000. One GIF at a time. The work is done by your own device, so a long, large GIF takes longer on an older phone.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "GIF compressor", "item": "https://latchtools.com/gif-compressor/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "GIF Compressor",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Reduce the file size of an animated GIF in your browser. Choose a strength, resize it or leave out frames, and compare the result with the original.",
+      "url": "https://latchtools.com/gif-compressor/"
+    },
+    howToSchema('How to compress a GIF', steps),
+    faqSchema(faqs)
+  ]
+};
+
+const presets = [
+  { id: 'lossless', name: 'Lossless', note: 'Same picture, tidier file' },
+  { id: 'light', name: 'Light', note: 'Hard to tell apart' },
+  { id: 'balanced', name: 'Balanced', note: 'Good for sharing' },
+  { id: 'strong', name: 'Strong', note: 'Smallest, some grain' },
+];
+const link = 'color:var(--accent-text);font-weight:600';
+---
+<Layout
+  title="GIF Compressor: Make a GIF Smaller, Free · Latch Tools"
+  description="Compress a GIF in your browser. Lower the file size, resize it or drop frames, then compare before and after. Speed, looping and transparency are kept."
+  ogImage="/og/gif-compressor.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">GIF compressor</span>
+        </nav>
+        <h1>GIF compressor</h1>
+        <p>Make a GIF small enough to send, post or upload. Pick how hard to squeeze it, then compare the result with the original before you save it.</p>
+        <TrustPill />
+      </div>
+
+      <div class="widget" id="widget" role="region" aria-label="GIF compressor">
+        <div class="widget-head">
+          <span class="wt" id="widget-title" tabindex="-1">Compress a GIF</span>
+        </div>
+
+        <!-- STATE: empty -->
+        <div id="state-drop" class="widget-state">
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Drop a GIF here or click to browse" aria-describedby="dz-hint">
+            <div class="dz-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg>
+            </div>
+            <p class="dz-title" id="dz-title">Drag &amp; drop your GIF</p>
+            <p class="dz-or" aria-hidden="true">or</p>
+            <button class="btn btn-secondary" type="button" id="browse-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
+              Browse files
+            </button>
+            <p class="dz-hint" id="dz-hint">One .gif at a time, up to 100 MB</p>
+          </div>
+        </div>
+
+        <!-- STATE: ready -->
+        <div id="state-ready" class="widget-state" hidden>
+          <div class="filerow">
+            <span class="file-thumb" id="thumb">GIF</span>
+            <div class="file-meta">
+              <div class="file-name" id="file-name"></div>
+              <div class="file-sub" id="file-sub"></div>
+              <div class="file-sub" id="file-detail"></div>
+            </div>
+            <button class="icon-btn" type="button" id="remove-btn" aria-label="Remove this GIF">
+              <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>
+            </button>
+          </div>
+          <p class="notice" id="file-notice" hidden></p>
+
+          <form id="settings" novalidate>
+            <fieldset class="presets">
+              <legend>Strength</legend>
+              <div class="preset-grid">
+                {presets.map((p) => (
+                  <label class="preset">
+                    <input type="radio" name="preset" value={p.id} checked={p.id === 'balanced'} />
+                    <span class="preset-name">{p.name}</span>
+                    <span class="preset-note">{p.note}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div class="fields">
+              <div class="field">
+                <label for="size">Size</label>
+                <select class="qsel" id="size">
+                  <option value="1">Original</option>
+                  <option value="0.75">75%</option>
+                  <option value="0.5">50%</option>
+                  <option value="custom">Custom width</option>
+                </select>
+              </div>
+              <div class="field" id="width-field" hidden>
+                <label for="width">Width in pixels</label>
+                <input class="qsel num" id="width" type="number" inputmode="numeric" min="1" step="1" aria-describedby="width-error" />
+              </div>
+              <div class="field" id="frames-field">
+                <label for="frames">Frames</label>
+                <select class="qsel" id="frames">
+                  <option value="0">Keep all</option>
+                  <option value="3">Drop 1 in 3</option>
+                  <option value="2">Drop every other</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-error" id="width-error" role="alert"></p>
+
+            <details class="tune" id="tune">
+              <summary>Fine-tune</summary>
+              <div class="tune-body">
+                <div class="quality-control">
+                  <div class="quality-top">
+                    <label for="strength">Colour tolerance</label>
+                    <span id="strength-val"></span>
+                  </div>
+                  <input type="range" id="strength" min="0" max="100" step="5" value="35" aria-describedby="strength-help" />
+                  <p class="help-text" id="strength-help">How far a pixel may drift from its true colour. Higher makes a smaller file with more grain.</p>
+                </div>
+                <div class="field">
+                  <label for="colours">Colours</label>
+                  <select class="qsel" id="colours">
+                    {[256, 128, 64, 32, 16, 8].map((n) => <option value={n}>{n === 256 ? '256, the most a GIF can use' : n}</option>)}
+                  </select>
+                </div>
+              </div>
+            </details>
+
+            <div class="actions">
+              <button class="btn btn-primary grow" type="submit" id="compress-btn">Compress GIF</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- STATE: working -->
+        <div id="state-working" class="widget-state" hidden>
+          <div class="proc">
+            <div class="proc-row">
+              <div class="spinner" aria-hidden="true"></div>
+              <div>
+                <div class="pt" id="work-title">Compressing</div>
+                <div class="ps" id="work-status" role="status"></div>
+              </div>
+            </div>
+            <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><i id="progress-fill" style="width:0%"></i></div>
+            <div class="proc-pct"><span id="progress-pct">0%</span></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary grow" type="button" id="cancel-btn">Cancel</button>
+          </div>
+        </div>
+
+        <!-- STATE: done -->
+        <div id="state-done" class="widget-state" hidden>
+          <div class="result-head">
+            <span class="result-badge" id="done-badge" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+            </span>
+            <div>
+              <div class="rt" id="done-title"></div>
+              <div class="rs" id="done-sub"></div>
+            </div>
+          </div>
+
+          <div id="compare">
+            <div class="seg" role="group" aria-label="Preview">
+              <button type="button" id="show-before" aria-pressed="false">Before<span id="before-size"></span></button>
+              <button type="button" id="show-after" aria-pressed="true">After<span id="after-size"></span></button>
+            </div>
+            <div class="stage" id="stage">
+              <img id="img-before" alt="The original GIF" class="is-off" />
+              <img id="img-after" alt="The compressed GIF" />
+              <button class="btn btn-secondary" type="button" id="play-btn" hidden>Play the preview</button>
+            </div>
+            <p class="preview-note" id="done-detail"></p>
+          </div>
+
+          <div id="no-gain" hidden>
+            <p class="advice" id="advice"></p>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" id="again-btn">Change settings</button>
+            <button class="btn btn-primary grow" type="button" id="download-btn">
+              Download GIF
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/></svg>
+            </button>
+          </div>
+          <div class="reset-row"><button class="btn-link" type="button" id="another-btn">Compress another GIF</button></div>
+        </div>
+
+        <!-- STATE: error -->
+        <div id="state-error" class="widget-state" hidden>
+          <div class="err-head" role="alert">
+            <span class="err-badge" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
+            </span>
+            <div>
+              <div class="et" id="err-title"></div>
+              <div class="es" id="err-message"></div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" id="err-settings-btn" hidden>Change settings</button>
+            <button class="btn btn-primary grow" type="button" id="err-another-btn">Try another file</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:26px">How to compress a GIF</h2>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- WHAT IT DOES -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What makes a GIF big, and how to lower its size</h2>
+      <p>A GIF stores every frame as a picture made of at most 256 colours, and shrinks each one by spotting runs of pixels it has already seen. Flat drawings have many repeats. Photos and film have grain, so almost nothing repeats and the file balloons. This tool goes after that in three ways.</p>
+      <ul>
+        <li><strong>It stores only what changed.</strong> If a person moves in front of a still wall, the wall is saved once.</li>
+        <li><strong>It shares colours.</strong> Many GIFs carry a new list of colours with every frame. Here frames share one list, unless the scene changes so much that sharing would spoil it.</li>
+        <li><strong>It bends colours slightly.</strong> When a pixel may be a near match instead of an exact one, much longer runs repeat. The strength setting decides how near. Large areas of a single colour are left alone, because a tint shows there first.</li>
+      </ul>
+
+      <h3>What to expect</h3>
+      <p>We ran the presets on four test GIFs, with the picture size and frames left alone:</p>
+      <div class="table-wrap" role="region" aria-label="File sizes at each strength" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">GIF</th><th scope="col">Original</th><th scope="col">Light</th><th scope="col">Balanced</th><th scope="col">Strong</th></tr></thead>
+          <tbody>
+            {results.map((r) => <tr><th scope="row">{r.what}</th><td>{r.size}</td><td>{r.light}</td><td>{r.balanced}</td><td>{r.strong}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p>The screen recording gained least because it was tidy to begin with. A second copy, saved the way simpler recorders do it with every frame stored whole, went from 1.2 MB to 155 KB on Balanced.</p>
+    </div>
+  </section>
+
+  <!-- OPTIMISE -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Optimize a GIF without losing quality</h2>
+      <p>Choose Lossless. It rewrites the file more tidily, drops anything stored twice and leaves every pixel the colour it was. That is worth trying first on screen recordings, diagrams and pixel art. The badly saved recording above lost 76% of its size this way.</p>
+      <p>On a GIF made from film it rarely helps. Our moving photo clip shrank by less than 1%, since there was no waste to remove. For those you have to give something up: some colour accuracy, some pixels or some frames.</p>
+      <p>Resizing can't be lossless, whatever the strength, because the picture has to be redrawn. Leaving out frames can shift a few colours as well. When nothing changed, the result says so.</p>
+    </div>
+  </section>
+
+  <!-- UNDER A LIMIT -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">How to make a GIF under 10 MB</h2>
+      <p>Start with Balanced. If the result is still over your limit, change one thing at a time in this order. The figures are for our moving photo clip, 480 × 270 with 60 frames, which began at 4.8 MB.</p>
+      <ol>
+        <li><strong>Make the picture smaller.</strong> This does the most. Balanced alone gave 1.9 MB, at 75% it was 983 KB, and at 50% it was 479 KB. A GIF shown in a chat window is often scaled down anyway.</li>
+        <li><strong>Drop every other frame.</strong> That took the 1.9 MB down to 1.2 MB. Movement gets choppier, but it runs at the same speed.</li>
+        <li><strong>Go up to Strong.</strong> 995 KB, with visible grain.</li>
+        <li><strong>Reduce the colours.</strong> Under Fine-tune. It helps drawings more than photos, where fewer than 64 colours starts to look like a poster.</li>
+      </ol>
+      <p>This tool can't trim a GIF. If yours is long, cutting it shorter in an editor first will save more than any setting here.</p>
+    </div>
+  </section>
+
+  <!-- DISCORD -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Compressing a GIF for Discord</h2>
+      <p>What you are aiming for depends on where the GIF is going:</p>
+      <ul>
+        <li><strong>In a message:</strong> <a href={DISCORD.uploads}>20 MB per file by default</a>. It was 10 MB until September 2026, so older guides give the lower number. Nitro and boosted servers can allow more.</li>
+        <li><strong>As a sticker:</strong> <a href={DISCORD.sticker}>512 KB, 320 × 320 pixels and five seconds at most</a>. Set a custom width of 320 and start with Balanced.</li>
+        <li><strong>As an emoji:</strong> <a href={DISCORD.emoji}>256 KB at most</a>. Emoji are shown tiny, so a custom width of 128 is plenty.</li>
+      </ul>
+      <p class="note">Taken from Discord's developer documentation on 22 December 2026. Discord counts in units of 1,024, and so do the sizes shown by this tool, so the numbers can be compared directly.</p>
+    </div>
+  </section>
+
+  <!-- VIDEO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">When a video is the better answer</h2>
+      <p>GIF dates from the 1980s and was never designed for film. Modern video formats describe how a picture moves instead of storing it again, so the same clip is often far smaller as a video, with full colour instead of 256 colours per frame. If the place you are posting to accepts video, try <a href="/gif-to-mp4/">converting the GIF to MP4</a> before you squeeze it hard.</p>
+      <p>Stay with GIF when you need a transparent background, or when it has to play by itself somewhere that only takes images, such as an email.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:26px">Questions about compressing GIFs</h2>
+      </div>
+      <FaqList faqs={faqs} />
+      <p class="muted" style="font-size:14px;margin-top:30px">
+        Related: <a href="/gif-to-mp4/" style={link}>GIF to MP4</a> · <a href="/gif-speed-changer/" style={link}>Change GIF speed</a> · <a href="/gif-to-frames/" style={link}>Split a GIF into frames</a> · <a href="/resize-image/" style={link}>Resize an image</a>
+      </p>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  #widget-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  #widget-title:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  .notice,
+  .advice {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+  }
+  .advice {
+    margin: 0;
+  }
+  #file-detail {
+    white-space: normal;
+  }
+
+  .presets {
+    margin: 20px 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .presets legend,
+  .field label {
+    padding: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+  @media (max-width: 640px) {
+    .preset-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .preset {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-md);
+    cursor: pointer;
+  }
+  .preset:hover {
+    background: var(--surface-2);
+  }
+  .preset input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .preset:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-weak);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .preset:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  .preset-name {
+    font-weight: 600;
+    font-size: 14.5px;
+  }
+  .preset-note {
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--text-2);
+  }
+
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 18px;
+    margin-top: 18px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field[hidden] {
+    display: none;
+  }
+  .field .qsel {
+    height: 40px;
+    min-width: 150px;
+    border-color: var(--border-strong);
+  }
+  .field .num {
+    width: 130px;
+    min-width: 0;
+    cursor: text;
+  }
+  .field-error {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    color: var(--danger);
+  }
+  .field-error:empty {
+    display: none;
+  }
+
+  .tune {
+    margin-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .tune summary {
+    width: fit-content;
+    padding: 12px 4px 4px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-text);
+    cursor: pointer;
+  }
+  .tune-body {
+    display: grid;
+    gap: 18px;
+    padding: 4px 0 6px;
+  }
+  .tune .quality-control {
+    margin-top: 10px;
+  }
+  .tune .field .qsel {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .seg button {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 8px;
+    padding: 9px 8px;
+    border: 0;
+    border-radius: var(--r-xs);
+    background: transparent;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg button span {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .seg button:focus-visible {
+    box-shadow: 0 0 0 3px var(--ring) !important;
+  }
+  .seg button[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+  /* The checks show through a transparent GIF. */
+  .stage {
+    display: grid;
+    place-items: center;
+    margin-top: 10px;
+    min-height: 120px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: conic-gradient(var(--surface-2) 25%, var(--surface) 0 50%, var(--surface-2) 0 75%, var(--surface) 0) 0 0 / 20px 20px;
+  }
+  .stage > * {
+    grid-area: 1 / 1;
+  }
+  .stage img {
+    max-width: 100%;
+    height: auto;
+    max-height: 440px;
+  }
+  .stage img.is-off {
+    visibility: hidden;
+  }
+  .stage .btn[hidden] {
+    display: none;
+  }
+  .preview-note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--text-2);
+    text-align: center;
+  }
+  .result-badge.is-flat {
+    background: var(--surface-2);
+    color: var(--text-2);
+  }
+  .reset-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .btn[hidden] {
+    display: none;
+  }
+
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose .sec-title + p {
+    margin-top: 16px;
+  }
+  .prose h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin: 26px 0 0;
+  }
+  .prose h3 + p {
+    margin-top: 8px;
+  }
+  .prose ul,
+  .prose ol {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .prose .note {
+    margin-top: 20px;
+    padding: 14px 16px;
+    font-size: 14.5px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap {
+    margin-top: 16px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+  th,
+  td {
+    padding: 11px 14px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-2);
+  }
+  td {
+    white-space: nowrap;
+  }
+  th {
+    color: var(--text);
+    font-weight: 600;
+  }
+  tbody tr {
+    border-top: 1px solid var(--border);
+  }
+</style>
+
+<script>
+  // -----------------------------------------------------------------------
+  // GIF compressor widget. The reader is fetched when a file is picked and the
+  // compressor, in its own worker, when "Compress" is pressed. Every run starts
+  // from the original file, so trying again never stacks up damage.
+  // -----------------------------------------------------------------------
+  import { createDropzone } from '../lib/dropzone';
+  import { attachThumb } from '../lib/thumbs';
+  import type { Gif } from '../lib/gif';
+  import type { CompressOptions, CompressResult } from '../lib/gifCompress';
+  import type { CompressReply, CompressRequest } from '../lib/gifCompress.worker';
+
+  const MAX_BYTES = 100 * 1024 * 1024;
+  // The compressor holds several full-size copies of the picture at once.
+  const MAX_PIXELS = 16_000_000;
+
+  const PRESETS: Record<string, { strength: number; colours: number }> = {
+    lossless: { strength: 0, colours: 256 },
+    light: { strength: 20, colours: 256 },
+    balanced: { strength: 35, colours: 256 },
+    strong: { strength: 60, colours: 128 },
+  };
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const states = ['drop', 'ready', 'working', 'done', 'error'] as const;
+  const title = $('widget-title');
+  const form = $<HTMLFormElement>('settings');
+  const sizeSel = $<HTMLSelectElement>('size');
+  const widthIn = $<HTMLInputElement>('width');
+  const framesSel = $<HTMLSelectElement>('frames');
+  const strengthIn = $<HTMLInputElement>('strength');
+  const coloursSel = $<HTMLSelectElement>('colours');
+  const radios = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="preset"]'));
+  const imgBefore = $<HTMLImageElement>('img-before');
+  const imgAfter = $<HTMLImageElement>('img-after');
+
+  let file: File | null = null;
+  let gif: Gif | null = null;
+  let worker: Worker | null = null;
+  let result: Blob | null = null;
+  let urls: string[] = [];
+  /** Goes up with every new file, run or reset, so late answers can be ignored. */
+  let turn = 0;
+
+  function show(name: (typeof states)[number], heading: string) {
+    for (const s of states) $(`state-${s}`).hidden = s !== name;
+    title.textContent = heading;
+  }
+  /** After a button that has just been hidden, so keyboard users keep their place. */
+  const refocus = () => title.focus({ preventScroll: true });
+
+  function bytes(n: number): string {
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
+    return `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 2 : 1)} MB`;
+  }
+  const seconds = (ms: number) => `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1).replace(/\.?0+$/, '')} s`;
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  /** Stop whatever is running and let go of the last result. */
+  function clear() {
+    turn++;
+    worker?.terminate();
+    worker = null;
+    result = null;
+    imgBefore.removeAttribute('src');
+    imgAfter.removeAttribute('src');
+    urls.forEach((u) => URL.revokeObjectURL(u));
+    urls = [];
+  }
+
+  function reset() {
+    clear();
+    file = gif = null;
+    show('drop', 'Compress a GIF');
+  }
+
+  function fail(heading: string, message: string, canRetry = false) {
+    $('err-title').textContent = heading;
+    $('err-message').textContent = message;
+    $('err-settings-btn').hidden = !canRetry;
+    show('error', 'Something went wrong');
+  }
+
+  // ---- Picking a file ----
+  const drop = createDropzone({
+    dropzone: $('dropzone'),
+    fileInput: $<HTMLInputElement>('file-input'),
+    browseBtn: $('browse-btn'),
+    dzTitle: $('dz-title'),
+    idleLabel: 'Drag & drop your GIF',
+    dropLabel: 'Drop to add your GIF',
+    onFiles: (files) => void open(files),
+  });
+
+  async function open(files: File[]) {
+    clear();
+    const mine = turn;
+    const picked = files[0];
+    file = gif = null;
+    if (picked.size > MAX_BYTES) {
+      fail('That GIF is too large', `${picked.name} is ${bytes(picked.size)}. The limit is 100 MB.`);
+      return;
+    }
+    try {
+      const [{ parseGif, durationMs }, data] = await Promise.all([import('../lib/gif'), picked.arrayBuffer()]);
+      if (mine !== turn) return;
+      const head = new Uint8Array(data);
+      const other = realType(head);
+      if (other) {
+        fail('That isn\'t a GIF', other === 'unknown'
+          ? `${picked.name} doesn't contain a GIF. Pick a file that ends in .gif.`
+          : `${picked.name} is really ${other}, whatever its name says, so it can't be compressed as a GIF.`);
+        return;
+      }
+      const parsed = parseGif(head);
+      if (parsed.width * parsed.height > MAX_PIXELS) {
+        fail('That GIF is too large', `It is ${parsed.width} × ${parsed.height} pixels, more than this tool can hold in memory.`);
+        return;
+      }
+      file = picked;
+      gif = parsed;
+      fillReady(durationMs(parsed), files.length > 1);
+    } catch (error) {
+      if (mine !== turn) return;
+      const tooBig = error instanceof Error && error.message === 'TOO_BIG';
+      fail(
+        tooBig ? 'That GIF is too large' : 'We couldn\'t read that GIF',
+        tooBig ? 'Its picture has more pixels than this tool can hold in memory.' : `${picked.name} is damaged or has no pictures in it. Try saving or downloading it again.`,
+      );
+    }
+  }
+
+  /** What a file that isn't a GIF really is, or null if it is one. */
+  function realType(b: Uint8Array): string | null {
+    const text = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+    if (text(0, 4) === 'GIF8') return null;
+    if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') return 'a WebP image';
+    if (text(4, 8) === 'ftyp') return text(8, 12) === 'avif' || text(8, 12) === 'avis' ? 'an AVIF image' : 'a video';
+    if (text(1, 4) === 'PNG') return 'a PNG image';
+    if (b[0] === 0xff && b[1] === 0xd8) return 'a JPEG image';
+    return 'unknown';
+  }
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function fillReady(ms: number, several: boolean) {
+    if (!file || !gif) return;
+    const n = gif.frames.length;
+    $('file-name').textContent = file.name;
+    $('file-sub').textContent = `${bytes(file.size)} · ${gif.width} × ${gif.height}`;
+    $('file-detail').textContent = n > 1 ? `${plural(n, 'frame')} · ${seconds(ms)}` : 'One frame, not animated';
+    $('thumb').textContent = 'GIF';
+    if (!still.matches) attachThumb($('thumb'), file);
+
+    const notes: string[] = [];
+    if (gif.truncated) notes.push(`This file is cut short, so only the ${plural(n, 'frame')} in it can be used.`);
+    if (several) notes.push('One GIF at a time: only the first file was added.');
+    $('file-notice').textContent = notes.join(' ');
+    $('file-notice').hidden = notes.length === 0;
+
+    for (const o of Array.from(sizeSel.options)) {
+      const f = Number(o.value);
+      if (f) o.textContent = `${f === 1 ? 'Original' : `${f * 100}%`}, ${Math.max(1, Math.round(gif.width * f))} px wide`;
+    }
+    sizeSel.value = '1';
+    framesSel.value = '0';
+    widthIn.max = String(gif.width);
+    widthIn.value = String(Math.max(1, Math.round(gif.width / 2)));
+    $('frames-field').hidden = n < 2;
+    syncWidth();
+    usePreset('balanced');
+    $<HTMLDetailsElement>('tune').open = false;
+    show('ready', 'GIF ready');
+    refocus();
+  }
+
+  // ---- Settings ----
+  function showStrength() {
+    $('strength-val').textContent = strengthIn.value === '0' ? 'None' : `${strengthIn.value} of 100`;
+  }
+  function usePreset(id: string) {
+    for (const r of radios) r.checked = r.value === id;
+    strengthIn.value = String(PRESETS[id].strength);
+    coloursSel.value = String(PRESETS[id].colours);
+    showStrength();
+  }
+  /** Moving a fine control selects the preset it now matches, or none. */
+  function matchPreset() {
+    showStrength();
+    for (const r of radios) {
+      const p = PRESETS[r.value];
+      r.checked = p.strength === Number(strengthIn.value) && p.colours === Number(coloursSel.value);
+    }
+  }
+  function syncWidth() {
+    $('width-field').hidden = sizeSel.value !== 'custom';
+    $('width-error').textContent = '';
+    widthIn.removeAttribute('aria-invalid');
+  }
+  radios.forEach((r) => r.addEventListener('change', () => usePreset(r.value)));
+  strengthIn.addEventListener('input', matchPreset);
+  coloursSel.addEventListener('change', matchPreset);
+  sizeSel.addEventListener('change', syncWidth);
+  widthIn.addEventListener('input', syncWidth);
+
+  function readOptions(): CompressOptions | null {
+    if (!gif) return null;
+    let width = gif.width;
+    if (sizeSel.value === 'custom') {
+      const w = Number(widthIn.value);
+      if (!Number.isInteger(w) || w < 1 || w > gif.width) {
+        $('width-error').textContent = `Enter a whole number from 1 to ${gif.width}, the width it has now.`;
+        widthIn.setAttribute('aria-invalid', 'true');
+        widthIn.focus();
+        return null;
+      }
+      width = w;
+    } else width = Math.max(1, Math.round(gif.width * Number(sizeSel.value)));
+    return {
+      strength: Number(strengthIn.value),
+      colours: Number(coloursSel.value),
+      width,
+      skip: Number(framesSel.value) as CompressOptions['skip'],
+    };
+  }
+
+  // ---- Compressing ----
+  function progress(fraction: number) {
+    const pct = Math.round(fraction * 100);
+    $('progress-fill').style.width = `${pct}%`;
+    $('progress-pct').textContent = `${pct}%`;
+    $('progress').setAttribute('aria-valuenow', String(pct));
+    const status = fraction < 0.25 ? 'Looking at the colours' : 'Writing the frames';
+    if ($('work-status').textContent !== status) $('work-status').textContent = status;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const options = readOptions();
+    if (!options || !file) return;
+    clear();
+    const mine = turn;
+    const source = file;
+    progress(0);
+    show('working', 'Compressing');
+    refocus();
+
+    const stopped = () => {
+      if (mine !== turn) return;
+      clear();
+      fail('We couldn\'t compress that GIF', 'Your browser may have run out of memory. Closing other tabs can help, and so can a smaller size.', true);
+    };
+    try {
+      const data = await source.arrayBuffer();
+      if (mine !== turn) return;
+      worker = new Worker(new URL('../lib/gifCompress.worker.ts', import.meta.url), { type: 'module' });
+      worker.onerror = stopped;
+      worker.onmessage = ({ data: reply }: MessageEvent<CompressReply>) => {
+        if (mine !== turn) return;
+        if (reply.type === 'progress') progress(reply.fraction);
+        else if (reply.type === 'error') stopped();
+        else {
+          worker?.terminate();
+          worker = null;
+          finish(source, reply.result, options);
+        }
+      };
+      worker.postMessage({ bytes: data, options } satisfies CompressRequest, [data]);
+    } catch {
+      stopped();
+    }
+  });
+
+  function finish(source: File, out: CompressResult, options: CompressOptions) {
+    if (!gif) return;
+    const smaller = out.bytes.length < source.size;
+    $('compare').hidden = !smaller;
+    $('no-gain').hidden = smaller;
+    $('download-btn').hidden = !smaller;
+    $('done-badge').hidden = !smaller;
+    $('again-btn').className = smaller ? 'btn btn-secondary' : 'btn btn-primary grow';
+
+    if (!smaller) {
+      $('done-title').textContent = 'These settings don\'t make it smaller';
+      $('done-sub').textContent = `${bytes(source.size)} now, ${bytes(out.bytes.length)} after`;
+      $('advice').textContent =
+        options.strength < 60
+          ? 'This GIF is already well compressed, so keep your original or accept some change: try a higher strength, a smaller size, or leaving out frames.'
+          : 'This GIF is already compressed about as far as it goes. Keep your original, or try a smaller size or leaving out frames.';
+      show('done', 'No gain');
+      refocus();
+      return;
+    }
+
+    const saved = (1 - out.bytes.length / source.size) * 100;
+    $('done-title').textContent = saved < 1 ? 'Less than 1% smaller' : `${Math.floor(saved)}% smaller`;
+    $('done-sub').textContent = `${bytes(source.size)} is now ${bytes(out.bytes.length)}`;
+    $('before-size').textContent = bytes(source.size);
+    $('after-size').textContent = bytes(out.bytes.length);
+    const facts = [`${out.width} × ${out.height}`];
+    if (gif.frames.length > 1) {
+      facts.push(out.frames < gif.frames.length ? `${out.frames} of ${gif.frames.length} frames, same length` : plural(out.frames, 'frame'));
+    }
+    if (out.exact) facts.push('no colours changed');
+    $('done-detail').textContent = facts.join(' · ');
+
+    result = new Blob([out.bytes], { type: 'image/gif' });
+    urls = [URL.createObjectURL(source), URL.createObjectURL(result)];
+    view('after');
+    // Someone who asked for less motion starts the animation themselves.
+    $('play-btn').hidden = !still.matches;
+    if (!still.matches) play();
+    show('done', 'GIF compressed');
+    refocus();
+  }
+
+  function play() {
+    $('play-btn').hidden = true;
+    [imgBefore.src, imgAfter.src] = urls;
+    // Same space for both, so that switching compares like with like.
+    if (gif) for (const img of [imgBefore, imgAfter]) {
+      img.width = gif.width;
+      img.style.aspectRatio = `${gif.width} / ${gif.height}`;
+    }
+  }
+  function view(which: 'before' | 'after') {
+    imgBefore.classList.toggle('is-off', which !== 'before');
+    imgAfter.classList.toggle('is-off', which !== 'after');
+    $('show-before').setAttribute('aria-pressed', String(which === 'before'));
+    $('show-after').setAttribute('aria-pressed', String(which === 'after'));
+  }
+  $('play-btn').addEventListener('click', play);
+  $('show-before').addEventListener('click', () => view('before'));
+  $('show-after').addEventListener('click', () => view('after'));
+
+  $('download-btn').addEventListener('click', () => {
+    if (!result || !file) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(result);
+    a.download = `${file.name.replace(/\.gif$/i, '')}-compressed.gif`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  });
+
+  // ---- Going back ----
+  function backToSettings() {
+    clear();
+    if (!file) return reset();
+    show('ready', 'GIF ready');
+    refocus();
+  }
+  $('cancel-btn').addEventListener('click', backToSettings);
+  $('again-btn').addEventListener('click', backToSettings);
+  $('err-settings-btn').addEventListener('click', backToSettings);
+  const startOver = () => {
+    reset();
+    $('dropzone').focus({ preventScroll: true });
+  };
+  $('remove-btn').addEventListener('click', startOver);
+  $('another-btn').addEventListener('click', startOver);
+  $('err-another-btn').addEventListener('click', () => {
+    reset();
+    drop.openPicker();
+  });
+
+  $('widget').dataset.ready = 'true';
+</script>
