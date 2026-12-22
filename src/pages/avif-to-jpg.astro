@@ -20,7 +20,7 @@ const structuredData = {
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "description": "Convert AVIF images to JPG in your browser and get smaller files that open in almost any app. Files never leave your device.",
+      "description": "Convert AVIF images to JPG (JPEG) in your browser, so they open in almost any app. Files never leave your device.",
       "url": "https://latchtools.com/avif-to-jpg/"
     },
     {
@@ -47,6 +47,11 @@ const structuredData = {
         },
         {
           "@type": "Question",
+          "name": "Is AVIF to JPEG different from AVIF to JPG?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No, they are one conversion. JPEG is the name of the format, and JPG is the same name cut to three letters for old versions of Windows. Files saved here end in .jpg. If a form or an app asks for .jpeg, change the ending in the file name and leave the rest alone." }
+        },
+        {
+          "@type": "Question",
           "name": "Are my images uploaded anywhere?",
           "acceptedAnswer": { "@type": "Answer", "text": "No. Conversion happens entirely in your browser using the Canvas API. Nothing is sent to a server, and the tool keeps working offline once the page has loaded." }
         },
@@ -66,8 +71,8 @@ const structuredData = {
 };
 ---
 <Layout
-  title="Convert AVIF to JPG — Free, Private, No Upload · Latch Tools"
-  description="Convert AVIF images to JPG in your browser: smaller files, universal compatibility, adjustable quality. Files never leave your device."
+  title="Convert AVIF to JPG (JPEG) — Free, Private, No Upload · Latch Tools"
+  description="Convert AVIF images to JPG (JPEG) in your browser, so they open in almost any app. Adjustable quality, up to 10 at once. Files never leave your device."
   ogImage="/og/avif-to-jpg.png"
 >
   <Fragment slot="head">
@@ -276,7 +281,7 @@ const structuredData = {
         </div>
       </div>
       <p style="color:var(--text-2);line-height:1.7;margin-bottom:16px">
-        AVIF was designed for the web. It packs high-quality images into very small files, which is why more sites now serve their pictures this way. Save one to your computer, though, and your photo viewer, editor or older device may refuse to open it. JPG opens in almost every app on every platform.
+        AVIF was designed for the web. It packs high-quality images into very small files, which is why more sites now serve their pictures this way. Save one to your computer, though, and your photo viewer, editor or older device may refuse to open it. JPG (also written JPEG) opens in almost every app on every platform.
       </p>
       <p style="color:var(--text-2);line-height:1.7">
         You give up a little file size by converting to JPG, and in return the image opens nearly everywhere. If you need to keep transparency, or want a lossless copy to edit, use <a href="/avif-to-png/" style="color:var(--accent)">AVIF to PNG</a> instead.
@@ -311,6 +316,16 @@ const structuredData = {
             </span>
           </summary>
           <p class="faq-a">Because AVIF is fairly new, a lot of image viewers, editors and older operating systems can't read it yet. A JPG copy will open in almost any app on any device.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-q">
+            Is AVIF to JPEG different from AVIF to JPG?
+            <span class="pm" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
+            </span>
+          </summary>
+          <p class="faq-a">No, they are one conversion. JPEG is the name of the format, and JPG is the same name cut to three letters for old versions of Windows. Files saved here end in <code>.jpg</code>. If a form or an app asks for <code>.jpeg</code>, change the ending in the file name and leave the rest alone.</p>
         </details>
 
         <details class="faq-item">
