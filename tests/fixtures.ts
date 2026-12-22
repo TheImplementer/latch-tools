@@ -1378,3 +1378,64 @@ ${lines
     await browser.close();
   }
 }
+
+// ---- A filled-in tax form ----------------------------------------------
+//
+// Shaped like the 2026 Form 1040, which is where the bug it guards against was
+// found: nine-digit boxes with no dashes, whose values are drawn after all the
+// printed text. Flattened, the first value lands straight after the footer
+// date in the text pdf.js returns, with nothing between them.
+
+/** Made-up or long-retired specimen numbers, not anybody's. */
+export const TAX = {
+  ssn: "123-45-6789",
+  spouse: "078-05-1120",
+  /** Total income, which has to stay readable. */
+  income: "84,250",
+};
+
+/** Where each value sits, normalised (0–1, top-left origin). */
+export const TAX_RECTS = {
+  ssn: { x: 0.6, y: 0.1, w: 0.3, h: 0.025 },
+  spouse: { x: 0.6, y: 0.15, w: 0.3, h: 0.025 },
+  income: { x: 0.6, y: 0.5, w: 0.3, h: 0.025 },
+};
+
+export async function makeTaxFormPdf(flatten: boolean): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([PAGE_W, PAGE_H]);
+  const print = (text: string, x: number, y: number) =>
+    page.drawText(text, { x, y: PAGE_H * (1 - y), size: 9, font });
+  print("Your social security number", 72, 0.095);
+  print("Spouse's social security number", 72, 0.145);
+  print("9 Total income", 72, 0.52);
+  print("Form 1040 (2026) Created 11/17/26", 380, 0.96);
+
+  const form = doc.getForm();
+  const fill = (name: string, value: string, comb: boolean) => {
+    const r = TAX_RECTS[name as keyof typeof TAX_RECTS];
+    const field = form.createTextField(name);
+    if (comb) {
+      field.setMaxLength(value.length);
+      field.enableCombing();
+    }
+    field.setText(value);
+    field.addToPage(page, {
+      x: r.x * PAGE_W,
+      y: PAGE_H * (1 - r.y - r.h),
+      width: r.w * PAGE_W,
+      height: r.h * PAGE_H,
+      borderWidth: 0,
+      backgroundColor: rgb(1, 1, 1),
+      font,
+    });
+    field.setFontSize(9);
+  };
+  fill("ssn", TAX.ssn.replace(/-/g, ""), true);
+  fill("spouse", TAX.spouse.replace(/-/g, ""), true);
+  fill("income", TAX.income, false);
+  if (flatten) form.flatten();
+  return doc.save();
+}

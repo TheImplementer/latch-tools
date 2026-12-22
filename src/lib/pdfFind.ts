@@ -66,6 +66,37 @@ export interface PageText {
 
 // ---- Reading ----
 
+interface TextRunItem {
+  str: string;
+  transform: number[];
+  width: number;
+  hasEOL: boolean;
+}
+
+/**
+ * Whether a run starting at `next` carries on from `prev` on the same line.
+ * Generous on purpose: splitting a line that does continue would hide a match
+ * that spans the join, so only a jump of more than two ems along the line, or
+ * most of one across it, counts as somewhere else.
+ */
+function continues(
+  prev: { transform: number[]; width: number },
+  next: number[],
+): boolean {
+  const [a, b, , , e, f] = prev.transform;
+  const size = Math.hypot(a, b);
+  // No size to measure by: leave the text as pdf.js gave it.
+  if (!size) return true;
+  const ux = a / size;
+  const uy = b / size;
+  const dx = next[4] - (e + ux * prev.width);
+  const dy = next[5] - (f + uy * prev.width);
+  const em = Math.max(size, Math.hypot(next[0], next[1]));
+  const along = dx * ux + dy * uy;
+  const across = Math.abs(dy * ux - dx * uy);
+  return Math.abs(along) <= 2 * em && across <= 0.8 * em;
+}
+
 /** Read a page's text, form-field values and free-text comments. */
 export async function readPageText(page: PdfPage): Promise<PageText> {
   const tc = await page.getTextContent();
@@ -86,8 +117,24 @@ export async function readPageText(page: PdfPage): Promise<PageText> {
     offsetOf.push(0);
   };
 
+  let prev: TextRunItem | null = null;
   for (const item of tc.items) {
     if (!("str" in item)) continue;
+    // pdf.js marks line ends, but not a jump to an unrelated spot. A flattened
+    // form is all jumps: each filled box is drawn on its own, so without this
+    // an SSN reads as a continuation of whatever was drawn before it
+    // ("11/17/26" + "123456789") and a search for the number finds nothing.
+    // Only words count: the blank items pdf.js puts between words and at line
+    // ends sit wherever the gap was, and already separate what they stand
+    // between.
+    if (
+      prev?.str.trim() &&
+      item.str.trim() &&
+      !prev.hasEOL &&
+      !continues(prev, item.transform)
+    )
+      sep("\n");
+    prev = item;
     const style = tc.styles[item.fontName] ?? {};
     const idx = runs.length;
     runs.push({
