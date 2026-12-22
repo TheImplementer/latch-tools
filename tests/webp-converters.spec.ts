@@ -65,3 +65,55 @@ for (const c of CASES) {
     origins.assertNoneOffOrigin();
   });
 }
+
+// The pages that read WebP tell people an animated one comes out as a still of
+// its first frame. Red, green, blue in, so red must come out.
+const animatedWebp = () => {
+  const colours = [
+    [255, 0, 0],
+    [0, 255, 0],
+    [0, 0, 255],
+  ];
+  const [width, pageHeight] = [64, 48];
+  const raw = Buffer.concat(
+    colours.map((c) => Buffer.alloc(width * pageHeight * 3, Buffer.from(c))),
+  );
+  return sharp(raw, {
+    raw: { width, height: pageHeight * colours.length, channels: 3, pageHeight },
+  })
+    .webp({ lossless: true, loop: 0, delay: [100, 100, 100] })
+    .toBuffer();
+};
+
+for (const [path, ext] of [
+  ["/webp-to-jpg/", ".jpg"],
+  ["/webp-to-png/", ".png"],
+  ["/webp-to-avif/", ".avif"],
+  ["/webp-a-png/", ".png"],
+]) {
+  test(`${path} saves the first frame of an animated WebP`, async ({ page }) => {
+    const buffer = await animatedWebp();
+    expect((await sharp(buffer).metadata()).pages).toBe(3);
+
+    await page.goto(path);
+    await page
+      .locator("#file-input")
+      .setInputFiles({ name: "spin.webp", mimeType: "image/webp", buffer });
+    await expect(page.locator("#filelist .file-name")).toHaveText("spin.webp");
+    await page.locator("#convert-btn").click();
+    await expect(page.locator("#state-done")).toBeVisible({ timeout: 20_000 });
+
+    const downloading = page.waitForEvent("download");
+    await page.locator("#download-all-btn").click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe(`spin${ext}`);
+
+    const out = sharp(Buffer.from(await downloadBytes(download)));
+    const meta = await out.metadata();
+    expect([meta.width, meta.height, meta.pages ?? 1]).toEqual([64, 48, 1]);
+    const [r, g, b] = (await out.stats()).channels.map((c) => c.mean);
+    expect(r).toBeGreaterThan(230);
+    expect(g).toBeLessThan(25);
+    expect(b).toBeLessThan(25);
+  });
+}

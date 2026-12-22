@@ -47,6 +47,11 @@ const structuredData = {
         },
         {
           "@type": "Question",
+          "name": "What happens to an animated WebP?",
+          "acceptedAnswer": { "@type": "Answer", "text": "You get a still AVIF of its first frame. The format can hold animation, but this tool only writes still images, so keep the original WebP if you need the movement." }
+        },
+        {
+          "@type": "Question",
           "name": "Is AVIF lossless or lossy?",
           "acceptedAnswer": { "@type": "Answer", "text": "This tool encodes lossy AVIF, which gives the biggest size savings. Because WebP is usually lossy already, re-encoding throws away a little more detail. If you need an exact match, move the quality slider toward the top for near-lossless results." }
         },
@@ -307,6 +312,16 @@ const structuredData = {
             </span>
           </summary>
           <p class="faq-a">Yes. Both WebP and AVIF support a full alpha channel, so any transparency in your WebP is preserved in the AVIF output. You get the smaller file and keep the transparent areas.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-q">
+            What happens to an animated WebP?
+            <span class="pm" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
+            </span>
+          </summary>
+          <p class="faq-a">You get a still AVIF of its first frame. The format can hold animation, but this tool only writes still images, so keep the original WebP if you need the movement.</p>
         </details>
 
         <details class="faq-item">

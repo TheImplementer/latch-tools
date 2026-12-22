@@ -53,6 +53,11 @@ const structuredData = {
         },
         {
           "@type": "Question",
+          "name": "¿Qué pasa si el WebP está animado?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Obtienes un PNG fijo con el primer fotograma. La animación no se conserva, así que guarda el WebP original si la necesitas." }
+        },
+        {
+          "@type": "Question",
           "name": "¿Por qué convertir de WebP a PNG?",
           "acceptedAnswer": { "@type": "Answer", "text": "PNG tiene compatibilidad casi universal: funciona en cualquier programa de diseño, editor de fotos y aplicación de documentos. WebP es ideal para la web, pero algunos programas antiguos aún no lo admiten." }
         },
@@ -317,6 +322,16 @@ const structuredData = {
             </span>
           </summary>
           <p class="faq-a">Sí. Tanto WebP como PNG admiten transparencia (canal alfa). Cada píxel transparente se conserva exactamente como estaba en el original.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-q">
+            ¿Qué pasa si el WebP está animado?
+            <span class="pm" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
+            </span>
+          </summary>
+          <p class="faq-a">Obtienes un PNG fijo con el primer fotograma. La animación no se conserva, así que guarda el WebP original si la necesitas.</p>
         </details>
 
         <details class="faq-item">
