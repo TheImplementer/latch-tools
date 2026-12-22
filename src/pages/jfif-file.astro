@@ -1,0 +1,351 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, type Faq } from '../lib/guide';
+
+// This page's job: explain a .jfif file to someone who has just been handed
+// one, and get it open. The converter pages say only that a JFIF is a JPEG;
+// the format, the Windows cause and the per-device behaviour live here.
+//
+// Checked on 22 December 2026. The parts that can go out of date:
+// - Windows cause: Chromium's net/base/mime_util.cc and
+//   platform_mime_util_win.cc ask the registry for the image/jpeg extension.
+//   Firefox stopped using .jfif in version 81 (Mozilla bug 1571247).
+// - macOS 26.6 has no file type registered for .jfif, so no default app.
+// - Android's built-in MIME table lists jpg, jpeg and jpe, not jfif.
+
+const faqs: Faq[] = [
+  {
+    q: 'What is a .jfif file?',
+    a: "It's a JPEG picture with an unusual file extension. JFIF stands for JPEG File Interchange Format, a set of rules from the early 1990s for storing a JPEG image in a file. The picture inside is an ordinary JPEG.",
+  },
+  {
+    q: 'Is JFIF the same as JPEG?',
+    a: "For everyday purposes, yes. Strictly, JPEG is the way the picture is compressed and JFIF is a way of wrapping the result in a file. A <code>.jpg</code> file can be a JFIF file inside, and often is.",
+  },
+  {
+    q: 'Can I just rename .jfif to .jpg?',
+    a: 'Yes, and it\'s usually the quickest fix. Renaming changes the label and leaves the picture untouched, so no quality is lost. If the file still won\'t open afterwards, it may be damaged, or it may not have been a JPEG in the first place.',
+  },
+  {
+    q: 'Why is my computer saving JPEGs as JFIF?',
+    a: 'Windows keeps a setting that says which extension goes with a JPEG image. On some PCs it says <code>.jfif</code> instead of <code>.jpg</code>, and browsers and other apps that ask Windows for the extension then use it. The pictures themselves are fine. To avoid it for one file, type <code>.jpg</code> at the end of the name when you save.',
+  },
+  {
+    q: 'How do I open a JFIF file on an iPhone or Android phone?',
+    a: 'Get a copy that ends in <code>.jpg</code>. People report that iPhones and Android phones don\'t recognise the <code>.jfif</code> extension. Ask the sender to rename the file and send it again, or rename or <a href="/jfif-to-jpg/">convert it to JPG</a> on a computer first.',
+  },
+  {
+    q: 'Is a JFIF file safe to open?',
+    a: 'A real <code>.jfif</code> is a picture, not a program, so the extension is no cause for alarm. Take the same care as with any file you weren\'t expecting, and check the full name: something like <code>photo.jfif.exe</code> is a program dressed up as a picture.',
+  },
+  {
+    q: 'Does converting a JFIF file lose quality?',
+    a: 'It depends on what you convert to. Saving as JPG again compresses the picture a second time, which loses a little detail, though at a high quality setting you are unlikely to see it. PNG adds no further loss, but it can\'t bring back detail the original JPEG had already dropped. Renaming loses nothing.',
+  },
+  {
+    q: 'Can a JFIF file have a transparent background?',
+    a: 'No. JPEG has no transparency, so a JFIF file doesn\'t either. Converting to <a href="/jfif-to-png/">PNG</a> gives you a format that supports it, but the existing background stays until you remove it in an image editor.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "JFIF files", "item": "https://latchtools.com/jfif-file/" }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "What is a JFIF file?",
+      "description": "What a .jfif file is, how it relates to JPG, why Windows saves pictures that way, and how to open, rename or convert one.",
+      "about": { "@type": "Thing", "name": "JPEG File Interchange Format" },
+      "url": "https://latchtools.com/jfif-file/"
+    },
+    faqSchema(faqs)
+  ]
+};
+---
+<Layout
+  title="What Is a JFIF File? How to Open or Convert .jfif · Latch Tools"
+  description="A .jfif file is a JPEG picture with a different extension. Find out why your computer saves them, how to open one, and when to rename or convert it to JPG."
+  ogImage="/og/jfif-file.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <main>
+    <!-- HERO -->
+    <section class="section" style="padding-bottom: 0">
+      <div class="wrap" style="max-width: 780px">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">JFIF files</span>
+        </nav>
+        <h1 class="page-title">What is a <span style="color: var(--accent)">JFIF</span> file?</h1>
+        <p class="lede">
+          A <code>.jfif</code> file is a JPEG picture with a less common file extension. The image
+          inside is the same kind you'd find in a <code>.jpg</code>. If yours won't open, changing
+          the end of its name from <code>.jfif</code> to <code>.jpg</code> is usually enough.
+        </p>
+      </div>
+    </section>
+
+    <!-- CONVERTERS -->
+    <section class="section" style="padding-top: 44px; padding-bottom: 0">
+      <div class="wrap" style="max-width: 780px">
+        <h2 class="sec-title" style="font-size: 22px; margin-bottom: 16px">Convert a JFIF file</h2>
+        <div class="hub-grid">
+          <a class="hub-card" href="/jfif-to-jpg/">
+            <span class="format-label">.jfif → .jpg</span>
+            <h3>JFIF to JPG</h3>
+            <span class="tool-arrow" aria-hidden="true">→</span>
+            <p>For sharing, printing and upload forms that turn a .jfif away.</p>
+          </a>
+          <a class="hub-card" href="/jfif-to-png/">
+            <span class="format-label">.jfif → .png</span>
+            <h3>JFIF to PNG</h3>
+            <span class="tool-arrow" aria-hidden="true">→</span>
+            <p>For editing without adding any more compression.</p>
+          </a>
+          <a class="hub-card" href="/jfif-to-webp/">
+            <span class="format-label">.jfif → .webp</span>
+            <h3>JFIF to WebP</h3>
+            <span class="tool-arrow" aria-hidden="true">→</span>
+            <p>For pictures going on a website.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHAT IT IS -->
+    <section class="section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">The JFIF file format, in plain terms</h2>
+        <p>
+          JFIF stands for JPEG File Interchange Format. The JPEG standard describes how to compress
+          a picture. JFIF adds a few rules for putting that compressed picture in a file, so that a
+          file made by one program can be read by another.
+        </p>
+        <p>
+          Eric Hamilton of C-Cube Microsystems wrote the specification, and version 1.02 is dated
+          September 1992. It was in general use long before any standards body adopted it. The ITU
+          published it as Recommendation T.871 in 2011, and ISO and IEC followed with ISO/IEC
+          10918-5 in 2013.
+        </p>
+        <p>
+          JFIF files usually carry the extension <code>.jpg</code>. You may also meet
+          <code>.jpeg</code>, <code>.jpe</code>, <code>.jif</code> and <code>.jfi</code>. They all
+          belong to the same family, and <code>.jfif</code> is simply the one that spells out the
+          name of the format.
+        </p>
+      </div>
+    </section>
+
+    <!-- JFIF VS JPEG -->
+    <section class="band section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">JFIF vs JPEG vs JPG</h2>
+        <p>These names get used as if they were rival formats. They describe different things:</p>
+        <ul>
+          <li><strong>JPEG</strong> is the compression method, named after the Joint Photographic Experts Group.</li>
+          <li><strong>JPG</strong> is the same word cut to three letters, because older versions of Windows and MS-DOS only allowed three in an extension.</li>
+          <li><strong>JFIF</strong> is a way of storing a JPEG in a file. It adds a short label near the start with details such as the pixel density.</li>
+          <li><strong>Exif</strong> is another way of storing one, used by almost all digital cameras. Its label can hold the camera settings and the place the photo was taken.</li>
+        </ul>
+        <p>
+          The technical difference between the last two is small. A JFIF file starts with a block
+          called APP0, and an Exif file starts with one called APP1. Both hold a JPEG image. Some
+          files contain both blocks.
+        </p>
+        <p>
+          The extension doesn't tell you which kind you have, since either can be named
+          <code>.jpg</code> or <code>.jfif</code>. To see what details a picture carries, open it in
+          the <a href="/exif-viewer/">EXIF viewer</a>, which accepts <code>.jfif</code> files.
+        </p>
+      </div>
+    </section>
+
+    <!-- WHY -->
+    <section class="section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">Why your computer saves pictures as <code>.jfif</code></h2>
+        <p>
+          This mostly happens on Windows. A website sends a picture labelled as a JPEG image, and
+          your browser has to pick an extension for the saved file. Chrome's published code
+          shows that it asks Windows first. Windows keeps the answer in its registry, and on some
+          PCs the entry for JPEG images says <code>.jfif</code>.
+        </p>
+        <p>
+          That's why it can affect several browsers at once, and other apps too. People have
+          reported the same thing with pictures downloaded from Microsoft Teams. What changes the
+          setting isn't settled. Users often blame a Windows update, and a Microsoft support
+          reply says it could be an update or other software.
+        </p>
+        <h3>How to stop it</h3>
+        <ul>
+          <li><strong>Type the extension yourself.</strong> In the Save As window, change the end of the file name from <code>.jfif</code> to <code>.jpg</code> before you save.</li>
+          <li><strong>Try Firefox.</strong> Since version 81 it no longer uses <code>.jfif</code> as the default for JPEG pictures, whatever Windows says.</li>
+          <li><strong>Be careful with registry fixes.</strong> Many guides tell you to edit the Windows registry. Some people say that works, and some say the setting came back after an update. A mistake in the registry can cause bigger problems than an odd file name, so on a work computer leave it to your IT team.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- OPEN -->
+    <section class="band section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">How to open a JFIF file</h2>
+        <p>
+          Any program that reads JPEG can read what's inside. When a <code>.jfif</code> won't open,
+          it's normally because the app or device doesn't recognise the extension.
+        </p>
+        <h3>Windows</h3>
+        <p>
+          Double-click it first. On many PCs it opens in Photos. If nothing happens, drag the file
+          into a Chrome, Edge or Firefox window. Paint.NET lists <code>.jfif</code> among the files
+          it opens, and current versions of Office for Windows accept it as a picture.
+        </p>
+        <h3>Mac</h3>
+        <p>
+          Double-clicking may not work. When we checked macOS 26 in December 2026, it didn't know
+          the <code>.jfif</code> extension and had no app set to open it. Rename the file to end in
+          <code>.jpg</code> and it opens like any other picture. If you only want a look, drag it
+          into a Chrome window.
+        </p>
+        <h3>iPhone and Android</h3>
+        <p>
+          Phones are the most likely to refuse. Android's built-in list of file types includes
+          <code>.jpg</code>, <code>.jpeg</code> and <code>.jpe</code> but not <code>.jfif</code>, and
+          people report the same trouble on iPhones. Ask for the picture again as a
+          <code>.jpg</code>, or rename or convert it on a computer before you send it to the phone.
+        </p>
+      </div>
+    </section>
+
+    <!-- RENAME OR CONVERT -->
+    <section class="section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">Rename it or convert it?</h2>
+        <p>
+          <strong>Rename it</strong> if you just need the picture to open. The contents stay exactly
+          as they were, so there's no loss of quality.
+        </p>
+        <ul>
+          <li><strong>On Windows,</strong> the extension may be hidden. In File Explorer, choose View, then Show, then File name extensions. On Windows 10, tick File name extensions on the View tab. Then rename the file so it ends in <code>.jpg</code>.</li>
+          <li><strong>On a Mac,</strong> select the file and choose Get Info from the File menu. Under Name &amp; Extension, change <code>.jfif</code> to <code>.jpg</code>, and confirm if you're asked.</li>
+        </ul>
+        <p>
+          <strong>Convert it</strong> if you have a batch to deal with, can't change the extension,
+          or need a different format. The converters here take up to 10 files at a time. Each file is
+          converted in your browser and isn't uploaded.
+        </p>
+        <ul>
+          <li><a href="/jfif-to-jpg/">JFIF to JPG</a> suits most people. It saves the picture again as a JPEG, so keep the quality setting high.</li>
+          <li><a href="/jfif-to-png/">JFIF to PNG</a> is for a site or app that asks for PNG, or for a picture you plan to edit and save several times. Expect a larger file.</li>
+          <li><a href="/jfif-to-webp/">JFIF to WebP</a> is for web pages, where a smaller file loads faster.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SAFETY -->
+    <section class="band section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">Is a JFIF file safe?</h2>
+        <p>
+          An unfamiliar extension can look suspicious, but <code>.jfif</code> is a normal image type
+          and doesn't suggest a virus. If you saved a picture from a website and got one, nothing
+          has gone wrong.
+        </p>
+        <p>
+          The thing to watch for is a file that only pretends to be a picture. Attackers use names
+          with two extensions, such as <code>holiday.jpg.exe</code>, and Windows can hide the last
+          part. Turn on file name extensions as described above and look at how the name really
+          ends. Delete an unexpected attachment that ends in <code>.exe</code>, <code>.scr</code>
+          or <code>.lnk</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <div class="wrap" style="max-width: 780px">
+        <h2 class="sec-title" style="margin-bottom: 20px">Questions about JFIF files</h2>
+        <FaqList faqs={faqs} />
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .page-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
+    font-size: clamp(32px, 5.2vw, 50px);
+    margin: 18px 0 0;
+    text-wrap: balance;
+  }
+  .lede {
+    font-size: clamp(16px, 2.2vw, 18px);
+    color: var(--text-2);
+    max-width: 40em;
+    margin: 20px 0 0;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+
+  /* Three converters: one row on wide screens, not two cards and an orphan.
+     At 760px and below the global rule stacks them in one column. */
+  @media (min-width: 761px) {
+    .hub-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .prose p {
+    margin: 16px 0 0;
+  }
+  .prose h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin: 26px 0 0;
+  }
+  .prose h3 + p {
+    margin-top: 8px;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.2em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+</style>

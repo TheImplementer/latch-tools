@@ -172,6 +172,10 @@ for (const file of readdirSync(ROOT + "src/pages")) {
     // Guide, not a tool: the tool tagline doesn't apply.
     middle = titleMiddle("How to redact in Word");
     sub = "So the text is gone, not just covered in black";
+  } else if (slug === "jfif-file") {
+    // Explainer, not a tool: the tool tagline doesn't apply.
+    middle = titleMiddle("What is a JFIF file?");
+    sub = "Why you got one, and how to open or convert it";
   } else if (slug === "about" || slug === "privacy-policy") {
     middle = brandMiddle("Private, in-browser file tools");
   } else {
