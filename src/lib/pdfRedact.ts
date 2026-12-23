@@ -28,11 +28,18 @@ import { createDropzone } from "./dropzone";
 import {
   PdfOpenError,
   fitScale,
-  openPdf,
   pageSize,
   renderPage,
   type OpenedPdf,
 } from "./pdf";
+import { openPdf } from "./pdfParts";
+import {
+  LOAD_FAILED_MESSAGE,
+  LOAD_FAILED_TITLE,
+  PartLoadError,
+  loadPart,
+} from "./loadPart";
+import { reloadPage } from "./reloadPage";
 import {
   DPI_HIGH,
   DPI_STANDARD,
@@ -152,6 +159,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const anotherBtn = q('[data-el="another-btn"]');
   const errTitle = q('[data-el="err-title"]');
   const errMessage = q('[data-el="err-message"]');
+  const errAnother = q('[data-panel="error"] [data-el="try-another-btn"]');
+  const reloadBtn = q('[data-el="reload-btn"]');
   // The editor's "Start over" and the error panel's "Try another file" share
   // this data-el; q() would only bind the first, leaving the error button dead.
   const tryAnotherBtns = root.querySelectorAll<HTMLButtonElement>(
@@ -455,6 +464,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     try {
       const bytes = new Uint8Array(await sourceFile.arrayBuffer());
       next = await openPdf(bytes, password);
+      // Only the export needs this, but fetch it now. Browsers remember a
+      // failed import until the page is reloaded, and a reload at that point
+      // would cost every box the person had drawn.
+      await loadPart(() => import("pdf-lib")).catch(async (e) => {
+        await next.close();
+        throw e;
+      });
     } catch (e) {
       handleOpenFailure(e);
       return;
@@ -485,6 +501,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   function handleOpenFailure(e: unknown) {
+    if (e instanceof PartLoadError) {
+      showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE, true);
+      return;
+    }
     const reason = e instanceof PdfOpenError ? e.reason : "load";
     if (reason === "password" || reason === "wrong-password") {
       // Deliberately NOT showError(): needing a password is an ordinary state
@@ -1183,12 +1203,17 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     browseBtn.focus({ preventScroll: true });
   }
 
-  function showError(title: string, message: string) {
+  /** `reload`: only loading the page again can help, so offer that instead. */
+  function showError(title: string, message: string, reload = false) {
     void releaseDoc();
     errTitle.textContent = title;
     errMessage.textContent = message;
+    errAnother.hidden = reload;
+    reloadBtn.hidden = !reload;
     widgetTitle.textContent = "Something went wrong";
     showPanel("error");
+    errTitle.focus({ preventScroll: true });
+    reveal(root, panels.error);
   }
 
   // ---- Wiring ----
@@ -1244,6 +1269,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     // block it, or be told to cancel.
     doneStatus.textContent = `Download started: ${result.name}. If it doesn't appear in your downloads, press Download again.`;
     downloadLabelEl.textContent = "Download again";
+  });
+  reloadBtn.addEventListener("click", async () => {
+    if (!(await reloadPage()))
+      errMessage.textContent =
+        "There's still no connection. Your file is fine: try again once you're back online.";
   });
   anotherBtn.addEventListener("click", () => void reset());
   tryAnotherBtns.forEach((b) => b.addEventListener("click", () => void reset()));
