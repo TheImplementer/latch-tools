@@ -23,6 +23,7 @@ const file = (name: string, bytes: Uint8Array, mimeType = ""): Made => ({
 });
 const pdf = async () => file("report.pdf", await makeTextPdf(1), "application/pdf");
 const gif = async () => file("cat.gif", threeColourGif(), "image/gif");
+const jpg = async () => file("photo.jpg", await plainJpeg(), "image/jpeg");
 const eml = async () => file("note.eml", makeEml({ text: "Hello there", headers: [] } as never));
 
 const input = (page: Page) => page.locator('[data-el="file-input"], #file-input').first();
@@ -136,6 +137,7 @@ test("signing has everything it needs before anything is placed", async ({ page 
 
   // The handwriting fonts are the one part that still comes later.
   await page.locator('[data-el="create-btn"]').click();
+  await expect(page.locator('[data-el="sig-dialog"]')).toBeVisible();
   await page.locator('input[name="sg-method"][value="type"]').check({ force: true });
   await expect(page.locator('[data-el="sig-dialog"]')).toContainText("The handwriting styles didn't load");
   await page.locator('[data-el="sig-close"]').click();
@@ -192,6 +194,8 @@ for (const [path, make, shown] of [
   ["/flatten-pdf/", pdf, '[data-panel="options"]'],
   ["/eml-to-pdf/", eml, '[data-panel="selected"]'],
   ["/gif-compressor/", gif, "#state-ready"],
+  ["/remove-exif/", jpg, "#state-selected"],
+  ["/resize-image/", jpg, "#state-selected"],
 ] as const) {
   test(`${path} keeps a file dropped before the tool has loaded`, async ({ page }) => {
     let open = () => {};
