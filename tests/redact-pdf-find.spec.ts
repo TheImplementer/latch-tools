@@ -12,15 +12,20 @@ import {
   FIND,
   FIND_CONTROL_RED,
   FORM_VALUE,
+  SECRET,
   extractPageImages,
   extractText,
   makeChromeStatementPdf,
   makeFindPdf,
   makeFormPdf,
   makeOcrScanPdf,
+  makeTextPdf,
 } from "./fixtures";
 import {
+  countCast,
+  countRed,
   downloadBytes,
+  dragBox,
   inset,
   openTool,
   sampleRect,
@@ -71,66 +76,6 @@ async function exportPdf(page: Page): Promise<Uint8Array> {
     page.locator('[data-el="download-btn"]').click(),
   ]);
   return downloadBytes(download);
-}
-
-/** Red pixels in a page image, and where they are, for a useful failure. */
-async function countRed(page: Page, jpeg: Uint8Array) {
-  return countCast(page, jpeg, "red");
-}
-
-/**
- * Pixels with a clear red or blue cast in a page image. Blue is set well
- * above the navy row's background, which is bluish too but isn't text.
- */
-async function countCast(page: Page, jpeg: Uint8Array, cast: "red" | "blue") {
-  return page.evaluate(async ([b64, cast]) => {
-    const bin = atob(b64);
-    const buf = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    const bmp = await createImageBitmap(
-      new Blob([buf], { type: "image/jpeg" }),
-    );
-    const w = bmp.width,
-      h = bmp.height;
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext("2d")!;
-    ctx.drawImage(bmp, 0, 0);
-    bmp.close();
-    const { data } = ctx.getImageData(0, 0, w, h);
-    let n = 0,
-      x0 = w,
-      y0 = h,
-      x1 = 0,
-      y1 = 0;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4;
-        // Any pixel with a clear red cast, including the anti-aliased edge of
-        // a glyph: a fringe left showing means a box stopped short. Black
-        // bars, grey text, white paper and the navy row have no such cast.
-        const r = data[i],
-          g = data[i + 1],
-          b = data[i + 2];
-        const hit =
-          cast === "red" ? r - g > 50 && r - b > 50 : b - r > 100 && b - g > 80;
-        if (hit) {
-          n++;
-          if (x < x0) x0 = x;
-          if (y < y0) y0 = y;
-          if (x > x1) x1 = x;
-          if (y > y1) y1 = y;
-        }
-      }
-    }
-    return {
-      n,
-      at: n
-        ? [x0 / w, y0 / h, x1 / w, y1 / h].map((v) => v.toFixed(3)).join(",")
-        : "",
-    };
-  }, [Buffer.from(jpeg).toString("base64"), cast] as const);
 }
 
 test("every match is fully covered, on every kind of page", async ({
@@ -333,6 +278,64 @@ test("the results list removes what it lists", async ({ page }) => {
   await expect(rows).toHaveCount(0);
   await expect(page.locator('[data-thumb="0"] .strip-badge')).toHaveCount(0);
   await expect(page.locator('[data-el="apply-btn"]')).toBeDisabled();
+});
+
+test("a repeat search that is stopped keeps the boxes on pages it never reached", async ({
+  page,
+}) => {
+  await open(page, "/redact-pdf/", await makeFindPdf());
+  await find(page, "", ["email"]);
+  const badge = (i: number) =>
+    page.locator(`[data-thumb="${i}"] .strip-badge`);
+  for (const i of [0, 1, 2]) await expect(badge(i)).toHaveText("1");
+
+  // Start and stop in one go: the search finishes the page it is on.
+  await page.locator('[data-el="find-btn"]').evaluate((b: HTMLElement) => {
+    b.click();
+    b.click();
+  });
+  await expect(page.locator('[data-el="find-status"]')).toContainText(
+    "stopped after page 1",
+  );
+  for (const i of [0, 1, 2]) await expect(badge(i)).toHaveText("1");
+});
+
+test("a repeat search keeps a found box that was resized by hand", async ({
+  page,
+}) => {
+  await open(page, "/redact-pdf/", await makeTextPdf(1));
+  await find(page, SECRET, []);
+  const stage = page.locator('[data-el="stage"]');
+
+  // Select the found box, then drag its corner out to cover the line below.
+  // The text sits inside SECRET_RECT, a little under half way down it.
+  await dragBox(page, stage, { x: 0.2, y: 0.165, w: 0, h: 0 });
+  const corner = await stage.evaluate((el: HTMLCanvasElement) => {
+    // The selected box's handles are the only green dots on the stage.
+    const { data } = el
+      .getContext("2d")!
+      .getImageData(0, 0, el.width, el.height);
+    let x = 0;
+    let y = 0;
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i] === 0x55 && data[i + 1] === 0xc2 && data[i + 2] === 0x8b) {
+        x = Math.max(x, (i / 4) % el.width);
+        y = Math.max(y, Math.floor(i / 4 / el.width));
+      }
+    // In from the dot's outer edge to its middle, or near enough.
+    return { x: (x - 5) / el.width, y: (y - 5) / el.height };
+  });
+  await dragBox(page, stage, { ...corner, w: 0.2, h: 0.3 });
+
+  await find(page, SECRET, []);
+  const [img] = await extractPageImages(await exportPdf(page));
+  const bar = await sampleRect(page, img, "image/jpeg", {
+    x: 0.2,
+    y: 0.3,
+    w: 0.3,
+    h: 0.1,
+  });
+  expect(bar.max, "the part added by hand is still covered").toBeLessThan(24);
 });
 
 test("a search with no match says so and adds nothing", async ({ page }) => {

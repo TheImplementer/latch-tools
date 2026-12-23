@@ -28,11 +28,18 @@ import { createDropzone } from "./dropzone";
 import {
   PdfOpenError,
   fitScale,
-  openPdf,
   pageSize,
   renderPage,
   type OpenedPdf,
 } from "./pdf";
+import { openPdf } from "./pdfParts";
+import {
+  LOAD_FAILED_MESSAGE,
+  LOAD_FAILED_TITLE,
+  PartLoadError,
+  loadPart,
+} from "./loadPart";
+import { reloadPage } from "./reloadPage";
 import {
   DPI_HIGH,
   DPI_STANDARD,
@@ -41,15 +48,22 @@ import {
 } from "./pdfRaster";
 import {
   MAX_STAGE,
+  ACTION_LABEL,
   THUMB,
   bakeRegions,
+  contains,
+  copyRegions,
   createRegionEditor,
+  listNumbers,
   plural,
   raf,
   releaseCanvas,
+  reveal,
   setFocus,
   type Rect,
 } from "./regions";
+import { createPageStrip } from "./pageStrip";
+import { createHistory } from "./regionHistory";
 import {
   PATTERN_KINDS,
   findMatches,
@@ -113,8 +127,14 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const applyAllBtn = q<HTMLButtonElement>('[data-el="apply-all-btn"]');
   const applyBtn = q<HTMLButtonElement>('[data-el="apply-btn"]');
   const applyLabelEl = q('[data-el="apply-label"]');
+  const copyNote = q('[data-el="copy-note"]');
   const editorHint = q('[data-el="editor-hint"]');
   const strip = q('[data-el="filmstrip"]');
+  const pageNav = q('[data-el="page-nav"]');
+  const pagePrev = q<HTMLButtonElement>('[data-el="page-prev"]');
+  const pageNext = q<HTMLButtonElement>('[data-el="page-next"]');
+  const pageInput = q<HTMLInputElement>('[data-el="page-input"]');
+  const pageTotal = q('[data-el="page-total"]');
   const widgetTitle = q('[data-el="widget-title"]');
   const procTitle = q('[data-el="proc-title"]');
   const procSub = q('[data-el="proc-sub"]');
@@ -131,10 +151,16 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const donePreview = q('[data-el="done-preview"]');
   const doneTitle = q('[data-el="done-title"]');
   const doneSub = q('[data-el="done-sub"]');
+  const doneFile = q('[data-el="done-file"]');
+  const doneActions = q('[data-el="done-actions"]');
+  const doneStatus = q('[data-el="done-status"]');
   const downloadBtn = q('[data-el="download-btn"]');
+  const downloadLabelEl = q('[data-el="download-label"]');
   const anotherBtn = q('[data-el="another-btn"]');
   const errTitle = q('[data-el="err-title"]');
   const errMessage = q('[data-el="err-message"]');
+  const errAnother = q('[data-panel="error"] [data-el="try-another-btn"]');
+  const reloadBtn = q('[data-el="reload-btn"]');
   // The editor's "Start over" and the error panel's "Try another file" share
   // this data-el; q() would only bind the first, leaving the error button dead.
   const tryAnotherBtns = root.querySelectorAll<HTMLButtonElement>(
@@ -152,13 +178,16 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     root.querySelectorAll<HTMLInputElement>("[data-find-kind]"),
   );
 
+  /** The page's own heading for the widget, to go back to on reset. */
+  const restingTitle = widgetTitle.textContent;
+
   // ---- State ----
   let opened: OpenedPdf | null = null;
   let sourceFile: File | null = null;
   let pages: Page[] = [];
   let active = -1;
   let stageImg: HTMLCanvasElement | null = null;
-  let result: { blob: Blob; name: string; bars: number } | null = null;
+  let result: { blob: Blob; name: string } | null = null;
   let doneUrl: string | null = null;
   let cancelled = false;
   let busy = false;
@@ -169,7 +198,26 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   let foundInfo = new Map<string, { kind: FindKind; text: string }>();
   let finding = false;
   let stopFind = false;
+  let lastHit = 0;
+  /** What the last search reported, kept so it can be brought up to date. */
+  let lastFind: {
+    keys: Set<string>;
+    /** The sentence to show while its boxes are exactly as it left them. */
+    text: string;
+    /** foundBoxes() at that moment. */
+    was: string;
+    /** Follows the count once they aren't. */
+    tail: string;
+    unreadable: number[];
+  } | null = null;
+  /** The occurrence each results row last showed. */
+  let shownHit = new Map<string, number>();
   let docGen = 0;
+  // The page on its way to the stage. Until it lands the stage still shows the
+  // last one, so nothing may be drawn on it, and edits wait their turn.
+  let view: Promise<void> = Promise.resolve();
+  let viewGen = 0;
+  let viewLoading = false;
 
   function regions(): Rect[] {
     return active >= 0 && pages[active] ? pages[active].regions : [];
@@ -191,19 +239,68 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const editor = createRegionEditor({
     stage,
     getRegions: regions,
-    getStageImg: () => stageImg,
+    getStageImg: () => (viewLoading ? null : stageImg),
     getEffect: () => "blackout",
     // Blackout ignores strength — the pixels are replaced outright, so there is
     // no "how much" to tune. The control in that slot is output DPI instead.
     getStrength: () => 1,
-    onEdit: (kind) => {
-      updateHint();
-      if (kind === "commit") {
+    onEdit: (kind, action) => {
+      if (kind === "commit" && action) {
+        const box = regions()[editor.selected()]?.id;
+        history.commit(
+          ACTION_LABEL[action] + onPage(),
+          pages[active],
+          action === "nudge" ? `nudge ${box}` : undefined,
+        );
         renderStrip();
         renderFindList();
       }
+      updateHint();
     },
   });
+
+  // ---- History ----
+  const history = createHistory(() => pages);
+
+  /** " on page 2", or nothing in a one-page document. */
+  function onPage(): string {
+    return pages.length > 1 ? ` on page ${active + 1}` : "";
+  }
+
+  /** After any change made outside the editor: store it, then redraw. */
+  function changed(label: string, note?: string) {
+    history.commit(label, pages[active]);
+    refresh(note);
+  }
+
+  function refresh(note?: string) {
+    editor.setSelected(-1);
+    renderStrip();
+    renderFindList();
+    updateHint(note);
+    editor.draw();
+  }
+
+  /**
+   * Run an edit once the right page is on the stage and no drag is in flight.
+   * Changing regions under a drag corrupts the editor's indices.
+   */
+  async function edit(fn: () => void | Promise<void>) {
+    const gen = docGen;
+    await view;
+    if (gen !== docGen || busy || !pages[active] || !editor.isIdle()) return;
+    await fn();
+  }
+
+  async function undo() {
+    const step = history.undo();
+    if (!step) return;
+    // Go back to where it happened, unless what's on screen changed with it.
+    const at = pages.indexOf(step.view);
+    if (at >= 0 && at !== active && !step.before.has(pages[active]))
+      await setActive(at);
+    refresh(`Undid ${step.label}.`);
+  }
 
   // ---- Copy ----
   function updateHint(note?: string) {
@@ -224,10 +321,18 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   function syncControls() {
     const n = regions().length;
-    undoBtn.disabled = n === 0;
+    // Clearing a page or undoing the last step disables the very button that
+    // was pressed, which would drop keyboard focus to the top of the document.
+    const focused = document.activeElement;
+    undoBtn.disabled = !history.canUndo();
     clearBtn.disabled = n === 0;
+    if (focused === clearBtn && clearBtn.disabled) undoBtn.focus();
+    else if (focused === undoBtn && undoBtn.disabled)
+      stage.focus({ preventScroll: true });
     applyAllBtn.disabled = n === 0 || pages.length < 2;
     applyAllBtn.hidden = pages.length < 2;
+    copyNote.hidden = applyAllBtn.disabled;
+    copyNote.textContent = copyNote.hidden ? "" : describeCopy(n);
 
     const total = totalRegions();
     applyBtn.disabled = total === 0 || busy || finding;
@@ -237,6 +342,35 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       pages.length > 1 && marked > 0
         ? `${base} (${marked}/${pages.length})`
         : base;
+  }
+
+  /** What "Copy boxes to all pages" is about to do. */
+  function describeCopy(n: number): string {
+    const others = pages.length - 1;
+    const what =
+      n === 1
+        ? "the box on this page"
+        : `${n === 2 ? "both" : `all ${n}`} boxes on this page${editor.selected() >= 0 ? ", not just the selected one," : ""}`;
+    return `Copies ${what} to the ${others === 1 ? "other page" : `${others} other pages`}. ${mixedPages()}`.trim();
+  }
+
+  /**
+   * Which pages differ from this one in size or shape. A box is copied to the
+   * same relative place, so on those it may not land on the same content.
+   */
+  function mixedPages(): string {
+    const { ptW, ptH } = pages[active];
+    const ns = pages
+      .filter((p) => Math.abs(p.ptW - ptW) > 1 || Math.abs(p.ptH - ptH) > 1)
+      .map((p) => p.n);
+    if (!ns.length) return "";
+    const who =
+      ns.length > 6
+        ? `${ns.length} pages are`
+        : ns.length === 1
+          ? `Page ${ns[0]} is`
+          : `Pages ${listNumbers(ns)} are`;
+    return `${who} a different size or shape, so check where the boxes land.`;
   }
 
   function setTitle() {
@@ -254,44 +388,35 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   // ---- Page strip ----
+  const pageStrip = createPageStrip<Page>({
+    strip,
+    label: (pg, i, total) =>
+      `Page ${i + 1} of ${total}${pg.regions.length ? `, ${plural(pg.regions.length, "area")} marked` : ", no areas marked"}`,
+    page: (pg) => ({ w: pg.ptW, h: pg.ptH }),
+    onPick: (i) => {
+      if (i !== active) void setActive(i);
+    },
+  });
   function renderStrip() {
-    strip.hidden = pages.length < 2;
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-    if (pages.length < 2) return;
-    pages.forEach((pg, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "strip-item" + (i === active ? " is-active" : "");
-      btn.dataset.thumb = String(i);
-      btn.setAttribute(
-        "aria-label",
-        `Page ${i + 1} of ${pages.length}${pg.regions.length ? `, ${plural(pg.regions.length, "area")} marked` : ", no areas marked"}`,
-      );
-      if (i === active) btn.setAttribute("aria-current", "true");
-      if (pg.thumbUrl) {
-        const img = document.createElement("img");
-        img.src = pg.thumbUrl;
-        img.alt = "";
-        img.decoding = "async";
-        btn.appendChild(img);
-      }
-      const num = document.createElement("span");
-      num.className = "strip-page";
-      num.textContent = String(i + 1);
-      num.setAttribute("aria-hidden", "true");
-      btn.appendChild(num);
-      if (pg.regions.length) {
-        const badge = document.createElement("span");
-        badge.className = "strip-badge";
-        badge.textContent = String(pg.regions.length);
-        badge.setAttribute("aria-hidden", "true");
-        btn.appendChild(badge);
-      }
-      btn.addEventListener("click", () => {
-        if (i !== active) void setActive(i);
-      });
-      strip.appendChild(btn);
-    });
+    pageStrip.render(pages, active);
+    pageNav.hidden = pages.length < 2;
+    pageInput.value = String(active + 1);
+    pageTotal.textContent = String(pages.length);
+    // Not `disabled`: that would drop focus from the button someone is
+    // pressing to step through the document, at the moment they reach the end.
+    pagePrev.setAttribute("aria-disabled", String(active <= 0));
+    pageNext.setAttribute("aria-disabled", String(active >= pages.length - 1));
+  }
+
+  function step(by: number) {
+    const to = active + by;
+    if (pages[to]) void setActive(to);
+  }
+  function goToTyped() {
+    const n = parseInt(pageInput.value, 10);
+    const to = Math.min(Math.max(n, 1), pages.length) - 1;
+    if (Number.isNaN(n) || to === active) pageInput.value = String(active + 1);
+    else void setActive(to);
   }
 
   // ---- Intake ----
@@ -339,6 +464,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     try {
       const bytes = new Uint8Array(await sourceFile.arrayBuffer());
       next = await openPdf(bytes, password);
+      // Only the export needs this, but fetch it now. Browsers remember a
+      // failed import until the page is reloaded, and a reload at that point
+      // would cost every box the person had drawn.
+      await loadPart(() => import("pdf-lib")).catch(async (e) => {
+        await next.close();
+        throw e;
+      });
     } catch (e) {
       handleOpenFailure(e);
       return;
@@ -363,11 +495,16 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       );
       return;
     }
+    history.reset();
     await setActive(0);
     showPanel("editor", true);
   }
 
   function handleOpenFailure(e: unknown) {
+    if (e instanceof PartLoadError) {
+      showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE, true);
+      return;
+    }
     const reason = e instanceof PdfOpenError ? e.reason : "load";
     if (reason === "password" || reason === "wrong-password") {
       // Deliberately NOT showError(): needing a password is an ordinary state
@@ -436,14 +573,42 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   /** Put one page on the stage at preview resolution. */
-  async function setActive(i: number) {
+  function setActive(i: number): Promise<void> {
+    view = loadView(i);
+    return view;
+  }
+
+  async function loadView(i: number) {
     const pg = pages[i];
     if (!pg || !opened) return;
     active = i;
     editor.setSelected(-1);
-    const page = await opened.doc.getPage(pg.n);
-    const canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, MAX_STAGE));
-    page.cleanup();
+    const gen = ++viewGen;
+    viewLoading = true;
+    let canvas: HTMLCanvasElement;
+    try {
+      const page = await opened.doc.getPage(pg.n);
+      canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, MAX_STAGE));
+      page.cleanup();
+    } catch (e) {
+      if (gen !== viewGen) return;
+      // The last page is still on the stage. Leaving it there under this
+      // page's number would have people marking the wrong one.
+      console.error("[redact-pdf] page failed to draw", e);
+      stage.getContext("2d")!.clearRect(0, 0, stage.width, stage.height);
+      setTitle();
+      renderStrip();
+      updateHint(
+        `We couldn't show page ${i + 1}. Go to another page and come back to try again.`,
+      );
+      return;
+    }
+    if (gen !== viewGen) {
+      // Someone moved on before this page was ready.
+      releaseCanvas(canvas);
+      return;
+    }
+    viewLoading = false;
     if (stageImg) releaseCanvas(stageImg);
     stage.width = canvas.width;
     stage.height = canvas.height;
@@ -474,12 +639,20 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (cancelRow) cancelRow.hidden = false;
     setProgress(0, total, `0 of ${total}`);
     widgetTitle.textContent = "Redacting…";
+    const scrolled = window.scrollY;
     showPanel("processing");
+    reveal(root, panels.processing);
+    // The button that was pressed is gone; say what is happening instead.
+    procTitle.focus({ preventScroll: true });
     await raf();
 
+    // Why nothing was exported, if nothing was.
+    let stopped = "";
+    const marked = pages.findIndex((p) => p.regions.length > 0);
     try {
       const out = await rasterisePdf(opened!.doc, {
         dpi: dpi(),
+        previewPage: marked,
         // The bars are composited into the page's own pixels here, at export
         // resolution. bakeRegions always returns a new canvas; pdfRaster
         // releases whichever of the two it ends up encoding.
@@ -504,66 +677,74 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       });
 
       if (!out.ok) {
-        showPanel("editor");
-        updateHint(
-          "Stopped. Nothing was exported, and your boxes are still here.",
-        );
-        return;
+        stopped =
+          "Stopped. Nothing was exported, and your boxes are still here.";
+      } else {
+        const stem = (sourceFile?.name ?? "document").replace(/\.pdf$/i, "");
+        result = {
+          blob: new Blob([out.bytes as BlobPart], { type: "application/pdf" }),
+          name: `${stem}-redacted.pdf`,
+        };
+        showDone(out.preview, marked);
       }
-
-      const stem = (sourceFile?.name ?? "document").replace(/\.pdf$/i, "");
-      result = {
-        blob: new Blob([out.bytes as BlobPart], { type: "application/pdf" }),
-        name: `${stem}-redacted.pdf`,
-        bars: totalRegions(),
-      };
-      // Stays inside the try: the finally below decides whether to restore the
-      // editor's chrome by checking whether the done panel is showing, so
-      // showDone() has to have run by then.
-      showDone(out.firstPage);
     } catch (e) {
       // The user gets plain language; a developer gets the cause. Swallowing it
       // entirely makes an export failure impossible to diagnose from a bug
       // report, and there is nothing sensitive in a canvas or pdf-lib error.
       console.error("[redact-pdf] export failed", e);
-      // Back to the editor, never showError: its only exit is reset(), which
-      // would throw away every box the user drew. Nothing partial is emitted.
-      showPanel("editor");
-      updateHint(
-        "We couldn't finish redacting that document, so nothing was exported. Your boxes are still here. Try the Standard quality setting, which uses less memory.",
-      );
+      stopped =
+        "We couldn't finish redacting that document, so nothing was exported. Your boxes are still here. Try the Standard quality setting, which uses less memory.";
     } finally {
       busy = false;
       if (cancelRow) cancelRow.hidden = true;
-      syncControls();
-      // Only restore the editor's chrome if we actually came back to it. On
-      // success we are sitting on the done panel, whose heading showDone() owns
-      // — resetting it here would overwrite "Ready to download" with the page
-      // counter a moment after the user sees it.
-      if (panels.done.hidden) {
-        setTitle();
-        renderStrip();
-        editor.draw();
-      }
     }
+    if (!stopped) return;
+
+    // Back to the editor, never showError: its only exit is reset(), which
+    // would throw away every box the user drew. Same page, same scroll
+    // position, with focus on the button that starts it again.
+    showPanel("editor");
+    setTitle();
+    refresh();
+    window.scrollTo({ top: scrolled, behavior: "instant" });
+    applyBtn.focus({ preventScroll: true });
+    // A live region only speaks about changes made while it is showing.
+    await raf();
+    updateHint(stopped);
   }
 
-  function showDone(preview: Blob | null) {
+  function showDone(preview: Blob | null, previewPage: number) {
     if (!result) return;
     if (doneUrl) URL.revokeObjectURL(doneUrl);
-    donePreview.innerHTML = "";
+    donePreview.replaceChildren();
+    donePreview.hidden = !preview;
     if (preview) {
       doneUrl = URL.createObjectURL(preview);
       const img = document.createElement("img");
       img.src = doneUrl;
-      img.alt = `The first page of your redacted PDF`;
+      img.alt = `Page ${previewPage + 1} of your redacted PDF`;
       img.decoding = "async";
       donePreview.appendChild(img);
+      if (pages.length > 1) {
+        const caption = document.createElement("figcaption");
+        caption.textContent = `Page ${previewPage + 1} of ${pages.length}, the first one with a box`;
+        donePreview.appendChild(caption);
+      }
     }
-    doneTitle.textContent = `Done: ${plural(result.bars, "area")} blacked out across ${plural(pages.length, "page")}`;
-    doneSub.textContent = `${formatBytes(result.blob.size)} · the text under the bars has been removed`;
+    doneTitle.textContent = "Your redacted PDF is ready";
+    doneSub.textContent =
+      `${pl(totalRegions(), "box", "boxes")} on ` +
+      (pages.length > 1
+        ? `${markedPages()} of ${pages.length} pages`
+        : "1 page") +
+      ". What was under them isn't in this copy, and your original is unchanged.";
+    doneFile.textContent = `${result.name} · ${formatBytes(result.blob.size)}`;
+    doneStatus.textContent = "";
+    downloadLabelEl.textContent = "Download redacted PDF";
     widgetTitle.textContent = "Ready to download";
     showPanel("done");
+    doneTitle.focus({ preventScroll: true });
+    reveal(root, doneActions);
   }
 
   function saveBlob(blob: Blob, name: string) {
@@ -594,6 +775,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   function resetFindUi() {
     finding = false;
+    lastFind = null;
+    shownHit = new Map();
+    findInput.value = "";
     findLabel.textContent = "Find & black out";
     findStatus.hidden = true;
     findStatus.textContent = "";
@@ -610,9 +794,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   function listPages(ns: number[]): string {
-    if (ns.length === 1) return `page ${ns[0]}`;
-    const head = ns.slice(0, -1).join(", ");
-    return `pages ${head} and ${ns[ns.length - 1]}`;
+    return `${ns.length === 1 ? "page" : "pages"} ${listNumbers(ns)}`;
   }
 
   function nounFor(kind: FindKind, n: number): string {
@@ -621,71 +803,206 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     return n === 1 ? p.noun[0] : p.noun[1];
   }
 
+  const chevron = (d: string) =>
+    `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
+
+  /** One occurrence of a match, and the page (0-based) it's on. */
+  interface Hit {
+    hit: number;
+    page: number;
+  }
+
+  /** The boxes that came from the last search, as something to compare. */
+  function foundBoxes(keys: Set<string>) {
+    const on: number[] = [];
+    const all = pages.flatMap((pg, i) =>
+      pg.regions
+        .filter((r) => r.found && keys.has(r.found))
+        .map((r) => {
+          if (on[on.length - 1] !== i + 1) on.push(i + 1);
+          return [i, r.x, r.y, r.w, r.h].join();
+        }),
+    );
+    return { count: all.length, on, state: all.join(";") };
+  }
+
+  /**
+   * Bring the search summary and its warning up to date with the boxes.
+   *
+   * The summary counts matches while every box is where the search put it.
+   * After an edit it counts boxes, because half of a wrapped match can be gone
+   * and "5 matches blacked out" would then be untrue.
+   */
+  function renderFindStatus() {
+    if (!lastFind || finding) return;
+    const { count, on, state } = foundBoxes(lastFind.keys);
+    if (state === lastFind.was) setFindStatus(lastFind.text);
+    else {
+      const left = count
+        ? `${pl(count, "box", "boxes")} from your last search ${count === 1 ? "is" : "are"} ${pages.length > 1 ? `on ${listPages(on)}` : "on the page"}.`
+        : "None of the boxes from your last search are left.";
+      setFindStatus(`${left} ${lastFind.tail}`.trim());
+    }
+
+    const { unreadable } = lastFind;
+    findWarn.hidden = !unreadable.length;
+    if (!unreadable.length) return;
+    const one = unreadable.length === 1;
+    const them = one ? "it" : "them";
+    const said =
+      pages.length === 1
+        ? "This page has no text the tool can read, so search can't see what's on it. If it's a scan, draw boxes over it by hand."
+        : `${listPages(unreadable).replace(/^p/, "P")} ${one ? "has" : "have"} no text the tool can read, so search can't see what's on ${them}. If ${one ? "it's a scan" : "they're scans"}, draw boxes by hand.`;
+    // Only ever points out pages with nothing on them. A page with a box isn't
+    // called done, because one box says nothing about the rest of the page.
+    const bare = unreadable.filter((n) => !pages[n - 1].regions.length);
+    const todo = !bare.length
+      ? ""
+      : bare.length === unreadable.length
+        ? ` There are no boxes on ${them} yet.`
+        : ` There are no boxes on ${listPages(bare)} yet.`;
+    if (findWarn.textContent !== said + todo) findWarn.textContent = said + todo;
+  }
+
+  /** Put one occurrence on the stage, selected. */
+  async function showHit(key: string, h: Hit, which: string) {
+    shownHit.set(key, h.hit);
+    if (h.page !== active) await setActive(h.page);
+    editor.setSelected(regions().findIndex((r) => r.hit === h.hit));
+    renderFindList();
+    updateHint(
+      `${which} for “${foundInfo.get(key)?.text.replace(/\s+/g, " ")}”${onPage()}. Move, resize or delete its box if it's wrong.`,
+    );
+    editor.draw();
+    // On a phone the list sits below the page it is about.
+    stage.scrollIntoView({ block: "nearest" });
+  }
+
   /** Rebuild the results list from the boxes as they are now. */
   function renderFindList() {
-    const groups = new Map<string, { boxes: number; pages: number[] }>();
+    const groups = new Map<
+      string,
+      { boxes: number; pages: number[]; hits: Hit[] }
+    >();
     pages.forEach((pg, i) => {
       for (const r of pg.regions) {
         if (!r.found) continue;
-        const g = groups.get(r.found) ?? { boxes: 0, pages: [] };
+        const g = groups.get(r.found) ?? { boxes: 0, pages: [], hits: [] };
         g.boxes++;
         if (g.pages[g.pages.length - 1] !== i + 1) g.pages.push(i + 1);
+        if (!g.hits.some((h) => h.hit === r.hit))
+          g.hits.push({ hit: r.hit!, page: i });
         groups.set(r.found, g);
       }
     });
+    renderFindStatus();
+
+    // The rows are rebuilt, so put focus back on the control it was on. If
+    // that row has gone, the next one takes its place.
+    const held = document.activeElement;
+    const heldRow = held?.closest<HTMLElement>("[data-row]") ?? null;
+    const heldAct =
+      held instanceof HTMLElement && findList.contains(held)
+        ? held.dataset.act
+        : undefined;
+    const heldAt = heldRow ? [...findList.children].indexOf(heldRow) : -1;
+    const heldKey = heldRow?.dataset.row;
+    const heldClear = held === findClear;
     findList.replaceChildren();
     findList.hidden = groups.size === 0;
     findClear.hidden = groups.size === 0;
     for (const [key, g] of groups) {
       const info = foundInfo.get(key);
       if (!info) continue;
+      const text = info.text.replace(/\s+/g, " ");
       const li = document.createElement("li");
-      const jump = document.createElement("button");
-      jump.type = "button";
-      jump.className = "find-jump";
-      const where =
-        pages.length > 1 ? `, ${listPages(g.pages)}` : "";
+      li.dataset.row = key;
+      const button = (act: string, className: string, label: string) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = className;
+        b.dataset.act = act;
+        b.setAttribute("aria-label", label);
+        return b;
+      };
+
+      const total = g.hits.length;
+      const at = g.hits.findIndex((h) => h.hit === shownHit.get(key));
+      const go = (i: number) => {
+        const h = g.hits[(i + total) % total];
+        const which =
+          total > 1 ? `Match ${g.hits.indexOf(h) + 1} of ${total}` : "The match";
+        void edit(() => showHit(key, h, which));
+      };
+
+      const where = pages.length > 1 ? `, ${listPages(g.pages)}` : "";
       const label =
         info.kind === "text"
           ? "Your search"
           : nounFor(info.kind, 1).replace(/^./, (c) => c.toUpperCase());
       const t = document.createElement("span");
       t.className = "find-text";
-      t.textContent = info.text.replace(/\s+/g, " ");
+      t.textContent = text;
       const meta = document.createElement("span");
       meta.className = "find-meta";
       meta.textContent = `${label} · ${pl(g.boxes, "box", "boxes")}${where}`;
-      jump.append(t, meta);
-      jump.setAttribute(
-        "aria-label",
-        `${info.text.replace(/\s+/g, " ")}: ${meta.textContent}. Show ${pages.length > 1 ? `page ${g.pages[0]}` : "it"}`,
+      const jump = button(
+        "show",
+        "find-jump",
+        `${text}: ${meta.textContent}. Show ${total > 1 ? `match ${Math.max(at, 0) + 1} of ${total}` : "it"}`,
       );
-      jump.addEventListener("click", () => {
-        const i = g.pages[0] - 1;
-        if (i !== active) void setActive(i);
-      });
-      const x = document.createElement("button");
-      x.type = "button";
-      x.className = "find-x";
-      x.setAttribute("aria-label", `Remove the boxes over ${info.text.replace(/\s+/g, " ")}`);
-      x.innerHTML =
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
-      x.addEventListener("click", () => removeFound((k) => k === key));
-      li.append(jump, x);
+      jump.append(t, meta);
+      jump.addEventListener("click", () => go(Math.max(at, 0)));
+      li.append(jump);
+
+      const acts = document.createElement("div");
+      acts.className = "find-acts";
+      if (total > 1) {
+        const prev = button("prev", "find-step", `Previous match for ${text}`);
+        prev.innerHTML = chevron("M15 6l-6 6 6 6");
+        prev.addEventListener("click", () => go(at < 0 ? -1 : at - 1));
+        const pos = document.createElement("span");
+        pos.className = "find-pos";
+        pos.textContent = at < 0 ? pl(total, "match", "matches") : `${at + 1} of ${total}`;
+        const next = button("next", "find-step", `Next match for ${text}`);
+        next.innerHTML = chevron("M9 6l6 6-6 6");
+        next.addEventListener("click", () => go(at + 1));
+        acts.append(prev, pos, next);
+      }
+      const removeLabel =
+        g.boxes === 1
+          ? "Remove box"
+          : `Remove ${g.boxes === 2 ? "both" : `all ${g.boxes}`} boxes`;
+      const x = button("remove", "find-x", `${removeLabel} over ${text}`);
+      x.textContent = removeLabel;
+      x.addEventListener("click", () =>
+        void edit(() => removeFound((k) => k === key)),
+      );
+      acts.append(x);
+      li.append(acts);
       findList.appendChild(li);
+    }
+
+    if (heldAct || heldClear) {
+      const rows = [...findList.querySelectorAll<HTMLElement>("[data-row]")];
+      const row =
+        rows.find((r) => r.dataset.row === heldKey) ??
+        rows[Math.min(heldAt, rows.length - 1)];
+      const back = heldClear && !findClear.hidden ? findClear : null;
+      (
+        back ??
+        row?.querySelector<HTMLElement>(`[data-act="${heldAct}"]`) ??
+        row?.querySelector<HTMLElement>('[data-act="show"]') ??
+        findInput
+      ).focus({ preventScroll: true });
     }
   }
 
   function removeFound(which: (key: string) => boolean) {
-    if (!editor.isIdle()) return;
     for (const pg of pages) {
       pg.regions = pg.regions.filter((r) => !(r.found && which(r.found)));
     }
-    editor.setSelected(-1);
-    renderFindList();
-    renderStrip();
-    updateHint();
-    editor.draw();
+    changed("removing found boxes");
   }
 
   /** Is an image-only page (probably a scan) or a genuinely blank one? */
@@ -725,6 +1042,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     stopFind = false;
     findLabel.textContent = "Stop searching";
     findWarn.hidden = true;
+    lastFind = null;
     syncControls();
 
     const added: { page: number; rects: Rect[] }[] = [];
@@ -763,8 +1081,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
               // A search's row shows what was typed, not how the page spaced it.
               if (!foundInfo.has(key))
                 foundInfo.set(key, { kind: m.kind, text: m.kind === "text" ? query.trim() : m.text });
+              const hit = ++lastHit;
               for (const r of boxesFor(pt, m, vp, ink)) {
-                if (r.w > 0 && r.h > 0) rects.push({ ...r, found: key });
+                if (r.w > 0 && r.h > 0) rects.push({ ...r, found: key, hit });
               }
               matches++;
             }
@@ -784,26 +1103,41 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
     // Mutating a page's regions mid-drag would corrupt the editor's indices.
     while (!editor.isIdle()) await raf();
+    await view;
+    if (gen !== docGen) return;
 
     // Searching again for the same thing re-finds it rather than doubling up.
-    for (const pg of pages) {
-      pg.regions = pg.regions.filter((r) => !(r.found && keys.has(r.found)));
+    // Only on the pages this search got to, or stopping it early would uncover
+    // the rest, and never a box someone has since adjusted to cover more.
+    for (const pg of pages.slice(0, searched)) {
+      pg.regions = pg.regions.filter(
+        (r) => !(r.found && !r.adjusted && keys.has(r.found)),
+      );
     }
-    for (const { page, rects } of added) pages[page].regions.push(...rects);
+    for (const { page, rects } of added) {
+      const here = pages[page].regions;
+      const kept = here.filter((r) => r.adjusted);
+      for (const r of rects) {
+        const by = kept.find((k) => k.found === r.found && contains(k, r));
+        // The kept box now stands for this occurrence, along with any other
+        // line of it that was found again.
+        if (by) by.hit = r.hit;
+        else here.push(r);
+      }
+    }
 
     finding = false;
     stopFind = false;
     findLabel.textContent = "Find & black out";
-    editor.setSelected(-1);
-    renderStrip();
-    renderFindList();
-    updateHint();
-    editor.draw();
 
     const stoppedEarly = searched < pages.length;
     const what = query && !kinds.length ? `“${query}”` : "anything";
+    const check =
+      "Check every page before you download: search can't see text inside pictures, and a pattern can miss a number written an unusual way.";
     let status: string;
+    let tail = check;
     if (failed) {
+      tail = `The search failed${searched ? ` after page ${searched}` : ""}, so check the rest by hand.`;
       status = `Something went wrong while searching${searched ? ` after page ${searched}` : ""}. Any boxes added so far are on the pages. Draw the rest by hand.`;
     } else if (!matches) {
       status = stoppedEarly
@@ -815,25 +1149,26 @@ export function initPdfRedactWidget(root: HTMLElement): void {
         `Blacked out ${pl(matches, "match", "matches")}` +
         (pages.length > 1 ? ` on ${plural(onPages, "page")}` : "") +
         (stoppedEarly ? `, then stopped after page ${searched}` : "") +
-        ". Check every page before you download: search can't see text inside pictures, and a pattern can miss a number written an unusual way.";
+        `. ${check}`;
+      if (stoppedEarly) tail = `It stopped after page ${searched}. ${check}`;
     }
-    setFindStatus(status);
-
-    if (unreadable.length) {
-      const one = unreadable.length === 1;
-      findWarn.textContent =
-        pages.length === 1
-          ? "This page has no text the tool can read, so search can't see what's on it. If it's a scan, draw boxes over it by hand."
-          : `${listPages(unreadable).replace(/^p/, "P")} ${one ? "has" : "have"} no text the tool can read, so search can't see what's on ${one ? "it" : "them"}. If ${one ? "it's a scan" : "they're scans"}, draw boxes by hand.`;
-      findWarn.hidden = false;
-    }
-    syncControls();
+    lastFind = {
+      keys,
+      text: status,
+      was: foundBoxes(keys).state,
+      tail,
+      unreadable,
+    };
+    changed("the search");
   }
 
   // ---- Reset ----
   async function releaseDoc() {
     docGen++;
+    viewGen++;
+    viewLoading = false;
     stopFind = true;
+    history.reset();
     textCache = [];
     foundInfo = new Map();
     resetFindUi();
@@ -861,56 +1196,59 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       doneUrl = null;
     }
     strip.hidden = true;
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-    widgetTitle.textContent = "Black out anything private";
+    pageStrip.clear();
+    widgetTitle.textContent = restingTitle;
     showPanel("drop");
+    reveal(root, panels.drop);
+    browseBtn.focus({ preventScroll: true });
   }
 
-  function showError(title: string, message: string) {
+  /** `reload`: only loading the page again can help, so offer that instead. */
+  function showError(title: string, message: string, reload = false) {
     void releaseDoc();
     errTitle.textContent = title;
     errMessage.textContent = message;
+    errAnother.hidden = reload;
+    reloadBtn.hidden = !reload;
     widgetTitle.textContent = "Something went wrong";
     showPanel("error");
+    errTitle.focus({ preventScroll: true });
+    reveal(root, panels.error);
   }
 
   // ---- Wiring ----
   qualityInput.addEventListener("change", () => syncControls());
 
-  undoBtn.addEventListener("click", () => {
-    regions().pop();
-    editor.setSelected(-1);
-    updateHint();
-    renderStrip();
-    editor.draw();
-  });
-  clearBtn.addEventListener("click", () => {
-    if (active >= 0 && pages[active]) pages[active].regions = [];
-    editor.setSelected(-1);
-    updateHint();
-    renderStrip();
-    editor.draw();
-  });
+  pagePrev.addEventListener("click", () => step(-1));
+  pageNext.addEventListener("click", () => step(1));
+  pageInput.addEventListener("change", goToTyped);
+  pageInput.addEventListener("focus", () => pageInput.select());
+
+  undoBtn.addEventListener("click", () => void edit(undo));
+  clearBtn.addEventListener("click", () =>
+    void edit(() => {
+      pages[active].regions = [];
+      changed(`clearing ${pages.length > 1 ? `page ${active + 1}` : "the page"}`);
+    }),
+  );
 
   // Headers, footers and address blocks sit at the same place on every page of
   // a document, which makes this far more useful here than it is on a batch of
   // photos. Boxes are normalised, so it survives mixed page sizes.
-  applyAllBtn.addEventListener("click", () => {
-    if (active < 0 || !pages[active]) return;
-    const src = pages[active].regions;
-    if (!src.length) return;
-    pages.forEach((pg, i) => {
-      if (i === active) return;
-      // A copy is the user's box, not a match: it shouldn't vanish when they
-      // remove a found group, or count towards one.
-      pg.regions = src.map(({ found: _found, ...r }) => ({ ...r }));
-    });
-    renderFindList();
-    updateHint(
-      `Copied ${pl(src.length, "box", "boxes")} onto all ${pages.length} pages. Check each page, because a box that fits page 1 may not fit page 4.`,
-    );
-    renderStrip();
-  });
+  applyAllBtn.addEventListener("click", () =>
+    void edit(() => {
+      const n = regions().length;
+      if (!n) return;
+      const to = copyRegions(pages[active], pages);
+      const boxes = pl(n, "box", "boxes");
+      changed(
+        `copying ${boxes} to ${plural(to, "page")}`,
+        to
+          ? `Copied ${boxes} to ${plural(to, "other page")}. ${mixedPages() || "Check each page, because the same place can hold something else there."}`
+          : "Every other page already has these boxes, so nothing was added.",
+      );
+    }),
+  );
 
   applyBtn.addEventListener("click", () => void exportPdf());
   findBtn.addEventListener("click", () => void runFind());
@@ -918,12 +1256,24 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     e.preventDefault();
     if (!finding) void runFind();
   });
-  findClear.addEventListener("click", () => removeFound(() => true));
+  findClear.addEventListener("click", () =>
+    void edit(() => removeFound(() => true)),
+  );
   cancelBtn?.addEventListener("click", () => {
     cancelled = true;
   });
   downloadBtn.addEventListener("click", () => {
-    if (result) saveBlob(result.blob, result.name);
+    if (!result) return;
+    saveBlob(result.blob, result.name);
+    // All the page can know is that it asked. The browser may still prompt,
+    // block it, or be told to cancel.
+    doneStatus.textContent = `Download started: ${result.name}. If it doesn't appear in your downloads, press Download again.`;
+    downloadLabelEl.textContent = "Download again";
+  });
+  reloadBtn.addEventListener("click", async () => {
+    if (!(await reloadPage()))
+      errMessage.textContent =
+        "There's still no connection. Your file is fine: try again once you're back online.";
   });
   anotherBtn.addEventListener("click", () => void reset());
   tryAnotherBtns.forEach((b) => b.addEventListener("click", () => void reset()));

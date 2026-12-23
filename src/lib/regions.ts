@@ -35,6 +35,21 @@ export interface Rect {
    * from the results list also removes a found box the user adjusted.
    */
   found?: string;
+  /**
+   * Which occurrence of its group a found box belongs to. A match that wraps
+   * onto a second line has two boxes and is still one occurrence.
+   */
+  hit?: number;
+  /** A found box the person moved or resized. A repeat search leaves it be. */
+  adjusted?: boolean;
+  /** Stable identity, so a later copy can recognise its own earlier copies. */
+  id?: string;
+  /**
+   * Set on a box that copyRegions placed: the ids of the boxes it copies. Taken
+   * off as soon as the person moves or resizes the copy, because from then on
+   * it is their own box and no bulk action may remove it.
+   */
+  copyOf?: string[];
 }
 
 type Mode = "idle" | "creating" | "moving" | "resizing";
@@ -99,8 +114,117 @@ export function normalise(r: Rect): Rect {
   };
 }
 
+/** "3", "1 and 3", "1, 2 and 3". */
+export function listNumbers(ns: number[]): string {
+  if (ns.length < 2) return ns.join("");
+  return `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]}`;
+}
+
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+// ---- Copying boxes across pages or images ------------------------------
+
+let lastId = 0;
+
+/** Give every box an identity. Boxes come from drags, search and detection. */
+export function ensureIds(regions: Rect[]): void {
+  for (const r of regions) r.id ??= `r${++lastId}`;
+}
+
+/** Same place, same size. Copies are exact, so no tolerance is needed. */
+export function sameBox(a: Rect, b: Rect): boolean {
+  return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+}
+
+/** Does `outer` cover all of `inner`? */
+export function contains(outer: Rect, inner: Rect): boolean {
+  return (
+    outer.x <= inner.x &&
+    outer.y <= inner.y &&
+    outer.x + outer.w >= inner.x + inner.w &&
+    outer.y + outer.h >= inner.y + inner.h
+  );
+}
+
+/**
+ * Mark a box as changed by hand. A copy stops being a copy (see Rect.copyOf);
+ * a match stays in its group but is no longer the search's to replace.
+ */
+function madeOwn(r: Rect): Rect {
+  const { copyOf: _copyOf, ...own } = r;
+  return own.found ? { ...own, adjusted: true } : own;
+}
+
+/**
+ * Copy every box on `source` onto each of `targets`, leaving what is already
+ * there alone.
+ *
+ * The one thing it takes away is its own earlier work: an untouched copy of a
+ * box that has since been moved, which would otherwise be left behind at the
+ * old position. A box someone drew, a search match and a copy they adjusted
+ * all stay. Covering too much is safe here; uncovering something is not.
+ *
+ * Returns how many targets changed, so pressing the button twice can say that
+ * nothing happened.
+ */
+export function copyRegions(
+  source: { regions: Rect[] },
+  targets: { regions: Rect[] }[],
+): number {
+  ensureIds(source.regions);
+  const byId = new Map(source.regions.map((r) => [r.id!, r]));
+  let changed = 0;
+
+  for (const target of targets) {
+    if (target === source) continue;
+    let touched = false;
+    const next: Rect[] = [];
+
+    for (const r of target.regions) {
+      if (!r.copyOf) {
+        next.push(r);
+        continue;
+      }
+      // Keep the copy while any box it stands for is still where the copy is,
+      // or isn't on this page to ask: only this page's boxes are being copied.
+      const owners = r.copyOf.filter((id) => {
+        const from = byId.get(id);
+        return !from || sameBox(from, r);
+      });
+      if (owners.length === r.copyOf.length) next.push(r);
+      else {
+        touched = true;
+        if (owners.length) next.push({ ...r, copyOf: owners });
+      }
+    }
+
+    for (const from of source.regions) {
+      // A search match in the same place doesn't count as already covered: it
+      // goes when its group is removed, and this box has to outlive that.
+      const at = next.findIndex((r) => !r.found && sameBox(r, from));
+      if (at < 0) {
+        next.push({
+          x: from.x,
+          y: from.y,
+          w: from.w,
+          h: from.h,
+          copyOf: [from.id!],
+        });
+        touched = true;
+      } else if (next[at].copyOf && !next[at].copyOf.includes(from.id!)) {
+        // Another page's box put a copy here first. Record that this one needs
+        // it too, or moving that other box would take this copy with it.
+        next[at] = { ...next[at], copyOf: [...next[at].copyOf, from.id!] };
+      }
+    }
+
+    ensureIds(next);
+    target.regions = next;
+    if (touched) changed++;
+  }
+  return changed;
 }
 
 /**
@@ -116,6 +240,23 @@ export function plural(n: number, word: string): string {
 export function setFocus(root: HTMLElement, on: boolean, scroll = false): void {
   root.classList.toggle("is-focus", on);
   if (on && scroll) root.scrollIntoView({ block: "start" });
+}
+
+/**
+ * Bring the widget back into view, if it isn't already, as far down as
+ * `until`. Leaving the editor makes the page shorter by a screen or more, so
+ * whatever replaces it can end up above the window.
+ */
+export function reveal(root: HTMLElement, until: HTMLElement): void {
+  // What the sticky header covers, as the stylesheet has it.
+  const top =
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) ||
+    0;
+  if (
+    root.getBoundingClientRect().top < top ||
+    until.getBoundingClientRect().bottom > window.innerHeight
+  )
+    root.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
 // ---- Effect maths (resolution-independent: scaled to region size) ----
@@ -261,11 +402,26 @@ export interface RegionEditorOptions {
    * "commit" — the region set changed; refresh the hint line *and* anything
    *            that counts regions, such as a filmstrip badge.
    *
+   * A commit names what was done. It can still turn out to have changed
+   * nothing (a click on a box is a move of no distance), which is for the
+   * host's history to notice.
+   *
    * The editor repaints the stage itself immediately afterwards, so a host
    * must not call draw() from here.
    */
-  onEdit: (kind: "select" | "commit") => void;
+  onEdit: (kind: "select" | "commit", action?: EditAction) => void;
 }
+
+export type EditAction = "draw" | "move" | "resize" | "nudge" | "delete";
+
+/** Each action, worded to follow "Undid". */
+export const ACTION_LABEL: Record<EditAction, string> = {
+  draw: "drawing a box",
+  move: "moving a box",
+  resize: "resizing a box",
+  nudge: "moving a box",
+  delete: "deleting a box",
+};
 
 export interface RegionEditor {
   /** Repaint the stage: clean pixels, baked-look regions, then UI chrome. */
@@ -291,6 +447,10 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
 
   let selected = -1;
   let mode: Mode = "idle";
+  // The finger or mouse that owns the drag. A second one landing mid-drag used
+  // to start another box and leave the first unfinished, drawn on screen as an
+  // outline but skipped by the export.
+  let pointer: number | null = null;
   let activeCorner: Corner | null = null;
   let dragStart = { x: 0, y: 0 };
   let dragOrigin: Rect = { x: 0, y: 0, w: 0, h: 0 };
@@ -431,8 +591,9 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
 
   // ---- Pointer interaction ----
   function onPointerDown(e: PointerEvent) {
-    if (!getStageImg()) return;
+    if (!getStageImg() || mode !== "idle") return;
     const rs = getRegions();
+    pointer = e.pointerId;
     stage.setPointerCapture(e.pointerId);
     stage.focus();
     const p = stageToNorm(e.clientX, e.clientY);
@@ -473,6 +634,7 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
       updateCursor(p);
       return;
     }
+    if (e.pointerId !== pointer) return;
     const rs = getRegions();
     if (selected < 0 || !rs[selected]) return;
 
@@ -517,7 +679,10 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
   function onPointerUp(e: PointerEvent) {
     if (stage.hasPointerCapture(e.pointerId))
       stage.releasePointerCapture(e.pointerId);
+    if (mode === "idle" || e.pointerId !== pointer) return;
     const rs = getRegions();
+    const action: EditAction =
+      mode === "creating" ? "draw" : mode === "moving" ? "move" : "resize";
     if (mode === "creating" && selected >= 0 && rs[selected]) {
       const rc = normalise(rs[selected]);
       if (rc.w < MIN_REGION || rc.h < MIN_REGION) {
@@ -526,12 +691,14 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
       } else {
         rs[selected] = rc;
       }
-    } else if (mode === "resizing" && selected >= 0 && rs[selected]) {
-      rs[selected] = normalise(rs[selected]);
+    } else if (selected >= 0 && rs[selected]) {
+      const rc = normalise(rs[selected]);
+      rs[selected] = sameBox(rc, dragOrigin) ? rc : madeOwn(rc);
     }
     mode = "idle";
+    pointer = null;
     activeCorner = null;
-    onEdit("commit");
+    onEdit("commit", action);
     draw();
   }
 
@@ -551,9 +718,11 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
 
   function onKeyDown(e: KeyboardEvent) {
     const rs = getRegions();
-    if (selected < 0 || !rs[selected]) return;
+    if (mode !== "idle" || selected < 0 || !rs[selected]) return;
     const step = e.shiftKey ? 0.05 : 0.01;
-    const rc = rs[selected];
+    const before = rs[selected];
+    const count = rs.length;
+    const rc = { ...before };
     if (e.key === "Delete" || e.key === "Backspace") {
       rs.splice(selected, 1);
       selected = -1;
@@ -575,7 +744,10 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
     } else {
       return;
     }
-    onEdit("commit");
+    if (rs.includes(before) && !sameBox(rc, before))
+      rs[rs.indexOf(before)] = madeOwn(rc);
+    if (e.key === "Escape") onEdit("select");
+    else onEdit("commit", rs.length < count ? "delete" : "nudge");
     draw();
   }
 

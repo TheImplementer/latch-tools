@@ -7,6 +7,7 @@
 // `image` runs src/lib/redact.ts over a queue of image files; `pdf` runs
 // src/lib/pdfRedact.ts over the pages of one document. Both drive the same
 // [data-el] contract and both delegate the drawing to src/lib/regions.ts.
+import EarlyFiles from './EarlyFiles.astro';
 import FindPanel from './FindPanel.astro';
 import type { PatternKind } from '../lib/findPatterns';
 
@@ -112,6 +113,23 @@ const noun = isPdf ? 'PDF' : 'images';
       <div class="redact-stage-wrap">
         <canvas class="redact-stage" data-el="stage" tabindex="0" role="application" aria-label="Redaction editor. Drag to draw a box over an area to hide. Use arrow keys to nudge the selected box and Delete to remove it."></canvas>
       </div>
+      {isPdf && (
+        <div class="page-nav" data-el="page-nav" role="group" aria-label="Page navigation" hidden>
+          <button class="btn-icon-text" type="button" data-el="page-prev">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+            Previous
+          </button>
+          <label class="page-go">
+            Page
+            <input class="page-input" data-el="page-input" type="text" inputmode="numeric" autocomplete="off" />
+            of <span data-el="page-total"></span>
+          </label>
+          <button class="btn-icon-text" type="button" data-el="page-next">
+            Next
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+        </div>
+      )}
       <div class="filmstrip" data-el="filmstrip" role="group" aria-label={isPdf ? 'Pages in this document' : 'Images in this batch'} hidden>
         {!isPdf && (
           <button class="strip-add" type="button" data-el="strip-add" aria-label="Add more images">
@@ -134,6 +152,7 @@ const noun = isPdf ? 'PDF' : 'images';
           ))}
         </fieldset>
       )}
+      {!isPdf && <p class="effect-note" data-el="effect-note" aria-live="polite"></p>}
       <div class="redact-toolbar">
         {showStrength && (
           <div class="opt" data-el="strength-row" hidden={strengthHidden}>
@@ -158,7 +177,7 @@ const noun = isPdf ? 'PDF' : 'images';
               <span data-el="detect-label" data-base={detectLabel}>{detectLabel}</span>
             </button>
           )}
-          <button class="btn-icon-text" type="button" data-el="apply-all-btn" disabled hidden>
+          <button class="btn-icon-text" type="button" data-el="apply-all-btn" aria-describedby="redact-copy-note" disabled hidden>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M4 16V6a2 2 0 0 1 2-2h10"></path></svg>
             {isPdf ? 'Copy boxes to all pages' : 'Copy boxes to all'}
           </button>
@@ -171,6 +190,7 @@ const noun = isPdf ? 'PDF' : 'images';
             Clear
           </button>
         </div>
+        <p class="copy-note" id="redact-copy-note" data-el="copy-note" hidden></p>
       </div>
       {isPdf && (
         <p class="redact-switch">Redacting a photo or a screenshot instead? <a href="/redact-image/">Redact an image</a></p>
@@ -179,7 +199,9 @@ const noun = isPdf ? 'PDF' : 'images';
         <button class="btn btn-ghost" type="button" data-el="try-another-btn">Start over</button>
         <button class="btn btn-primary grow" type="button" data-el="apply-btn" disabled>
           <span data-el="apply-label" data-base={applyLabel}>{applyLabel}</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+          {!isPdf && (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+          )}
         </button>
       </div>
     </div>
@@ -189,9 +211,9 @@ const noun = isPdf ? 'PDF' : 'images';
   <div data-panel="processing" class="widget-state" hidden>
     <div class="proc">
       <div class="proc-row">
-        <div class="spinner" role="status" aria-label="Working"></div>
-        <div>
-          <div class="pt" data-el="proc-title">Rendering your image</div>
+        <div class="spinner" aria-hidden="true"></div>
+        <div role="status">
+          <div class="pt" data-el="proc-title" tabindex="-1">Rendering your image</div>
           <div class="ps" data-el="proc-sub">Baking the effect in at full resolution</div>
         </div>
       </div>
@@ -222,12 +244,13 @@ const noun = isPdf ? 'PDF' : 'images';
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
       </span>
       <div>
-        <div class="rt" data-el="done-title">All done</div>
+        <h2 class="rt" data-el="done-title" tabindex="-1">All done</h2>
         <div class="rs" data-el="done-sub"></div>
+        <div class="rs done-file" data-el="done-file"></div>
       </div>
     </div>
-    <figure class="result-preview" data-el="done-preview"></figure>
-    <div class="actions">
+    <!-- Above the preview, which can be taller than the screen. -->
+    <div class="actions done-actions" data-el="done-actions">
       <button class="btn btn-secondary" type="button" data-el="another-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"></path></svg>
         Do another
@@ -237,6 +260,8 @@ const noun = isPdf ? 'PDF' : 'images';
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
       </button>
     </div>
+    <p class="done-status" data-el="done-status" role="status"></p>
+    <figure class="result-preview" data-el="done-preview"></figure>
   </div>
 
   <!-- STATE: error -->
@@ -246,7 +271,7 @@ const noun = isPdf ? 'PDF' : 'images';
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"></path><circle cx="12" cy="16.4" r=".4" fill="currentColor"></circle><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path></svg>
       </span>
       <div>
-        <div class="et" data-el="err-title">Something went wrong</div>
+        <div class="et" data-el="err-title" tabindex="-1">Something went wrong</div>
         <div class="es" data-el="err-message"></div>
         <p class="help-text">{isPdf ? 'Your original PDF has not been changed.' : 'The original image has not been changed.'}</p>
       </div>
@@ -256,10 +281,12 @@ const noun = isPdf ? 'PDF' : 'images';
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"></path></svg>
         Try another file
       </button>
+      <button class="btn btn-primary grow" type="button" data-el="reload-btn" hidden>Reload the page</button>
     </div>
   </div>
 
-  <input type="file" data-el="file-input" accept={isPdf ? 'application/pdf,.pdf' : 'image/*'} multiple={!isPdf} hidden aria-hidden="true" />
+  <input type="file" data-el="file-input" accept={isPdf ? 'application/pdf,.pdf' : 'image/jpeg,image/png,image/webp'} multiple={!isPdf} hidden aria-hidden="true" />
+  <EarlyFiles />
 </div>
 
 <style>
@@ -382,7 +409,8 @@ const noun = isPdf ? 'PDF' : 'images';
     background: var(--surface-2);
     color: var(--text);
   }
-  .btn-icon-text:disabled {
+  .btn-icon-text:disabled,
+  .btn-icon-text[aria-disabled='true'] {
     opacity: 0.4;
     cursor: not-allowed;
   }
@@ -392,6 +420,60 @@ const noun = isPdf ? 'PDF' : 'images';
   }
   .btn-icon-text:focus-visible {
     box-shadow: 0 0 0 3px var(--ring);
+  }
+
+  /* Previous, page number, Next */
+  .page-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .page-nav[hidden] {
+    display: none;
+  }
+  .page-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .page-input {
+    width: 3.4em;
+    height: 34px;
+    padding: 0 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    text-align: center;
+  }
+  .page-input:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  @media (max-width: 640px), (pointer: coarse) {
+    .page-nav .btn-icon-text,
+    .page-input {
+      height: 44px;
+    }
+  }
+
+  .copy-note {
+    flex-basis: 100%;
+    margin: -8px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+  .copy-note[hidden] {
+    display: none;
   }
 
   /* PDF → image cross-link */
@@ -455,6 +537,15 @@ const noun = isPdf ? 'PDF' : 'images';
   .seg input:focus-visible + span {
     box-shadow: 0 0 0 3px var(--ring);
   }
+  .effect-note {
+    margin: 8px 4px 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+  .actions .btn[hidden] {
+    display: none;
+  }
   .sr-only {
     position: absolute;
     width: 1px;
@@ -474,7 +565,6 @@ const noun = isPdf ? 'PDF' : 'images';
     max-width: none;
     width: min(1180px, calc(100vw - 32px));
     margin-inline: calc(50% - min(590px, 50vw - 16px));
-    scroll-margin-top: 76px; /* clear the sticky header */
   }
   .redact-widget.is-focus .redact-stage {
     max-height: max(300px, calc(100svh - 300px));
@@ -542,6 +632,11 @@ const noun = isPdf ? 'PDF' : 'images';
       align-items: stretch;
       gap: 12px;
     }
+    .redact-widget.is-focus .copy-note {
+      /* In a column the basis would be a height. */
+      flex-basis: auto;
+      margin-top: 0;
+    }
     .redact-widget.is-focus .redact-toolbar .opt {
       justify-content: space-between;
     }
@@ -561,6 +656,47 @@ const noun = isPdf ? 'PDF' : 'images';
       flex: 0 0 auto;
       width: 100%;
     }
+  }
+
+  /* ---- Done ---- */
+  h2.rt {
+    margin: 0;
+    line-height: 1.3;
+  }
+  /* Focus is moved here for screen readers. Nothing to operate, so no ring. */
+  h2.rt:focus,
+  .pt:focus,
+  .et:focus {
+    outline: none;
+  }
+  /* The text beside it is now long enough to squeeze it. */
+  .result-badge {
+    flex: 0 0 auto;
+  }
+  .done-file {
+    overflow-wrap: anywhere;
+  }
+  .done-actions {
+    margin-top: 0;
+  }
+  .done-status {
+    margin: 10px 4px 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .done-actions ~ .result-preview {
+    margin: 18px 0 0;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .result-preview[hidden] {
+    display: none;
+  }
+  .result-preview :global(figcaption) {
+    font-size: 13px;
+    color: var(--text-2);
   }
 
   /* Batch filmstrip — only rendered when more than one image is queued. */
@@ -596,6 +732,24 @@ const noun = isPdf ? 'PDF' : 'images';
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+  /* The whole page, not a crop of its middle, so a bar anywhere on it shows.
+     The bars use the same fit as the picture under them. */
+  .filmstrip :global(.strip-item.is-page img) {
+    object-fit: contain;
+  }
+  .filmstrip :global(.strip-bars) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .filmstrip :global(.strip-bars rect) {
+    fill: #000;
+    /* Keeps a one-line bar visible at this size. */
+    stroke: #000;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
   }
   .filmstrip :global(.strip-item:hover) {
     border-color: var(--border-strong);
@@ -686,10 +840,16 @@ const noun = isPdf ? 'PDF' : 'images';
   // ship the PDF one, and each page's eager script stays tiny.
   function boot() {
     document.querySelectorAll<HTMLElement>('.redact-widget').forEach(async (el) => {
-      if (el.dataset.mode === 'pdf') {
-        (await import('../lib/pdfRedact')).initPdfRedactWidget(el);
-      } else {
-        (await import('../lib/redact')).initRedactWidget(el);
+      try {
+        if (el.dataset.mode === 'pdf') {
+          (await import('../lib/pdfRedact')).initPdfRedactWidget(el);
+        } else {
+          (await import('../lib/redact')).initRedactWidget(el);
+        }
+      } catch (e) {
+        console.error('[redact] did not start', e);
+        el.dataset.failed = 'true'; // EarlyFiles tells the user
+        return;
       }
       // Listeners are attached now. Tests wait on this: a file set before the
       // lazy import lands would go nowhere.

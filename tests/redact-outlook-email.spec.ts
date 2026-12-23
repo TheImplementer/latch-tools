@@ -179,7 +179,7 @@ const foundTexts = (page: Page) =>
 
 async function exportPdf(page: Page) {
   await expect(page.locator('[data-el="apply-label"]')).toContainText(
-    "Redact email & download",
+    "Create redacted PDF",
   );
   await page.locator('[data-el="apply-btn"]').click();
   await expect(page.locator('[data-panel="done"]')).toBeVisible();

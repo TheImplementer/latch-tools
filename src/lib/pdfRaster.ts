@@ -27,6 +27,7 @@
 // -----------------------------------------------------------------------
 
 import { PDF_DPI_BASE, pageSize, renderPage, type PdfDoc } from "./pdf";
+import { loadPart } from "./loadPart";
 import { raf, releaseCanvas } from "./regions";
 
 /** Output resolutions offered in the UI. 150 suits screen and most printing. */
@@ -68,6 +69,8 @@ export interface RasteriseOptions {
    * This exists for one caller (/redact-pdf/'s bars). Resist growing it.
    */
   transform?(canvas: HTMLCanvasElement, index: number): HTMLCanvasElement;
+  /** Which page (0-based) to hand back as `preview`. Defaults to the first. */
+  previewPage?: number;
   /** Called with (pagesDone, total) before each page and once at the end. */
   onProgress?(done: number, total: number): void;
   /** Checked once per page. Returning true stops without writing anything. */
@@ -83,19 +86,28 @@ export interface RasteriseOptions {
  * belongs in the type.
  */
 export type RasteriseResult =
-  | { ok: true; bytes: Uint8Array; firstPage: Blob | null; pages: number }
+  | {
+      ok: true;
+      bytes: Uint8Array;
+      /** Page 1 as it went into the file. */
+      firstPage: Blob | null;
+      /** The page asked for with `previewPage`, likewise. */
+      preview: Blob | null;
+      pages: number;
+    }
   | { ok: false; reason: "cancelled" };
 
 export async function rasterisePdf(
   doc: PdfDoc,
   opts: RasteriseOptions,
 ): Promise<RasteriseResult> {
-  const { PDFDocument } = await import("pdf-lib");
+  const { PDFDocument } = await loadPart(() => import("pdf-lib"));
   const out = await PDFDocument.create();
   const total = doc.numPages;
   const quality = opts.quality ?? JPEG_QUALITY;
   const scale = opts.dpi / PDF_DPI_BASE;
   let firstPage: Blob | null = null;
+  let preview: Blob | null = null;
 
   for (let i = 0; i < total; i++) {
     // The yield is ours, not the caller's. If it depended on onProgress being
@@ -130,6 +142,7 @@ export async function rasterisePdf(
     }
 
     if (i === 0) firstPage = blob;
+    if (i === (opts.previewPage ?? 0)) preview = blob;
     const img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
     // Size each output page from the original's points, so mixed page sizes and
     // rotated pages come out exactly as they went in.
@@ -138,5 +151,5 @@ export async function rasterisePdf(
   }
 
   opts.onProgress?.(total, total);
-  return { ok: true, bytes: await out.save(), firstPage, pages: total };
+  return { ok: true, bytes: await out.save(), firstPage, preview, pages: total };
 }

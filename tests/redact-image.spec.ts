@@ -7,6 +7,7 @@
 // already been bitten once by a WebKit-only canvas difference.
 
 import { expect, test } from "@playwright/test";
+import JSZip from "jszip";
 import { CONTROL_RECT, SECRET_RECT, makeTestPng } from "./fixtures";
 import {
   downloadBytes,
@@ -115,4 +116,57 @@ test("the error screen's Try another file button goes back to the start", async 
   await error.getByRole("button", { name: "Try another file" }).click();
   await expect(error).toBeHidden();
   await expect(page.locator('[data-panel="drop"]')).toBeVisible();
+});
+
+test("copying boxes keeps the ones another image already had", async ({
+  page,
+}) => {
+  await openTool(page, "/redact-image/");
+  await page.locator('[data-el="file-input"]').setInputFiles([
+    { ...png(), name: "first.png" },
+    { ...png(), name: "second.png" },
+  ]);
+  await expect(page.locator('[data-panel="editor"]')).toBeVisible();
+  const stage = page.locator('[data-el="stage"]');
+  const title = page.locator('[data-el="widget-title"]');
+  const badge = (i: number) =>
+    page.locator(`[data-thumb="${i}"] .strip-badge`);
+
+  await expect(title).toHaveText("Image 1 of 2");
+  await dragBox(page, stage, SECRET_RECT);
+  await page.locator('[data-thumb="1"]').click();
+  await expect(title).toHaveText("Image 2 of 2");
+  await dragBox(page, stage, CONTROL_RECT);
+  await page.locator('[data-thumb="0"]').click();
+  await expect(title).toHaveText("Image 1 of 2");
+
+  // Twice: the second press must not double anything up.
+  await page.locator('[data-el="apply-all-btn"]').click();
+  await page.locator('[data-el="apply-all-btn"]').click();
+  await expect(badge(0)).toHaveText("1");
+  await expect(badge(1)).toHaveText("2");
+
+  await page.locator('[data-el="apply-btn"]').click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator('[data-el="download-btn"]').click(),
+  ]);
+  const zip = await JSZip.loadAsync(await downloadBytes(download));
+  const max = async (name: string, r: typeof SECRET_RECT) =>
+    (
+      await sampleRect(
+        page,
+        await zip.file(name)!.async("uint8array"),
+        "image/png",
+        inset(r),
+      )
+    ).max;
+  expect(await max("first-redacted.png", SECRET_RECT)).toBeLessThan(8);
+  expect(await max("second-redacted.png", SECRET_RECT)).toBeLessThan(8);
+  expect(
+    await max("second-redacted.png", CONTROL_RECT),
+    "the second image's own box",
+  ).toBeLessThan(8);
+  // Only the copied box went across: the first image keeps its other block.
+  expect(await max("first-redacted.png", CONTROL_RECT)).toBeGreaterThan(80);
 });

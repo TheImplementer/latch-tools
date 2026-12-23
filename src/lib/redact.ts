@@ -26,19 +26,27 @@
 // from inside the click handler, or ONNX Runtime lands in the eager bundle.
 import type { DetectKind, Detection } from "./detect";
 import { createDropzone } from "./dropzone";
+import { loadPart } from "./loadPart";
+import { uniqueName } from "./outputNames";
 
+import { createPageStrip } from "./pageStrip";
+import { createHistory } from "./regionHistory";
 import {
+  ACTION_LABEL,
   bakeRegions,
   clamp,
+  copyRegions,
   createRegionEditor,
   EFFECT_SUFFIX,
   EFFECT_VERB,
+  listNumbers,
   makeCanvas,
   MAX_STAGE,
   MIN_REGION,
   plural,
   raf,
   releaseCanvas,
+  reveal,
   setFocus,
   THUMB,
   type Effect,
@@ -103,6 +111,7 @@ export function initRedactWidget(root: HTMLElement): void {
   const strengthRow = root.querySelector<HTMLElement>(
     '[data-el="strength-row"]',
   );
+  const effectNote = q('[data-el="effect-note"]');
   const effectSeg = root.querySelector<HTMLElement>('[data-el="effect-seg"]');
   const pillTo = root.querySelector<HTMLElement>('[data-el="pill-to"]');
   // Optional like strengthInput — q() would hand back a null typed as
@@ -126,6 +135,7 @@ export function initRedactWidget(root: HTMLElement): void {
   const applyAllBtn = q<HTMLButtonElement>('[data-el="apply-all-btn"]');
   const applyBtn = q<HTMLButtonElement>('[data-el="apply-btn"]');
   const applyLabelEl = q('[data-el="apply-label"]');
+  const copyNote = q('[data-el="copy-note"]');
   const editorHint = q('[data-el="editor-hint"]');
   const strip = q('[data-el="filmstrip"]');
   const stripAddBtn = q<HTMLButtonElement>('[data-el="strip-add"]');
@@ -139,6 +149,9 @@ export function initRedactWidget(root: HTMLElement): void {
   const donePreview = q('[data-el="done-preview"]');
   const doneTitle = q('[data-el="done-title"]');
   const doneSub = q('[data-el="done-sub"]');
+  const doneFile = q('[data-el="done-file"]');
+  const doneActions = q('[data-el="done-actions"]');
+  const doneStatus = q('[data-el="done-status"]');
   const downloadBtn = q('[data-el="download-btn"]');
   const downloadLabelEl = q('[data-el="download-label"]');
   const anotherBtn = q('[data-el="another-btn"]');
@@ -149,6 +162,9 @@ export function initRedactWidget(root: HTMLElement): void {
   const tryAnotherBtns = root.querySelectorAll<HTMLButtonElement>(
     '[data-el="try-another-btn"]',
   );
+
+  /** The page's own heading for the widget, to go back to on reset. */
+  const restingTitle = widgetTitle.textContent;
 
   // ---- State ----
   let items: Item[] = [];
@@ -168,6 +184,11 @@ export function initRedactWidget(root: HTMLElement): void {
   // Set when the runtime can't start at all — retrying won't help, so the
   // button goes away rather than offering something that can only fail.
   let detectDead = false;
+  // The image on its way to the stage. Until it lands the stage still shows
+  // the last one, so nothing may be drawn on it, and edits wait their turn.
+  let view: Promise<void> = Promise.resolve();
+  let viewGen = 0;
+  let viewLoading = false;
 
   /** Regions of the item currently on the stage. Empty array when none loaded. */
   function regions(): Rect[] {
@@ -191,14 +212,60 @@ export function initRedactWidget(root: HTMLElement): void {
   const editor = createRegionEditor({
     stage,
     getRegions: regions,
-    getStageImg: () => stageImg,
+    getStageImg: () => (viewLoading ? null : stageImg),
     getEffect: () => effect,
     getStrength: () => strength,
-    onEdit: (kind) => {
+    onEdit: (kind, action) => {
+      if (kind === "commit" && action) {
+        const box = regions()[editor.selected()]?.id;
+        history.commit(
+          ACTION_LABEL[action] + onImage(),
+          items[active],
+          action === "nudge" ? `nudge ${box}` : undefined,
+        );
+        renderStrip();
+      }
       updateHint();
-      if (kind === "commit") renderStrip();
     },
   });
+
+  // ---- History ----
+  const history = createHistory(() => items);
+
+  /** " on image 2", or nothing when there is only one. */
+  function onImage(): string {
+    return items.length > 1 ? ` on image ${active + 1}` : "";
+  }
+
+  /** After any change made outside the editor: store it, then redraw. */
+  function changed(label: string, note?: string) {
+    history.commit(label, items[active]);
+    refresh(note);
+  }
+
+  function refresh(note?: string) {
+    editor.setSelected(-1);
+    renderStrip();
+    updateHint(note);
+    editor.draw();
+  }
+
+  /** Run an edit once the right image is on the stage and no drag is in flight. */
+  async function edit(fn: () => void | Promise<void>) {
+    await view;
+    if (!items[active] || !editor.isIdle()) return;
+    await fn();
+  }
+
+  async function undo() {
+    const step = history.undo();
+    if (!step) return;
+    // Go back to where it happened, unless what's on screen changed with it.
+    const at = items.indexOf(step.view);
+    if (at >= 0 && at !== active && !step.before.has(items[active]))
+      await setActive(at);
+    refresh(`Undid ${step.label}.`);
+  }
 
   // Repaint the hint line and re-derive every button's enabled state.
   //
@@ -228,10 +295,20 @@ export function initRedactWidget(root: HTMLElement): void {
   function syncControls() {
     const n = regions().length;
     const batch = items.length > 1;
-    undoBtn.disabled = n === 0;
+    // Clearing an image or undoing the last step disables the very button that
+    // was pressed, which would drop keyboard focus to the top of the document.
+    const focused = document.activeElement;
+    undoBtn.disabled = !history.canUndo();
     clearBtn.disabled = n === 0;
+    if (focused === clearBtn && clearBtn.disabled) undoBtn.focus();
+    else if (focused === undoBtn && undoBtn.disabled)
+      stage.focus({ preventScroll: true });
     applyAllBtn.disabled = n === 0 || items.length < 2;
     applyAllBtn.hidden = items.length < 2;
+    const does = describeEffect(batch);
+    if (effectNote.textContent !== does) effectNote.textContent = does;
+    copyNote.hidden = applyAllBtn.disabled;
+    copyNote.textContent = copyNote.hidden ? "" : describeCopy(n);
 
     if (detectBtn) {
       detectBtn.hidden = !detectKind || detectDead;
@@ -254,41 +331,58 @@ export function initRedactWidget(root: HTMLElement): void {
       batch && marked > 0 ? `${base} (${marked}/${items.length})` : base;
   }
 
+  const boxes = (n: number) => `${n} ${n === 1 ? "box" : "boxes"}`;
+
+  /** What the chosen effect does, and when it's the wrong one. */
+  function describeEffect(batch: boolean): string {
+    const all = batch ? "every box on every image" : "every box";
+    if (effect === "blackout")
+      return `Covers ${all} with solid black. Nothing under it is kept.`;
+    const [does, done] =
+      effect === "blur" ? ["Blurs", "Blurred"] : ["Pixelates", "Pixelated"];
+    return `${does} ${all}. ${done} text can sometimes be worked out, so use Black out for names, numbers and other identifiers.`;
+  }
+
+  /** What "Copy boxes to all" is about to do. */
+  function describeCopy(n: number): string {
+    const others = items.length - 1;
+    const what =
+      n === 1
+        ? "the box on this image"
+        : `${n === 2 ? "both" : `all ${n}`} boxes on this image${editor.selected() >= 0 ? ", not just the selected one," : ""}`;
+    return `Copies ${what} to the ${others === 1 ? "other image" : `${others} other images`}. ${mixedShapes()}`.trim();
+  }
+
+  /**
+   * Which images have a different shape from this one. Resolution alone makes
+   * no difference: a box is copied to the same relative place.
+   */
+  function mixedShapes(): string {
+    const shape = items[active].iw / items[active].ih;
+    const ns = items.flatMap((it, i) =>
+      Math.abs(it.iw / it.ih / shape - 1) > 0.02 ? [i + 1] : [],
+    );
+    if (!ns.length) return "";
+    const who =
+      ns.length > 6
+        ? `${ns.length} images are`
+        : ns.length === 1
+          ? `Image ${ns[0]} is`
+          : `Images ${listNumbers(ns)} are`;
+    return `${who} a different shape, so check where the boxes land.`;
+  }
+
   // ---- Filmstrip ----
+  const pageStrip = createPageStrip<Item>({
+    strip,
+    label: (it, i, total) =>
+      `Image ${i + 1} of ${total}: ${it.file.name}${it.regions.length ? `, ${plural(it.regions.length, "area")} marked` : ", no areas marked"}`,
+    onPick: (i) => {
+      if (i !== active) void setActive(i);
+    },
+  });
   function renderStrip() {
-    strip.hidden = items.length < 2;
-    if (items.length < 2) {
-      strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-      return;
-    }
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-    items.forEach((it, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "strip-item" + (i === active ? " is-active" : "");
-      btn.dataset.thumb = String(i);
-      btn.setAttribute(
-        "aria-label",
-        `Image ${i + 1} of ${items.length}: ${it.file.name}${it.regions.length ? `, ${plural(it.regions.length, "area")} marked` : ", no areas marked"}`,
-      );
-      if (i === active) btn.setAttribute("aria-current", "true");
-      const img = document.createElement("img");
-      img.src = it.thumbUrl;
-      img.alt = "";
-      img.decoding = "async";
-      btn.appendChild(img);
-      if (it.regions.length) {
-        const badge = document.createElement("span");
-        badge.className = "strip-badge";
-        badge.textContent = String(it.regions.length);
-        badge.setAttribute("aria-hidden", "true");
-        btn.appendChild(badge);
-      }
-      btn.addEventListener("click", () => {
-        if (i !== active) void setActive(i);
-      });
-      strip.insertBefore(btn, stripAddBtn);
-    });
+    pageStrip.render(items, active);
   }
 
   // ---- Strength control (hidden for blackout, which ignores it) ----
@@ -314,38 +408,33 @@ export function initRedactWidget(root: HTMLElement): void {
     editor.draw();
   });
 
-  undoBtn.addEventListener("click", () => {
-    regions().pop();
-    editor.setSelected(-1);
-    updateHint();
-    renderStrip();
-    editor.draw();
-  });
-  clearBtn.addEventListener("click", () => {
-    if (active >= 0 && items[active]) items[active].regions = [];
-    editor.setSelected(-1);
-    updateHint();
-    renderStrip();
-    editor.draw();
-  });
+  undoBtn.addEventListener("click", () => void edit(undo));
+  clearBtn.addEventListener("click", () =>
+    void edit(() => {
+      items[active].regions = [];
+      changed(
+        `clearing ${items.length > 1 ? `image ${active + 1}` : "the image"}`,
+      );
+    }),
+  );
 
   // Copy the current image's boxes onto every other image in the batch. The
   // whole point of bulk mode: listing/dashcam photos are framed alike, so one
   // box over the plate usually lands correctly on all of them. Boxes are
   // normalised, so this survives differing pixel dimensions.
-  applyAllBtn.addEventListener("click", () => {
-    if (active < 0 || !items[active]) return;
-    const src = items[active].regions;
-    if (!src.length) return;
-    items.forEach((it, i) => {
-      if (i === active) return;
-      it.regions = src.map((r) => ({ ...r }));
-    });
-    updateHint(
-      `Copied ${plural(src.length, "box")} onto all ${items.length} images. Click any thumbnail to check and adjust it.`,
-    );
-    renderStrip();
-  });
+  applyAllBtn.addEventListener("click", () =>
+    void edit(() => {
+      const n = regions().length;
+      if (!n) return;
+      const to = copyRegions(items[active], items);
+      changed(
+        `copying ${boxes(n)} to ${plural(to, "image")}`,
+        to
+          ? `Copied ${boxes(n)} to ${plural(to, "other image")}. ${mixedShapes() || "Click any thumbnail to check and adjust it."}`
+          : "Every other image already has these boxes, so nothing was added.",
+      );
+    }),
+  );
 
   // ---- Auto-detection ----
   //
@@ -385,8 +474,7 @@ export function initRedactWidget(root: HTMLElement): void {
   /**
    * Merge detections into one item's regions. Returns how many were added.
    *
-   * Merges, never replaces: hand-drawn boxes are the user's work and there is
-   * no undo deeper than a single pop(). Skipping anything that overlaps an
+   * Merges, never replaces: hand-drawn boxes are the user's work. Skipping anything that overlaps an
    * existing box also makes re-running detect idempotent.
    */
   function addDetections(it: Item, dets: Detection[]): number {
@@ -492,11 +580,14 @@ export function initRedactWidget(root: HTMLElement): void {
         setDetectBusy(true, "Finding…");
         // The active item is already decoded at stage resolution, so a
         // single-image run costs no extra decode.
-        if (stageImg && items[active])
-          added = addDetections(
-            items[active],
-            await detect(detectKind, stageImg),
-          );
+        const it = items[active];
+        if (stageImg && it) {
+          const dets = await detect(detectKind, stageImg);
+          // A drag may have started while the finder was running.
+          while (!editor.isIdle()) await raf();
+          if (items[active] !== it) return;
+          added = addDetections(it, dets);
+        }
         if (added) imagesHit = 1;
         updateHint(foundSummary(added, imagesHit, skipped));
         return;
@@ -564,10 +655,8 @@ export function initRedactWidget(root: HTMLElement): void {
       updateHint(detectMessage(e));
     } finally {
       if (detectCancelRow) detectCancelRow.hidden = true;
-      widgetTitle.textContent =
-        items.length > 1
-          ? `Image ${active + 1} of ${items.length}`
-          : "Draw over what to hide";
+      history.commit(`adding the ${detectNoun} it found`, items[active]);
+      setTitle();
       setDetectBusy(false);
       // syncControls, not updateHint — the summary message must survive.
       syncControls();
@@ -611,15 +700,31 @@ export function initRedactWidget(root: HTMLElement): void {
     procPct.textContent = pct + "%";
   }
 
+  function setTitle() {
+    widgetTitle.textContent =
+      items.length > 1
+        ? `Image ${active + 1} of ${items.length}`
+        : "Draw over what to hide";
+  }
+
   /** Build the stage canvas for one item. Decodes, draws, releases. */
-  async function setActive(i: number) {
+  function setActive(i: number): Promise<void> {
+    view = loadView(i);
+    return view;
+  }
+
+  async function loadView(i: number) {
     const it = items[i];
     if (!it) return;
     active = i;
     editor.setSelected(-1);
+    const gen = ++viewGen;
+    viewLoading = true;
     let bmp: ImageBitmap | null = null;
     try {
       bmp = await createImageBitmap(it.file);
+      // Someone moved on before this image was ready.
+      if (gen !== viewGen) return;
       const scale = Math.min(1, MAX_STAGE / Math.max(it.iw, it.ih));
       const sw = Math.round(it.iw * scale);
       const sh = Math.round(it.ih * scale);
@@ -629,23 +734,48 @@ export function initRedactWidget(root: HTMLElement): void {
       const si = makeCanvas(sw, sh);
       si.ctx.drawImage(bmp, 0, 0, sw, sh);
       stageImg = si.canvas;
+      viewLoading = false;
+    } catch {
+      if (gen !== viewGen) return;
+      // It opened a moment ago, so the file has moved or changed since. Don't
+      // leave the last image on the stage under this one's number.
+      stage.getContext("2d")!.clearRect(0, 0, stage.width, stage.height);
+      renderStrip();
+      updateHint(
+        `We couldn't open ${it.file.name} again. If it was moved or renamed, start over and choose it from its new place.`,
+      );
+      return;
     } finally {
       bmp?.close();
     }
-    widgetTitle.textContent =
-      items.length > 1
-        ? `Image ${i + 1} of ${items.length}`
-        : "Draw over what to hide";
+    setTitle();
     renderStrip();
     updateHint();
     editor.draw();
   }
 
+  /** What the picker offers and the page promises. */
+  function isSupported(f: File): boolean {
+    // Some systems hand over a dropped file without a type.
+    return f.type
+      ? /^image\/(p?jpe?g|png|webp)$/i.test(f.type)
+      : /\.(jpe?g|jfif|png|webp)$/i.test(f.name);
+  }
+
   /** Add files to the queue — used by both first drop and "Add more". */
   async function acceptFiles(list: File[], append = false) {
-    const imgs = list.filter((f) => f.type.startsWith("image/"));
+    // Adding to a batch must not cost the boxes already drawn on it, and the
+    // error panel's only exit starts over.
+    const refuse = (title: string, message: string) => {
+      if (!append) return showError(title, message);
+      showPanel("editor");
+      setTitle();
+      updateHint(`${title}. ${message}`);
+    };
+    const imgs = list.filter(isSupported);
+    const wrongType = list.filter((f) => !isSupported(f));
     if (imgs.length === 0) {
-      showError(
+      refuse(
         "Unsupported file type",
         "Please choose JPEG, PNG or WebP images.",
       );
@@ -656,7 +786,7 @@ export function initRedactWidget(root: HTMLElement): void {
     const chosen = imgs.slice(0, Math.max(0, room));
     const dropped = imgs.length - chosen.length;
     if (chosen.length === 0) {
-      showError(
+      refuse(
         "That's too many images",
         `You can work on up to ${MAX_FILES} images at once. Finish this batch, then start another.`,
       );
@@ -711,7 +841,7 @@ export function initRedactWidget(root: HTMLElement): void {
     }
 
     if (accepted.length === 0) {
-      showError(
+      refuse(
         "We couldn't open those images",
         skipped.length === 1
           ? `${skipped[0]} is over the ${MAX_SIZE_MB} MB limit, corrupted, or in a format your browser cannot decode.`
@@ -725,6 +855,7 @@ export function initRedactWidget(root: HTMLElement): void {
     } else {
       releaseItems();
       items = accepted;
+      history.reset();
     }
 
     if (strengthInput) strengthInput.value = String(strength);
@@ -737,6 +868,13 @@ export function initRedactWidget(root: HTMLElement): void {
       notes.push(
         `Skipped ${plural(skipped.length, "file")}: ${skipped.slice(0, 3).join(", ")}${skipped.length > 3 ? "…" : ""}.`,
       );
+    if (wrongType.length)
+      notes.push(
+        `Left out ${plural(wrongType.length, "file")} that ${wrongType.length === 1 ? "isn't" : "aren't"} JPEG, PNG or WebP: ${wrongType
+          .slice(0, 3)
+          .map((f) => f.name)
+          .join(", ")}${wrongType.length > 3 ? "…" : ""}.`,
+      );
     if (dropped > 0)
       notes.push(`Only the first ${MAX_FILES} images were added.`);
     if (notes.length) editorHint.textContent = notes.join(" ");
@@ -745,16 +883,17 @@ export function initRedactWidget(root: HTMLElement): void {
   // ---- Apply + export ----
 
   /** Bake the regions into one image at full resolution. */
-  async function renderOne(it: Item): Promise<Result> {
+  async function renderOne(it: Item, taken: Set<string>): Promise<Result> {
     let bmp: ImageBitmap | null = null;
     try {
       bmp = await createImageBitmap(it.file);
       const out = bakeRegions(bmp, it.iw, it.ih, it.regions, effect, strength);
 
-      const isJpeg =
-        /jpe?g/i.test(it.file.type) || /\.jpe?g$/i.test(it.file.name);
+      const isJpeg = it.file.type
+        ? /jpe?g/i.test(it.file.type)
+        : /\.(jpe?g|jfif)$/i.test(it.file.name);
+      // WebP comes out as PNG: Safari can't write WebP from a canvas.
       const outType = isJpeg ? "image/jpeg" : "image/png";
-      const ext = isJpeg ? "jpg" : "png";
       const blob = await new Promise<Blob>((resolve, reject) => {
         out.toBlob(
           (b) => (b ? resolve(b) : reject(new Error("encode failed"))),
@@ -764,8 +903,10 @@ export function initRedactWidget(root: HTMLElement): void {
       });
       releaseCanvas(out);
       const stem = it.file.name.replace(/\.[^.]+$/, "");
+      // Name it after what the browser really wrote, not what it was asked for.
+      const ext = blob.type === "image/jpeg" ? "jpg" : "png";
       return {
-        name: `${stem}-${EFFECT_SUFFIX[effect]}.${ext}`,
+        name: uniqueName(`${stem}-${EFFECT_SUFFIX[effect]}.${ext}`, taken),
         blob,
         areas: it.regions.length,
       };
@@ -786,14 +927,20 @@ export function initRedactWidget(root: HTMLElement): void {
     procMeter.hidden = !batch;
     setProgress(0, pending.length, batch ? `0 of ${pending.length}` : "");
     widgetTitle.textContent = "Applying…";
+    const scrolled = window.scrollY;
     showPanel("processing");
+    reveal(root, panels.processing);
+    procTitle.focus({ preventScroll: true });
 
     // Yield a frame so the processing state paints before the (sync) encode.
     await raf();
 
     results = [];
+    const taken = new Set<string>();
+    let at = 0;
     try {
       for (let i = 0; i < pending.length; i++) {
+        at = i;
         if (batch) {
           setProgress(
             i,
@@ -802,14 +949,23 @@ export function initRedactWidget(root: HTMLElement): void {
           );
           await raf();
         }
-        results.push(await renderOne(pending[i]));
+        results.push(await renderOne(pending[i], taken));
       }
       setProgress(pending.length, pending.length, "");
       showDone();
-    } catch {
-      showError(
-        "We couldn't finish that image",
-        "Something went wrong while rendering the result. Try a smaller image or fewer regions.",
+    } catch (e) {
+      console.error("[redact] export failed", e);
+      // Back to the editor, never showError: its only exit would throw away
+      // every box. Nothing is offered for download from a half-done batch.
+      results = [];
+      showPanel("editor");
+      setTitle();
+      refresh();
+      window.scrollTo({ top: scrolled, behavior: "instant" });
+      applyBtn.focus({ preventScroll: true });
+      await raf();
+      updateHint(
+        `We couldn't finish ${pending[at].file.name}, so nothing was exported. Your boxes are still here. It may be too large for this browser: try ${batch ? "fewer images at once or " : ""}a smaller version.`,
       );
     }
   }
@@ -827,21 +983,35 @@ export function initRedactWidget(root: HTMLElement): void {
     img.decoding = "async";
     donePreview.appendChild(img);
 
-    const verb = EFFECT_VERB[effect];
     const areas = results.reduce((n, r) => n + r.areas, 0);
     const bytes = results.reduce((n, r) => n + r.blob.size, 0);
-    if (results.length > 1) {
-      doneTitle.textContent = `Done: ${plural(results.length, "image")}, ${plural(areas, "area")} ${verb}`;
-      doneSub.textContent = `${formatBytes(bytes)} total · baked in for good, and none of it left your device`;
-      downloadLabelEl.textContent = "Download all (.zip)";
-    } else {
-      doneTitle.textContent = `Done: ${plural(areas, "area")} ${verb}`;
-      doneSub.textContent = `${formatBytes(bytes)} · baked in for good, and it never left your device`;
-      downloadLabelEl.textContent = "Download";
-    }
+    const batch = results.length > 1;
+    const left = items.length - results.length;
+    const notes = [
+      `${boxes(areas)} ${EFFECT_VERB[effect]}${batch ? ` on ${results.length} images` : ""}. It's part of the picture now, so it can't be taken off.`,
+    ];
+    if (left)
+      notes.push(
+        `${plural(left, "image")} with no boxes ${left === 1 ? "was" : "were"} left out.`,
+      );
+    if (itemsWithRegions().some((it) => /webp$/i.test(it.file.type || it.file.name)))
+      notes.push("WebP images are saved as PNG.");
+    doneTitle.textContent = batch
+      ? `Your ${results.length} images are ready`
+      : "Your image is ready";
+    doneSub.textContent = notes.join(" ");
+    doneFile.textContent = batch
+      ? `${zipName()} · ${results.length} files · ${formatBytes(bytes)}`
+      : `${first.name} · ${formatBytes(bytes)}`;
+    doneStatus.textContent = "";
+    downloadLabelEl.textContent = batch ? "Download all (.zip)" : "Download";
     widgetTitle.textContent = "Ready to download";
     showPanel("done");
+    doneTitle.focus({ preventScroll: true });
+    reveal(root, doneActions);
   }
+
+  const zipName = () => `${EFFECT_SUFFIX[effect]}-images.zip`;
 
   function saveBlob(blob: Blob, name: string) {
     const a = document.createElement("a");
@@ -853,16 +1023,35 @@ export function initRedactWidget(root: HTMLElement): void {
 
   async function download() {
     if (results.length === 0) return;
+    const started = (what: string) => {
+      doneStatus.textContent = `Download started: ${what}. If it doesn't appear in your downloads, press the button again.`;
+    };
     if (results.length === 1) {
       saveBlob(results[0].blob, results[0].name);
+      started(results[0].name);
       return;
     }
-    // Lazy — JSZip is only ever fetched by users who actually ran a batch.
-    const { default: JSZip } = await import("jszip");
-    const zip = new JSZip();
-    for (const r of results) zip.file(r.name, r.blob);
-    const zipBlob = await zip.generateAsync({ type: "blob" });
-    saveBlob(zipBlob, `${EFFECT_SUFFIX[effect]}-images.zip`);
+    // Lazy: JSZip is only ever fetched by users who actually ran a batch.
+    let zipBlob: Blob;
+    try {
+      const { default: JSZip } = await loadPart(() => import("jszip"));
+      const zip = new JSZip();
+      for (const r of results) zip.file(r.name, r.blob);
+      zipBlob = await zip.generateAsync({ type: "blob" });
+    } catch (e) {
+      // The images are done and only the wrapping failed, so hand them over
+      // as they are. A pause between them, or browsers keep only the last.
+      console.error("[redact] zip failed", e);
+      const files = results.slice();
+      doneStatus.textContent = `We couldn't make the ZIP, so your ${files.length} images are downloading one at a time. Your browser may ask you to allow that.`;
+      for (const r of files) {
+        saveBlob(r.blob, r.name);
+        await new Promise((done) => setTimeout(done, 300));
+      }
+      return;
+    }
+    saveBlob(zipBlob, zipName());
+    started(zipName());
   }
   downloadBtn.addEventListener("click", () => void download());
 
@@ -873,6 +1062,9 @@ export function initRedactWidget(root: HTMLElement): void {
   }
   function reset() {
     releaseItems();
+    history.reset();
+    viewGen++;
+    viewLoading = false;
     active = -1;
     stageImg = null;
     editor.setSelected(-1);
@@ -882,9 +1074,11 @@ export function initRedactWidget(root: HTMLElement): void {
       doneUrl = null;
     }
     strip.hidden = true;
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-    widgetTitle.textContent = "Hide anything private";
+    pageStrip.clear();
+    widgetTitle.textContent = restingTitle;
     showPanel("drop");
+    reveal(root, panels.drop);
+    browseBtn.focus({ preventScroll: true });
   }
   anotherBtn.addEventListener("click", reset);
   tryAnotherBtns.forEach((b) => b.addEventListener("click", reset));
@@ -894,6 +1088,8 @@ export function initRedactWidget(root: HTMLElement): void {
     errMessage.textContent = message;
     widgetTitle.textContent = "Something went wrong";
     showPanel("error");
+    errTitle.focus({ preventScroll: true });
+    reveal(root, panels.error);
   }
 
   // ---- Drop zone wiring ----
