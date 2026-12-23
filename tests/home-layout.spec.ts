@@ -62,6 +62,19 @@ for (const path of ["/", "/redact-pdf/", "/webp-a-png/", "/about/", "/nope/"]) {
   });
 }
 
+for (const path of ["/redact-pdf/", "/webp-a-png/"]) {
+  test(`${path}: the breadcrumb opens the tool directory`, async ({ page }) => {
+    await page.goto(path);
+    await page.locator(".crumb a").click();
+    await expect(page).toHaveURL(/\/#tools$/);
+    const header = (await page.locator(".hdr").boundingBox())!;
+    await expect
+      .poll(async () => (await page.locator("#tools").boundingBox())!.y)
+      .toBeGreaterThanOrEqual(header.y + header.height);
+    await expect(page.locator("#tools-title")).toBeInViewport();
+  });
+}
+
 test("headings don't skip a level, in the page or the footer", async ({
   page,
 }) => {
