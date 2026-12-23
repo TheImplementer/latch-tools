@@ -1,0 +1,118 @@
+---
+// The converter widget with an output size and a preview, for the two pages that
+// turn an SVG into pixels. The page starts it with startSvgConverter().
+import ConverterWidget from './ConverterWidget.astro';
+import { MAX_SIDE } from '../lib/svgConvert';
+
+interface Props {
+  to: 'PNG' | 'JPG';
+}
+const { to } = Astro.props;
+const extension = to.toLowerCase();
+const max = MAX_SIDE.toLocaleString('en');
+const sizes = [['1', '1×'], ['2', '2×'], ['4', '4×'], ['custom', 'Custom']];
+---
+<ConverterWidget
+  label={`SVG to ${to} converter`}
+  from="SVG"
+  to={to}
+  extensions={['svg']}
+  mimeTypes={['image/svg+xml']}
+  outputExtension={extension}
+  zipName={`svg-to-${extension}.zip`}
+  quality={to === 'JPG' ? { value: 92 } : undefined}
+  background={to === 'JPG'}
+  strings={{
+    hint: `Accepts .svg · up to 10 files, 50 MB each · output up to ${max} px a side`,
+    cantSave: `The SVG opened, but this browser couldn't save it as ${to} at that size. The limit is ${max} px a side, and a very large picture can use up the memory it has. Choose a smaller output size.`,
+  }}
+>
+  <figure slot="preview" class="result-preview" id="input-preview" hidden>
+    <canvas role="img"></canvas>
+  </figure>
+  <Fragment slot="options">
+    <div class="opt size-row">
+      <span id="size-label">Output size</span>
+      <span class="sizes" id="size-buttons" role="group" aria-labelledby="size-label">
+        {sizes.map(([scale, name]) => (
+          <button type="button" data-scale={scale} aria-pressed={scale === '1' ? 'true' : 'false'}>{name}</button>
+        ))}
+      </span>
+      <span class="val" id="output-val" aria-live="polite"></span>
+    </div>
+    <div class="opt" id="custom-row" hidden>
+      <label for="custom-w">Width</label>
+      <input type="number" id="custom-w" min="1" max={MAX_SIDE} value="1024" aria-label="Output width in pixels" aria-describedby="size-note" />
+      <span aria-hidden="true">px</span>
+    </div>
+    <p class="size-note" id="size-note" role="status"></p>
+  </Fragment>
+</ConverterWidget>
+
+<style>
+  .result-preview[hidden],
+  .size-note:empty {
+    display: none;
+  }
+  .size-row {
+    flex-wrap: wrap;
+  }
+  #size-label {
+    font-weight: 500;
+  }
+  #output-val {
+    white-space: nowrap;
+  }
+  .sizes {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .sizes button {
+    padding: 0 14px;
+    height: 36px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text-2);
+    font-family: var(--font-body);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .sizes button[aria-pressed='true'] {
+    background: var(--accent-weak);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+  .sizes button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  #custom-w {
+    width: 90px;
+    height: 40px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    padding: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    text-align: center;
+  }
+  #custom-w:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  #custom-w[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+  .size-note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--danger);
+  }
+</style>

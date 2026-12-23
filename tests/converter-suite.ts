@@ -59,6 +59,12 @@ export async function holdDecoding(page: Page) {
       await gate;
       return bitmap(...a);
     }) as typeof window.createImageBitmap;
+    // The SVG pages read the file as text and draw it through an <img>.
+    const text = Blob.prototype.text;
+    Blob.prototype.text = async function () {
+      await gate;
+      return text.call(this);
+    };
     const RealWorker = window.Worker;
     window.Worker = class extends RealWorker {
       postMessage(...a: unknown[]) {
