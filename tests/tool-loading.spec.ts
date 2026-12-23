@@ -4,6 +4,7 @@
 // a damaged file.
 
 import { expect, test, type Page } from "@playwright/test";
+import { makeEml } from "./email-fixtures";
 import { makeTextPdf } from "./fixtures";
 import { openTool } from "./helpers";
 
@@ -17,6 +18,7 @@ const file = (name: string, bytes: Uint8Array, mimeType = ""): Made => ({
   buffer: Buffer.from(bytes),
 });
 const pdf = async () => file("report.pdf", await makeTextPdf(1), "application/pdf");
+const eml = async () => file("note.eml", makeEml({ text: "Hello there", headers: [] } as never));
 
 const input = (page: Page) => page.locator('[data-el="file-input"], #file-input').first();
 const errTitle = (page: Page) => page.locator('[data-el="err-title"], #err-title').first();
@@ -35,6 +37,7 @@ const tools: { path: string; make: () => Promise<Made>; press?: string }[] = [
   { path: "/remove-metadata-from-pdf/", make: pdf },
   { path: "/pdf-metadata-viewer/", make: pdf },
   { path: "/extract-images-from-pdf/", make: pdf },
+  { path: "/eml-to-pdf/", make: eml, press: '[data-el="open-btn"]' },
 ];
 
 for (const { path, make, press } of tools) {
@@ -110,6 +113,7 @@ async function dropEarly(page: Page, made: Made) {
 for (const [path, make, shown] of [
   ["/sign-pdf/", pdf, '[data-panel="editor"]'],
   ["/flatten-pdf/", pdf, '[data-panel="options"]'],
+  ["/eml-to-pdf/", eml, '[data-panel="selected"]'],
 ] as const) {
   test(`${path} keeps a file dropped before the tool has loaded`, async ({ page }) => {
     let open = () => {};
