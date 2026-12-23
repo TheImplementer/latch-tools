@@ -8,8 +8,10 @@ import {
   CONTROL_RECT,
   DISPLACED,
   DISPLACED_RECTS,
+  FIND,
   SECRET_RECT,
   makeDisplacedPdf,
+  makeFindPdf,
   makeTestPng,
 } from "./fixtures";
 import { dragBox, openTool, type NRect } from "./helpers";
@@ -292,4 +294,216 @@ test("a second finger can't leave a half-made box behind", async ({ page }) => {
   });
   await expect(el(page, "editor-hint")).toContainText("1 area");
   expect(await isCovered(stage, { x: 0.2, y: 0.1, w: 0.4, h: 0.3 })).toBe(true);
+});
+
+// ---- Find stays in step with the boxes ----
+
+test("the search summary, rows and warning follow every edit", async ({
+  page,
+}) => {
+  await openTool(page, "/redact-pdf/");
+  await el(page, "file-input").setInputFiles({
+    name: "statement.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await makeFindPdf()),
+  });
+  await expect(page.locator('[data-panel="editor"]')).toBeVisible();
+  const stage = el(page, "stage");
+  const undo = el(page, "undo-btn");
+  const status = el(page, "find-status");
+  const warn = el(page, "find-warn");
+  const rows = page.locator('[data-el="find-list"] li');
+
+  await el(page, "find-input").fill(FIND.name);
+  await page.locator('[data-find-kind="email"]').check();
+  await el(page, "find-btn").click();
+  // The name wraps, so three matches have six boxes; the address has three.
+  await expect(status).toContainText("Blacked out 6 matches on 3 pages.");
+  await expect(rows).toHaveCount(2);
+  const address = rows.filter({ hasText: FIND.email });
+  const name = rows.filter({ hasText: FIND.name });
+  await expect(address).toContainText("3 boxes, pages 1, 2 and 3");
+  await expect(name).toContainText("6 boxes, pages 1, 2 and 3");
+  await expect(warn).toContainText("There are no boxes on it yet.");
+
+  // Delete one match: go to it from its row, which selects its box.
+  await address.locator('[data-act="next"]').click();
+  await expect(el(page, "editor-hint")).toContainText("Match 1 of 3");
+  await stage.press("Delete");
+  await expect(address).toContainText("2 boxes, pages 2 and 3");
+  await expect(status).toContainText(
+    "8 boxes from your last search are on pages 1, 2 and 3.",
+  );
+  await undo.click();
+  await expect(address).toContainText("3 boxes, pages 1, 2 and 3");
+  await expect(status).toContainText("Blacked out 6 matches on 3 pages.");
+
+  // Remove a group.
+  await expect(name.locator(".find-x")).toHaveText("Remove all 6 boxes");
+  await name.locator(".find-x").click();
+  await expect(rows).toHaveCount(1);
+  await expect(status).toContainText("3 boxes from your last search");
+  await undo.click();
+  await expect(rows).toHaveCount(2);
+
+  // Clear a page.
+  await goTo(page, 2, "Page 2 of 4");
+  await el(page, "clear-btn").click();
+  await expect(name).toContainText("4 boxes, pages 1 and 3");
+  await expect(status).toContainText(
+    "6 boxes from your last search are on pages 1 and 3.",
+  );
+  await undo.click();
+  await expect(name).toContainText("6 boxes, pages 1, 2 and 3");
+
+  // Page 4 can't be searched. A box there answers "nothing on it yet", and
+  // the warning itself stays.
+  await goTo(page, 4, "Page 4 of 4");
+  await dragBox(page, stage, SECRET_RECT);
+  await expect(warn).toContainText("Page 4 has no text the tool can read");
+  await expect(warn).not.toContainText("no boxes on it yet");
+  await undo.click();
+  await expect(warn).toContainText("There are no boxes on it yet.");
+
+  // Undo the search itself, and the summary stops claiming anything.
+  await undo.click();
+  await expect(rows).toHaveCount(0);
+  await expect(status).toContainText(
+    "None of the boxes from your last search are left.",
+  );
+
+  // Nothing of it reaches the next document.
+  await page.getByRole("button", { name: "Start over" }).click();
+  await el(page, "file-input").setInputFiles({
+    name: "letters.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await makeDisplacedPdf()),
+  });
+  await expect(page.locator('[data-panel="editor"]')).toBeVisible();
+  await expect(el(page, "find-input")).toHaveValue("");
+  await expect(status).toBeHidden();
+  await expect(warn).toBeHidden();
+  await expect(rows).toHaveCount(0);
+  await expect(undo).toBeDisabled();
+});
+
+test("each match can be reviewed in turn, wrapped ones as one", async ({
+  page,
+}) => {
+  await openTool(page, "/redact-pdf/");
+  await el(page, "file-input").setInputFiles({
+    name: "statement.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await makeFindPdf()),
+  });
+  await expect(page.locator('[data-panel="editor"]')).toBeVisible();
+  await dragBox(page, el(page, "stage"), CONTROL_RECT);
+  await el(page, "find-input").fill(FIND.name);
+  await el(page, "find-btn").click();
+
+  const row = page.locator('[data-el="find-list"] li');
+  const pos = row.locator(".find-pos");
+  const next = row.getByRole("button", { name: `Next match for ${FIND.name}` });
+  const prev = row.getByRole("button", {
+    name: `Previous match for ${FIND.name}`,
+  });
+  await expect(pos).toHaveText("3 matches");
+  // By keyboard, to show that focus stays on the control through each step.
+  await next.focus();
+  for (const n of [1, 2, 3]) {
+    await page.keyboard.press("Enter");
+    await expect(pos).toHaveText(`${n} of 3`);
+    await expect(el(page, "widget-title")).toHaveText(`Page ${n} of 4`);
+    await expect(el(page, "editor-hint")).toContainText(
+      `Match ${n} of 3 for “${FIND.name}” on page ${n}.`,
+    );
+    await expect(next).toBeFocused();
+  }
+  await prev.click();
+  await expect(pos).toHaveText("2 of 3");
+  await expect(el(page, "widget-title")).toHaveText("Page 2 of 4");
+
+  // Removing the group leaves the drawn box, and focus somewhere useful.
+  const remove = row.getByRole("button", {
+    name: `Remove all 6 boxes over ${FIND.name}`,
+  });
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  await expect(row).toHaveCount(0);
+  await expect(el(page, "find-input")).toBeFocused();
+  await expect(badge(page, 1)).toHaveText("1");
+  await expect(badge(page, 2)).toHaveCount(0);
+});
+
+// ---- Getting around a document ----
+
+test("pages can be reached by Previous, Next and number, and focus stays put", async ({
+  page,
+}) => {
+  await openPdf(page, Array(12).fill(A4));
+  const title = el(page, "widget-title");
+  const prev = page.getByRole("button", { name: "Previous", exact: true });
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  const input = page.getByRole("textbox", { name: /^Page .*of 12$/ });
+
+  await expect(prev).toHaveAttribute("aria-disabled", "true");
+  await prev.press("Enter");
+  await expect(title).toHaveText("Page 1 of 12");
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(title).toHaveText("Page 2 of 12");
+  await expect(next).toBeFocused();
+
+  // Past the end goes to the end; nonsense goes nowhere.
+  await input.fill("99");
+  await input.press("Enter");
+  await expect(title).toHaveText("Page 12 of 12");
+  await expect(input).toHaveValue("12");
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await input.fill("abc");
+  await input.press("Enter");
+  await expect(input).toHaveValue("12");
+  await input.fill("7");
+  await input.press("Enter");
+  await expect(title).toHaveText("Page 7 of 12");
+
+  // The strip has followed along without being asked.
+  const seventh = page.locator('[data-thumb="6"]');
+  await expect(seventh).toHaveAttribute("aria-current", "true");
+  const inStrip = await seventh.evaluate((b) => {
+    const s = b.parentElement!.getBoundingClientRect();
+    const r = b.getBoundingClientRect();
+    return r.left >= s.left - 1 && r.right <= s.right + 1;
+  });
+  expect(inStrip).toBe(true);
+
+  // A thumbnail keeps focus after it is pressed, and after an edit.
+  await seventh.focus();
+  await page.locator('[data-thumb="7"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(title).toHaveText("Page 8 of 12");
+  await expect(page.locator('[data-thumb="7"]')).toBeFocused();
+});
+
+test("a thumbnail shows its page's bars where they are", async ({ page }) => {
+  await openPdf(page, [A4, [842, 595]]);
+  const { header, control } = DISPLACED_RECTS;
+  await goTo(page, 2, "Page 2 of 2");
+  await dragBox(page, el(page, "stage"), header);
+  const bars = page.locator('[data-thumb="1"] .strip-bars rect');
+  await expect(bars).toHaveCount(1);
+  await dragBox(page, el(page, "stage"), control);
+  await expect(bars).toHaveCount(2);
+  // In page points, on a page 842 wide and 595 high.
+  const [x, y, w, h] = await bars
+    .first()
+    .evaluate((r) =>
+      ["x", "y", "width", "height"].map((a) => Number(r.getAttribute(a))),
+    );
+  expect(Math.abs(x - header.x * 842)).toBeLessThan(4);
+  expect(Math.abs(y - header.y * 595)).toBeLessThan(4);
+  expect(Math.abs(w - header.w * 842)).toBeLessThan(6);
+  expect(Math.abs(h - header.h * 595)).toBeLessThan(6);
+  await el(page, "undo-btn").click();
+  await expect(bars).toHaveCount(1);
 });

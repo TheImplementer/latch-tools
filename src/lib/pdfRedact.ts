@@ -54,6 +54,7 @@ import {
   setFocus,
   type Rect,
 } from "./regions";
+import { createPageStrip } from "./pageStrip";
 import { createHistory } from "./regionHistory";
 import {
   PATTERN_KINDS,
@@ -121,6 +122,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const copyNote = q('[data-el="copy-note"]');
   const editorHint = q('[data-el="editor-hint"]');
   const strip = q('[data-el="filmstrip"]');
+  const pageNav = q('[data-el="page-nav"]');
+  const pagePrev = q<HTMLButtonElement>('[data-el="page-prev"]');
+  const pageNext = q<HTMLButtonElement>('[data-el="page-next"]');
+  const pageInput = q<HTMLInputElement>('[data-el="page-input"]');
+  const pageTotal = q('[data-el="page-total"]');
   const widgetTitle = q('[data-el="widget-title"]');
   const procTitle = q('[data-el="proc-title"]');
   const procSub = q('[data-el="proc-sub"]');
@@ -175,6 +181,20 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   let foundInfo = new Map<string, { kind: FindKind; text: string }>();
   let finding = false;
   let stopFind = false;
+  let lastHit = 0;
+  /** What the last search reported, kept so it can be brought up to date. */
+  let lastFind: {
+    keys: Set<string>;
+    /** The sentence to show while its boxes are exactly as it left them. */
+    text: string;
+    /** foundBoxes() at that moment. */
+    was: string;
+    /** Follows the count once they aren't. */
+    tail: string;
+    unreadable: number[];
+  } | null = null;
+  /** The occurrence each results row last showed. */
+  let shownHit = new Map<string, number>();
   let docGen = 0;
   // The page on its way to the stage. Until it lands the stage still shows the
   // last one, so nothing may be drawn on it, and edits wait their turn.
@@ -351,44 +371,35 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   // ---- Page strip ----
+  const pageStrip = createPageStrip<Page>({
+    strip,
+    label: (pg, i, total) =>
+      `Page ${i + 1} of ${total}${pg.regions.length ? `, ${plural(pg.regions.length, "area")} marked` : ", no areas marked"}`,
+    page: (pg) => ({ w: pg.ptW, h: pg.ptH }),
+    onPick: (i) => {
+      if (i !== active) void setActive(i);
+    },
+  });
   function renderStrip() {
-    strip.hidden = pages.length < 2;
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-    if (pages.length < 2) return;
-    pages.forEach((pg, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "strip-item" + (i === active ? " is-active" : "");
-      btn.dataset.thumb = String(i);
-      btn.setAttribute(
-        "aria-label",
-        `Page ${i + 1} of ${pages.length}${pg.regions.length ? `, ${plural(pg.regions.length, "area")} marked` : ", no areas marked"}`,
-      );
-      if (i === active) btn.setAttribute("aria-current", "true");
-      if (pg.thumbUrl) {
-        const img = document.createElement("img");
-        img.src = pg.thumbUrl;
-        img.alt = "";
-        img.decoding = "async";
-        btn.appendChild(img);
-      }
-      const num = document.createElement("span");
-      num.className = "strip-page";
-      num.textContent = String(i + 1);
-      num.setAttribute("aria-hidden", "true");
-      btn.appendChild(num);
-      if (pg.regions.length) {
-        const badge = document.createElement("span");
-        badge.className = "strip-badge";
-        badge.textContent = String(pg.regions.length);
-        badge.setAttribute("aria-hidden", "true");
-        btn.appendChild(badge);
-      }
-      btn.addEventListener("click", () => {
-        if (i !== active) void setActive(i);
-      });
-      strip.appendChild(btn);
-    });
+    pageStrip.render(pages, active);
+    pageNav.hidden = pages.length < 2;
+    pageInput.value = String(active + 1);
+    pageTotal.textContent = String(pages.length);
+    // Not `disabled`: that would drop focus from the button someone is
+    // pressing to step through the document, at the moment they reach the end.
+    pagePrev.setAttribute("aria-disabled", String(active <= 0));
+    pageNext.setAttribute("aria-disabled", String(active >= pages.length - 1));
+  }
+
+  function step(by: number) {
+    const to = active + by;
+    if (pages[to]) void setActive(to);
+  }
+  function goToTyped() {
+    const n = parseInt(pageInput.value, 10);
+    const to = Math.min(Math.max(n, 1), pages.length) - 1;
+    if (Number.isNaN(n) || to === active) pageInput.value = String(active + 1);
+    else void setActive(to);
   }
 
   // ---- Intake ----
@@ -720,6 +731,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   function resetFindUi() {
     finding = false;
+    lastFind = null;
+    shownHit = new Map();
+    findInput.value = "";
     findLabel.textContent = "Find & black out";
     findStatus.hidden = true;
     findStatus.textContent = "";
@@ -745,60 +759,198 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     return n === 1 ? p.noun[0] : p.noun[1];
   }
 
+  const chevron = (d: string) =>
+    `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
+
+  /** One occurrence of a match, and the page (0-based) it's on. */
+  interface Hit {
+    hit: number;
+    page: number;
+  }
+
+  /** The boxes that came from the last search, as something to compare. */
+  function foundBoxes(keys: Set<string>) {
+    const on: number[] = [];
+    const all = pages.flatMap((pg, i) =>
+      pg.regions
+        .filter((r) => r.found && keys.has(r.found))
+        .map((r) => {
+          if (on[on.length - 1] !== i + 1) on.push(i + 1);
+          return [i, r.x, r.y, r.w, r.h].join();
+        }),
+    );
+    return { count: all.length, on, state: all.join(";") };
+  }
+
+  /**
+   * Bring the search summary and its warning up to date with the boxes.
+   *
+   * The summary counts matches while every box is where the search put it.
+   * After an edit it counts boxes, because half of a wrapped match can be gone
+   * and "5 matches blacked out" would then be untrue.
+   */
+  function renderFindStatus() {
+    if (!lastFind || finding) return;
+    const { count, on, state } = foundBoxes(lastFind.keys);
+    if (state === lastFind.was) setFindStatus(lastFind.text);
+    else {
+      const left = count
+        ? `${pl(count, "box", "boxes")} from your last search ${count === 1 ? "is" : "are"} ${pages.length > 1 ? `on ${listPages(on)}` : "on the page"}.`
+        : "None of the boxes from your last search are left.";
+      setFindStatus(`${left} ${lastFind.tail}`.trim());
+    }
+
+    const { unreadable } = lastFind;
+    findWarn.hidden = !unreadable.length;
+    if (!unreadable.length) return;
+    const one = unreadable.length === 1;
+    const them = one ? "it" : "them";
+    const said =
+      pages.length === 1
+        ? "This page has no text the tool can read, so search can't see what's on it. If it's a scan, draw boxes over it by hand."
+        : `${listPages(unreadable).replace(/^p/, "P")} ${one ? "has" : "have"} no text the tool can read, so search can't see what's on ${them}. If ${one ? "it's a scan" : "they're scans"}, draw boxes by hand.`;
+    // Only ever points out pages with nothing on them. A page with a box isn't
+    // called done, because one box says nothing about the rest of the page.
+    const bare = unreadable.filter((n) => !pages[n - 1].regions.length);
+    const todo = !bare.length
+      ? ""
+      : bare.length === unreadable.length
+        ? ` There are no boxes on ${them} yet.`
+        : ` There are no boxes on ${listPages(bare)} yet.`;
+    if (findWarn.textContent !== said + todo) findWarn.textContent = said + todo;
+  }
+
+  /** Put one occurrence on the stage, selected. */
+  async function showHit(key: string, h: Hit, which: string) {
+    shownHit.set(key, h.hit);
+    if (h.page !== active) await setActive(h.page);
+    editor.setSelected(regions().findIndex((r) => r.hit === h.hit));
+    renderFindList();
+    updateHint(
+      `${which} for “${foundInfo.get(key)?.text.replace(/\s+/g, " ")}”${onPage()}. Move, resize or delete its box if it's wrong.`,
+    );
+    editor.draw();
+    // On a phone the list sits below the page it is about.
+    stage.scrollIntoView({ block: "nearest" });
+  }
+
   /** Rebuild the results list from the boxes as they are now. */
   function renderFindList() {
-    const groups = new Map<string, { boxes: number; pages: number[] }>();
+    const groups = new Map<
+      string,
+      { boxes: number; pages: number[]; hits: Hit[] }
+    >();
     pages.forEach((pg, i) => {
       for (const r of pg.regions) {
         if (!r.found) continue;
-        const g = groups.get(r.found) ?? { boxes: 0, pages: [] };
+        const g = groups.get(r.found) ?? { boxes: 0, pages: [], hits: [] };
         g.boxes++;
         if (g.pages[g.pages.length - 1] !== i + 1) g.pages.push(i + 1);
+        if (!g.hits.some((h) => h.hit === r.hit))
+          g.hits.push({ hit: r.hit!, page: i });
         groups.set(r.found, g);
       }
     });
+    renderFindStatus();
+
+    // The rows are rebuilt, so put focus back on the control it was on. If
+    // that row has gone, the next one takes its place.
+    const held = document.activeElement;
+    const heldRow = held?.closest<HTMLElement>("[data-row]") ?? null;
+    const heldAct =
+      held instanceof HTMLElement && findList.contains(held)
+        ? held.dataset.act
+        : undefined;
+    const heldAt = heldRow ? [...findList.children].indexOf(heldRow) : -1;
+    const heldKey = heldRow?.dataset.row;
+    const heldClear = held === findClear;
     findList.replaceChildren();
     findList.hidden = groups.size === 0;
     findClear.hidden = groups.size === 0;
     for (const [key, g] of groups) {
       const info = foundInfo.get(key);
       if (!info) continue;
+      const text = info.text.replace(/\s+/g, " ");
       const li = document.createElement("li");
-      const jump = document.createElement("button");
-      jump.type = "button";
-      jump.className = "find-jump";
-      const where =
-        pages.length > 1 ? `, ${listPages(g.pages)}` : "";
+      li.dataset.row = key;
+      const button = (act: string, className: string, label: string) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = className;
+        b.dataset.act = act;
+        b.setAttribute("aria-label", label);
+        return b;
+      };
+
+      const total = g.hits.length;
+      const at = g.hits.findIndex((h) => h.hit === shownHit.get(key));
+      const go = (i: number) => {
+        const h = g.hits[(i + total) % total];
+        const which =
+          total > 1 ? `Match ${g.hits.indexOf(h) + 1} of ${total}` : "The match";
+        void edit(() => showHit(key, h, which));
+      };
+
+      const where = pages.length > 1 ? `, ${listPages(g.pages)}` : "";
       const label =
         info.kind === "text"
           ? "Your search"
           : nounFor(info.kind, 1).replace(/^./, (c) => c.toUpperCase());
       const t = document.createElement("span");
       t.className = "find-text";
-      t.textContent = info.text.replace(/\s+/g, " ");
+      t.textContent = text;
       const meta = document.createElement("span");
       meta.className = "find-meta";
       meta.textContent = `${label} · ${pl(g.boxes, "box", "boxes")}${where}`;
-      jump.append(t, meta);
-      jump.setAttribute(
-        "aria-label",
-        `${info.text.replace(/\s+/g, " ")}: ${meta.textContent}. Show ${pages.length > 1 ? `page ${g.pages[0]}` : "it"}`,
+      const jump = button(
+        "show",
+        "find-jump",
+        `${text}: ${meta.textContent}. Show ${total > 1 ? `match ${Math.max(at, 0) + 1} of ${total}` : "it"}`,
       );
-      jump.addEventListener("click", () => {
-        const i = g.pages[0] - 1;
-        if (i !== active) void setActive(i);
-      });
-      const x = document.createElement("button");
-      x.type = "button";
-      x.className = "find-x";
-      x.setAttribute("aria-label", `Remove the boxes over ${info.text.replace(/\s+/g, " ")}`);
-      x.innerHTML =
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+      jump.append(t, meta);
+      jump.addEventListener("click", () => go(Math.max(at, 0)));
+      li.append(jump);
+
+      const acts = document.createElement("div");
+      acts.className = "find-acts";
+      if (total > 1) {
+        const prev = button("prev", "find-step", `Previous match for ${text}`);
+        prev.innerHTML = chevron("M15 6l-6 6 6 6");
+        prev.addEventListener("click", () => go(at < 0 ? -1 : at - 1));
+        const pos = document.createElement("span");
+        pos.className = "find-pos";
+        pos.textContent = at < 0 ? pl(total, "match", "matches") : `${at + 1} of ${total}`;
+        const next = button("next", "find-step", `Next match for ${text}`);
+        next.innerHTML = chevron("M9 6l6 6-6 6");
+        next.addEventListener("click", () => go(at + 1));
+        acts.append(prev, pos, next);
+      }
+      const removeLabel =
+        g.boxes === 1
+          ? "Remove box"
+          : `Remove ${g.boxes === 2 ? "both" : `all ${g.boxes}`} boxes`;
+      const x = button("remove", "find-x", `${removeLabel} over ${text}`);
+      x.textContent = removeLabel;
       x.addEventListener("click", () =>
         void edit(() => removeFound((k) => k === key)),
       );
-      li.append(jump, x);
+      acts.append(x);
+      li.append(acts);
       findList.appendChild(li);
+    }
+
+    if (heldAct || heldClear) {
+      const rows = [...findList.querySelectorAll<HTMLElement>("[data-row]")];
+      const row =
+        rows.find((r) => r.dataset.row === heldKey) ??
+        rows[Math.min(heldAt, rows.length - 1)];
+      const back = heldClear && !findClear.hidden ? findClear : null;
+      (
+        back ??
+        row?.querySelector<HTMLElement>(`[data-act="${heldAct}"]`) ??
+        row?.querySelector<HTMLElement>('[data-act="show"]') ??
+        findInput
+      ).focus({ preventScroll: true });
     }
   }
 
@@ -846,6 +998,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     stopFind = false;
     findLabel.textContent = "Stop searching";
     findWarn.hidden = true;
+    lastFind = null;
     syncControls();
 
     const added: { page: number; rects: Rect[] }[] = [];
@@ -884,8 +1037,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
               // A search's row shows what was typed, not how the page spaced it.
               if (!foundInfo.has(key))
                 foundInfo.set(key, { kind: m.kind, text: m.kind === "text" ? query.trim() : m.text });
+              const hit = ++lastHit;
               for (const r of boxesFor(pt, m, vp, ink)) {
-                if (r.w > 0 && r.h > 0) rects.push({ ...r, found: key });
+                if (r.w > 0 && r.h > 0) rects.push({ ...r, found: key, hit });
               }
               matches++;
             }
@@ -919,22 +1073,27 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     for (const { page, rects } of added) {
       const here = pages[page].regions;
       const kept = here.filter((r) => r.adjusted);
-      here.push(
-        ...rects.filter(
-          (r) => !kept.some((k) => k.found === r.found && contains(k, r)),
-        ),
-      );
+      for (const r of rects) {
+        const by = kept.find((k) => k.found === r.found && contains(k, r));
+        // The kept box now stands for this occurrence, along with any other
+        // line of it that was found again.
+        if (by) by.hit = r.hit;
+        else here.push(r);
+      }
     }
 
     finding = false;
     stopFind = false;
     findLabel.textContent = "Find & black out";
-    changed("the search");
 
     const stoppedEarly = searched < pages.length;
     const what = query && !kinds.length ? `“${query}”` : "anything";
+    const check =
+      "Check every page before you download: search can't see text inside pictures, and a pattern can miss a number written an unusual way.";
     let status: string;
+    let tail = check;
     if (failed) {
+      tail = `The search failed${searched ? ` after page ${searched}` : ""}, so check the rest by hand.`;
       status = `Something went wrong while searching${searched ? ` after page ${searched}` : ""}. Any boxes added so far are on the pages. Draw the rest by hand.`;
     } else if (!matches) {
       status = stoppedEarly
@@ -946,19 +1105,17 @@ export function initPdfRedactWidget(root: HTMLElement): void {
         `Blacked out ${pl(matches, "match", "matches")}` +
         (pages.length > 1 ? ` on ${plural(onPages, "page")}` : "") +
         (stoppedEarly ? `, then stopped after page ${searched}` : "") +
-        ". Check every page before you download: search can't see text inside pictures, and a pattern can miss a number written an unusual way.";
+        `. ${check}`;
+      if (stoppedEarly) tail = `It stopped after page ${searched}. ${check}`;
     }
-    setFindStatus(status);
-
-    if (unreadable.length) {
-      const one = unreadable.length === 1;
-      findWarn.textContent =
-        pages.length === 1
-          ? "This page has no text the tool can read, so search can't see what's on it. If it's a scan, draw boxes over it by hand."
-          : `${listPages(unreadable).replace(/^p/, "P")} ${one ? "has" : "have"} no text the tool can read, so search can't see what's on ${one ? "it" : "them"}. If ${one ? "it's a scan" : "they're scans"}, draw boxes by hand.`;
-      findWarn.hidden = false;
-    }
-    syncControls();
+    lastFind = {
+      keys,
+      text: status,
+      was: foundBoxes(keys).state,
+      tail,
+      unreadable,
+    };
+    changed("the search");
   }
 
   // ---- Reset ----
@@ -995,7 +1152,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       doneUrl = null;
     }
     strip.hidden = true;
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
+    pageStrip.clear();
     widgetTitle.textContent = "Black out anything private";
     showPanel("drop");
   }
@@ -1010,6 +1167,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   // ---- Wiring ----
   qualityInput.addEventListener("change", () => syncControls());
+
+  pagePrev.addEventListener("click", () => step(-1));
+  pageNext.addEventListener("click", () => step(1));
+  pageInput.addEventListener("change", goToTyped);
+  pageInput.addEventListener("focus", () => pageInput.select());
 
   undoBtn.addEventListener("click", () => void edit(undo));
   clearBtn.addEventListener("click", () =>

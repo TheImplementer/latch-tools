@@ -112,6 +112,23 @@ const noun = isPdf ? 'PDF' : 'images';
       <div class="redact-stage-wrap">
         <canvas class="redact-stage" data-el="stage" tabindex="0" role="application" aria-label="Redaction editor. Drag to draw a box over an area to hide. Use arrow keys to nudge the selected box and Delete to remove it."></canvas>
       </div>
+      {isPdf && (
+        <div class="page-nav" data-el="page-nav" role="group" aria-label="Page navigation" hidden>
+          <button class="btn-icon-text" type="button" data-el="page-prev">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+            Previous
+          </button>
+          <label class="page-go">
+            Page
+            <input class="page-input" data-el="page-input" type="text" inputmode="numeric" autocomplete="off" />
+            of <span data-el="page-total"></span>
+          </label>
+          <button class="btn-icon-text" type="button" data-el="page-next">
+            Next
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+        </div>
+      )}
       <div class="filmstrip" data-el="filmstrip" role="group" aria-label={isPdf ? 'Pages in this document' : 'Images in this batch'} hidden>
         {!isPdf && (
           <button class="strip-add" type="button" data-el="strip-add" aria-label="Add more images">
@@ -383,7 +400,8 @@ const noun = isPdf ? 'PDF' : 'images';
     background: var(--surface-2);
     color: var(--text);
   }
-  .btn-icon-text:disabled {
+  .btn-icon-text:disabled,
+  .btn-icon-text[aria-disabled='true'] {
     opacity: 0.4;
     cursor: not-allowed;
   }
@@ -393,6 +411,49 @@ const noun = isPdf ? 'PDF' : 'images';
   }
   .btn-icon-text:focus-visible {
     box-shadow: 0 0 0 3px var(--ring);
+  }
+
+  /* Previous, page number, Next */
+  .page-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .page-nav[hidden] {
+    display: none;
+  }
+  .page-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .page-input {
+    width: 3.4em;
+    height: 34px;
+    padding: 0 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    text-align: center;
+  }
+  .page-input:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  @media (max-width: 640px), (pointer: coarse) {
+    .page-nav .btn-icon-text,
+    .page-input {
+      height: 44px;
+    }
   }
 
   .copy-note {
@@ -613,6 +674,24 @@ const noun = isPdf ? 'PDF' : 'images';
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+  /* The whole page, not a crop of its middle, so a bar anywhere on it shows.
+     The bars use the same fit as the picture under them. */
+  .filmstrip :global(.strip-item.is-page img) {
+    object-fit: contain;
+  }
+  .filmstrip :global(.strip-bars) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .filmstrip :global(.strip-bars rect) {
+    fill: #000;
+    /* Keeps a one-line bar visible at this size. */
+    stroke: #000;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
   }
   .filmstrip :global(.strip-item:hover) {
     border-color: var(--border-strong);

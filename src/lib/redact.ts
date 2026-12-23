@@ -27,6 +27,7 @@
 import type { DetectKind, Detection } from "./detect";
 import { createDropzone } from "./dropzone";
 
+import { createPageStrip } from "./pageStrip";
 import { createHistory } from "./regionHistory";
 import {
   ACTION_LABEL,
@@ -350,40 +351,16 @@ export function initRedactWidget(root: HTMLElement): void {
   }
 
   // ---- Filmstrip ----
+  const pageStrip = createPageStrip<Item>({
+    strip,
+    label: (it, i, total) =>
+      `Image ${i + 1} of ${total}: ${it.file.name}${it.regions.length ? `, ${plural(it.regions.length, "area")} marked` : ", no areas marked"}`,
+    onPick: (i) => {
+      if (i !== active) void setActive(i);
+    },
+  });
   function renderStrip() {
-    strip.hidden = items.length < 2;
-    if (items.length < 2) {
-      strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-      return;
-    }
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-    items.forEach((it, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "strip-item" + (i === active ? " is-active" : "");
-      btn.dataset.thumb = String(i);
-      btn.setAttribute(
-        "aria-label",
-        `Image ${i + 1} of ${items.length}: ${it.file.name}${it.regions.length ? `, ${plural(it.regions.length, "area")} marked` : ", no areas marked"}`,
-      );
-      if (i === active) btn.setAttribute("aria-current", "true");
-      const img = document.createElement("img");
-      img.src = it.thumbUrl;
-      img.alt = "";
-      img.decoding = "async";
-      btn.appendChild(img);
-      if (it.regions.length) {
-        const badge = document.createElement("span");
-        badge.className = "strip-badge";
-        badge.textContent = String(it.regions.length);
-        badge.setAttribute("aria-hidden", "true");
-        btn.appendChild(badge);
-      }
-      btn.addEventListener("click", () => {
-        if (i !== active) void setActive(i);
-      });
-      strip.insertBefore(btn, stripAddBtn);
-    });
+    pageStrip.render(items, active);
   }
 
   // ---- Strength control (hidden for blackout, which ignores it) ----
@@ -999,7 +976,7 @@ export function initRedactWidget(root: HTMLElement): void {
       doneUrl = null;
     }
     strip.hidden = true;
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
+    pageStrip.clear();
     widgetTitle.textContent = "Hide anything private";
     showPanel("drop");
   }

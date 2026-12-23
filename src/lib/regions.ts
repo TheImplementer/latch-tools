@@ -35,6 +35,11 @@ export interface Rect {
    * from the results list also removes a found box the user adjusted.
    */
   found?: string;
+  /**
+   * Which occurrence of its group a found box belongs to. A match that wraps
+   * onto a second line has two boxes and is still one occurrence.
+   */
+  hit?: number;
   /** A found box the person moved or resized. A repeat search leaves it be. */
   adjusted?: boolean;
   /** Stable identity, so a later copy can recognise its own earlier copies. */
