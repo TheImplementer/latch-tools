@@ -866,6 +866,7 @@ h1.hero-h {
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text);
+  white-space: nowrap;
 }
 .fmt-pill .to {
   color: var(--accent-text);

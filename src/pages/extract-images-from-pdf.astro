@@ -1,0 +1,212 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import PdfToolWidget from '../components/PdfToolWidget.astro';
+import ImagesOptions from '../components/ImagesOptions.astro';
+import ImagesResult from '../components/ImagesResult.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// What this page says about formats, turning, cropped parts and duplicates
+// describes src/lib/pdfImages.ts. Change both together.
+
+const steps: Step[] = [
+  {
+    name: 'Add your PDF',
+    text: 'Drag it onto the box above or click Browse. You will see how many images it holds before anything else happens.',
+  },
+  {
+    name: 'Press Extract images',
+    text: 'Leave the format on Best match unless you need every file to be a JPG.',
+  },
+  {
+    name: 'Pick the ones you want',
+    text: 'Each image shows its page, its size in pixels and its format. Bullets and thin lines are listed but not ticked.',
+  },
+  {
+    name: 'Download them',
+    text: 'Save one image on its own, or take everything you ticked as a ZIP. The file names start with the page number.',
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'Do the images lose quality?',
+    a: 'No. A photo stored as a JPG is saved with the same picture data, without compressing it again, and other images are saved as PNG, which loses nothing. An image also can\'t come out better than it went in. If the program that made the PDF shrank the photos, the small versions are all the file has.',
+  },
+  {
+    q: 'Why is a chart or logo I can see not in the list?',
+    a: 'It was probably drawn with lines, shapes and text. Those are instructions for drawing, not an image, so there is no picture file to take out. A screenshot, zoomed in as far as you need, is the simplest way to get one.',
+  },
+  {
+    q: 'What happens with a scanned PDF?',
+    a: 'You usually get one image per page, because each scanned page is stored as a picture of the whole sheet. Black-and-white scans come out as small PNG files.',
+  },
+  {
+    q: 'Why did one picture come out in several pieces?',
+    a: 'Some programs cut a large picture into strips or tiles when they make a PDF. The pieces sit edge to edge on the page, so you can\'t tell until you take them out. This page saves the pieces as they are and doesn\'t join them.',
+  },
+  {
+    q: 'Can I get images out of a PDF that has a password?',
+    a: 'Yes, if you know the password. You will be asked for it, and it is used only in your browser. If the author switched off copying, you will see a warning first.',
+  },
+  {
+    q: 'Can I turn whole pages into JPGs here?',
+    a: 'No. This page takes out the images stored inside the PDF, and leaves the text and layout behind.',
+  },
+  {
+    q: 'How large can the PDF be?',
+    a: 'Up to 100 MB and 2,000 images. A picture used on many pages, such as a logo in the header, counts once.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Extract images from PDF", "item": "https://latchtools.com/extract-images-from-pdf/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "PDF Image Extractor",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Find the images stored in a PDF and save them as JPG or PNG at their full size, one by one or as a ZIP. Runs in your browser.",
+      "url": "https://latchtools.com/extract-images-from-pdf/"
+    },
+    howToSchema('How to extract images from a PDF', steps),
+    faqSchema(faqs)
+  ]
+};
+
+const related = [
+  { href: '/redact-pdf/', name: 'Redact a PDF', desc: 'Black out text and pictures so they are really gone.' },
+  { href: '/exif-viewer/', name: 'View photo metadata', desc: 'See what a photo you took out says about where it was taken.' },
+  { href: '/pdf-metadata-viewer/', name: 'View PDF metadata', desc: 'Read who made a PDF, with what software and when.' },
+];
+---
+<Layout
+  title="Extract Images from a PDF as JPG or PNG · Latch Tools"
+  description="Take the pictures out of a PDF at full size. Photos keep their original JPG quality and the rest become PNG. Save one, or all of them as a ZIP."
+  ogImage="/og/extract-images-from-pdf.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">Extract images from PDF</span>
+        </nav>
+        <h1>Extract images from a PDF</h1>
+        <p>Save the pictures inside a PDF as separate files, at the full size they are stored in. Better than a screenshot, which only copies what fits on your screen.</p>
+        <TrustPill />
+      </div>
+
+      <PdfToolWidget
+        heading="Extract images"
+        tool="images"
+        applyLabel="Extract images"
+        pillTo="JPG · PNG"
+        dropHint="Accepts PDF · up to 100 MB"
+        stopNote="Stops after the current image. Nothing is saved."
+      >
+        <ImagesOptions slot="options" />
+        <ImagesResult slot="done" />
+      </PdfToolWidget>
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:26px">How to extract images from a PDF</h2>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- FORMATS -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Why some come out as JPG and others as PNG</h2>
+      <p>A PDF doesn't keep the original picture files. It keeps the picture data, in whichever form the program that made the PDF chose:</p>
+      <ul>
+        <li><strong>Photos are mostly stored as JPG data.</strong> That data is saved to a file as it is. If the page shows the photo turned or mirrored, a note in the file's header says so, and the picture data stays the same.</li>
+        <li><strong>Screenshots, logos and scans</strong> are often stored as plain pixels, which have no file format of their own. They become PNG files with exactly the same pixels.</li>
+        <li><strong>Pictures with see-through areas</strong> become PNG files too, with the transparency kept.</li>
+        <li><strong>Pictures in print colours (CMYK)</strong> are converted to screen colours and saved as PNG. Expect small shifts in colour.</li>
+      </ul>
+      <p>If you need every file to be a JPG, choose All JPG. Photos that are JPG already are still left alone, and the rest are saved at 92% quality with see-through areas filled in white.</p>
+    </div>
+  </section>
+
+  <!-- MORE THAN YOU SEE -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">You may get more than the page shows</h2>
+      <p>The image in the file isn't always the image you see. That can be handy, and it is worth knowing before you send a PDF to someone else:</p>
+      <ul>
+        <li><strong>Cropped pictures can be whole.</strong> Many programs crop by hiding the edges, and the hidden part stays in the PDF. Here you get the full picture.</li>
+        <li><strong>A box drawn on top doesn't change the picture.</strong> If someone covered a face with a black rectangle in a PDF editor, the picture underneath comes out without it.</li>
+        <li><strong>Photos can keep their camera details,</strong> including where they were taken. The <a href="/exif-viewer/">photo metadata viewer</a> shows what is there, and you can <a href="/remove-exif/">remove it</a>.</li>
+      </ul>
+      <p>To hide part of a picture in a PDF you're about to share, use the <a href="/redact-pdf/">PDF redaction tool</a>, which rebuilds the page without it. If the boxes are already there, <a href="/check-pdf-redaction/">check the PDF</a> first.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:26px">Questions about PDF images</h2>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <!-- RELATED -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:22px">Related tools</h2>
+      </div>
+      <div class="tool-grid">
+        {related.map((t) => (
+          <a href={t.href} class="tool-card">
+            <div class="tool-name">{t.name}</div>
+            <div class="tool-desc">{t.desc}</div>
+            <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li { color: var(--text-2); font-size: 15.5px; line-height: 1.65; }
+  .prose p { margin: 14px 0 0; }
+  .prose ul { margin: 14px 0 0; padding-left: 1.3em; }
+  .prose li + li { margin-top: 8px; }
+  .prose strong { color: var(--text); }
+  .prose a { color: var(--accent-text); font-weight: 600; }
+</style>

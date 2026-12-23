@@ -22,12 +22,20 @@
 // markup and its styles, and this file does not reach into the slot at all.
 export interface Props {
   heading: string; // widget-header title
-  tool: 'flatten' | 'metadata' | 'check' | 'properties'; // which controller boots this instance
+  tool: 'flatten' | 'metadata' | 'check' | 'properties' | 'images'; // which controller boots this instance
   applyLabel: string; // primary button
   pillTo: string; // right-hand side of the format pill
   dropHint: string; // small print under the browse button
+  stopNote?: string; // what pressing Stop does
 }
-const { heading, tool, applyLabel, pillTo, dropHint } = Astro.props;
+const {
+  heading,
+  tool,
+  applyLabel,
+  pillTo,
+  dropHint,
+  stopNote = 'Stops after the current page. Nothing is saved, and your original is untouched.',
+} = Astro.props;
 ---
 
 <div class="widget pdf-tool-widget" data-tool={tool} role="region" aria-label={heading}>
@@ -101,7 +109,7 @@ const { heading, tool, applyLabel, pillTo, dropHint } = Astro.props;
       <button class="btn btn-ghost" type="button" data-el="try-another-btn">Start over</button>
       <button class="btn btn-primary grow" type="button" data-el="apply-btn">
         <span data-el="apply-label" data-base={applyLabel}>{applyLabel}</span>
-        {tool === 'check' ? (
+        {tool === 'images' ? null : tool === 'check' ? (
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
         ) : (
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
@@ -131,7 +139,7 @@ const { heading, tool, applyLabel, pillTo, dropHint } = Astro.props;
       </div>
       <div class="proc-cancel-row" data-el="cancel-row" hidden>
         <button class="btn btn-ghost" type="button" data-el="cancel">Stop</button>
-        <span class="proc-cancel-note">Stops after the current page. Nothing is saved, and your original is untouched.</span>
+        <span class="proc-cancel-note">{stopNote}</span>
       </div>
     </div>
   </div>
@@ -261,6 +269,8 @@ const { heading, tool, applyLabel, pillTo, dropHint } = Astro.props;
         (await import('../lib/checkRedaction')).initCheckRedactionWidget(el);
       } else if (el.dataset.tool === 'properties') {
         (await import('../lib/viewMetadata')).initViewMetadataWidget(el);
+      } else if (el.dataset.tool === 'images') {
+        (await import('../lib/extractImages')).initExtractImagesWidget(el);
       }
       // Listeners are attached now (see RedactWidget for why tests wait on it).
       el.dataset.ready = 'true';

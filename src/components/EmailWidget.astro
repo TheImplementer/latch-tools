@@ -146,7 +146,7 @@ const words = {
     </div>
   </div>
 
-  <input type="file" data-el="file-input" accept=".eml,.msg,.dat,.emlx,message/rfc822,application/vnd.ms-outlook,application/ms-tnef" hidden aria-hidden="true" />
+  <input type="file" data-el="file-input" accept=".eml,.msg,.oft,.dat,.emlx,message/rfc822,application/vnd.ms-outlook,application/ms-tnef" hidden aria-hidden="true" />
 </div>
 
 <script>
@@ -419,7 +419,7 @@ const words = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   }
-  const base = (name: string) => name.replace(/\.(?:emlx?|msg|dat)$/i, '') || 'email';
+  const base = (name: string) => name.replace(/\.(?:emlx?|msg|oft|dat)$/i, '') || 'email';
 
   el('zip-btn').addEventListener('click', async () => {
     const { email, name } = trail.at(-1)!;

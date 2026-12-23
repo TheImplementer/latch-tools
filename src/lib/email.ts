@@ -76,6 +76,9 @@ export const emptyEmail = (): Email => ({
 const starts = (b: Uint8Array, ...sig: number[]) => sig.every((v, i) => b[i] === v);
 export const isMsg = (b: Uint8Array) =>
   starts(b, 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+/** message.rpmsg, the locked part of an email protected in Outlook. */
+const isRpmsg = (b: Uint8Array) =>
+  starts(b, 0x76, 0xe8, 0x04, 0x60, 0xc4, 0x11, 0xe3, 0x86);
 export const isTnef = (b: Uint8Array) => starts(b, 0x78, 0x9f, 0x3e, 0x22);
 
 const LOOKALIKES: [string, number[]][] = [
@@ -93,9 +96,14 @@ export async function openEmail(
   depth = 0,
 ): Promise<{ kind: Kind; email: Email }> {
   if (!bytes.length) throw new EmailError("EMPTY_FILE", "This file is empty.");
+  if (isRpmsg(bytes))
+    throw new EmailError(
+      "PROTECTED_EMAIL",
+      "This is an RPMSG file, the encrypted part of a protected Outlook email. It can't be opened by itself. Go back to the email it came in, and open the message from there.",
+    );
   if (isMsg(bytes)) {
     const { readMsg } = await loading(import("./msgFile"));
-    return { kind: "msg", email: await readMsg(bytes, depth) };
+    return { kind: "msg", email: noteProtected(await readMsg(bytes, depth)) };
   }
   if (isTnef(bytes)) {
     const { readTnef } = await loading(import("./tnef"));
@@ -105,7 +113,16 @@ export async function openEmail(
     if (starts(bytes, ...sig))
       throw new EmailError("NOT_AN_EMAIL", `This is ${what}, not an email.`);
   const { readEml } = await loading(import("./emlFile"));
-  return { kind: "eml", email: await readEml(bytes, depth) };
+  return { kind: "eml", email: noteProtected(await readEml(bytes, depth)) };
+}
+
+/** Otherwise the wrapper's stand-in text looks like the whole message. */
+function noteProtected(email: Email): Email {
+  if (email.attachments.some((a) => a.bytes && isRpmsg(a.bytes)))
+    email.notes.unshift(
+      "This is a protected email. The real message is encrypted inside the attached RPMSG file, and only the people it was sent to can open it, in Outlook or through the link in the email.",
+    );
+  return email;
 }
 
 /**

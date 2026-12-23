@@ -1,0 +1,135 @@
+---
+// The "done" slot of PdfToolWidget on /extract-images-from-pdf/: a grid of what
+// was found, to tick and download. src/lib/extractImages.ts fills it in.
+---
+<div class="done-head">
+  <div class="rt" data-el="img-title" tabindex="-1"></div>
+  <div class="rs" data-el="img-sub"></div>
+</div>
+<ul class="notes" data-el="img-notes" hidden></ul>
+
+<div class="pick-bar">
+  <span data-el="img-count" role="status"></span>
+  <span class="pick-btns">
+    <button class="btn-link" type="button" data-el="img-all">Select all</button>
+    <button class="btn-link" type="button" data-el="img-none">Select none</button>
+  </span>
+</div>
+<ul class="grid" data-el="img-grid" aria-label="Images"></ul>
+
+<p class="notes bad" data-el="img-error" role="alert" hidden></p>
+<div class="actions">
+  <button class="btn btn-secondary" type="button" data-el="another-btn">Open another PDF</button>
+  <button class="btn btn-primary grow" type="button" data-el="download-btn">
+    <span data-el="img-download-label">Download</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+  </button>
+</div>
+
+<style>
+  .done-head { padding: 0 6px; }
+  .rt { font-family: var(--font-display); font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
+  .rt:focus { outline: none; box-shadow: none; }
+  .rs { margin-top: 2px; font-size: 13px; color: var(--text-2); }
+  .notes {
+    margin: 14px 0 0;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+    list-style: none;
+  }
+  .notes[hidden] { display: none; }
+  .notes :global(li + li) { margin-top: 6px; }
+  .bad { border-color: var(--danger); }
+
+  .pick-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 16px 6px 8px;
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+  .pick-btns { display: inline-flex; gap: 14px; }
+  .pick-btns .btn-link { font-size: 13.5px; white-space: nowrap; }
+
+  /* The cells are made by the script, hence :global(). */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 10px;
+    max-height: 460px;
+    margin: 0;
+    padding: 10px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .grid :global(li) {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .grid :global(li:has(input:checked)) { border-color: var(--accent); }
+  .grid :global(label) { position: relative; display: block; cursor: pointer; }
+  .grid :global(label:has(input:focus-visible)) { box-shadow: inset 0 0 0 3px var(--ring); }
+  .grid :global(input) {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .grid :global(input:focus-visible) { box-shadow: none; }
+  /* The squares show through where an image is transparent. */
+  .grid :global(img) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    /* Light in dark mode too: most see-through pictures are dark ink made for
+       white paper, and would vanish. */
+    background: repeating-conic-gradient(#e6eae7 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  }
+  .grid :global(.cap) {
+    display: block;
+    padding: 7px 9px 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .grid :global(.cap b) { display: block; font-weight: 600; color: var(--text); }
+  .grid :global(.save) {
+    align-self: flex-start;
+    margin-top: auto;
+    min-height: 36px;
+    padding: 0 9px;
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .grid :global(.save:hover) { text-decoration: underline; }
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+    .pick-btns { gap: 10px; }
+  }
+</style>

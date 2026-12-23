@@ -1,0 +1,295 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, type Faq } from '../lib/guide';
+
+// This page's job: get someone who was sent a message.rpmsg to the message, or
+// tell them plainly why they can't have it. We have no tool that opens one,
+// and nobody can build one: the key is on the sender's side.
+//
+// Checked on 23 December 2026. The parts that can go out of date:
+// - Steps, button names, 15-minute code: support.microsoft.com "Open encrypted
+//   and protected messages" (1157a286-8ecc-4b1e-ac43-2a608fbf3098).
+// - Outlook versions, 25 MB, spam folder: learn.microsoft.com/purview/ome-faq.
+//   Expiry and revocation: learn.microsoft.com/purview/ome.
+// - The Encrypt / Do Not Forward table: learn.microsoft.com/purview/
+//   rights-management-usage-rights.
+// - Windows viewer: support.microsoft.com "View protected files with Microsoft
+//   Purview Information Protection viewer". The phone viewer's end date (30 May
+//   2026) was announced on Microsoft's security blog in May 2025. Not confirmed
+//   that it was then removed from the app stores.
+// - What is inside: MS-OXORMMS, "Format of the message.rpmsg Attachment".
+// - "Opens on the web but not on the desktop" is what people report in
+//   Microsoft's forums. Microsoft doesn't say it.
+
+const faqs: Faq[] = [
+  {
+    q: 'What is a message.rpmsg file?',
+    a: 'It\'s an encrypted email. When someone protects a message in Outlook, the text and attachments are locked inside a file called <code>message.rpmsg</code>, and that file travels inside an ordinary-looking email. Mail programs that understand it show the message. Others show you the file.',
+  },
+  {
+    q: 'Can I open an RPMSG file without Outlook?',
+    a: 'Yes, if the message was sent to you. Go back to the email it came in and use its link or its Read the message button, which opens the message on a Microsoft web page. You sign in, or have a one-time code sent to your address.',
+  },
+  {
+    q: 'Can I convert an RPMSG file to PDF?',
+    a: 'Not from the file alone, because its contents are encrypted. Open the message first. If the sender allows printing, you can then choose Print and save it as a PDF from there.',
+  },
+  {
+    q: 'How do I open an RPMSG file in Gmail?',
+    a: 'Open the email in Gmail and select Read your message, then Sign in with Google, then Allow. The message opens in a new browser tab. Clicking the attachment itself only downloads a file that Gmail can\'t read.',
+  },
+  {
+    q: 'How do I open one on an iPhone or Android phone?',
+    a: 'For a work or school account, use the Outlook app. For Gmail, Yahoo and other addresses, open the email and follow its link in your browser.',
+  },
+  {
+    q: 'Is an RPMSG file a virus?',
+    a: 'A real one is an encrypted message, not a program. But a made-up "protected message" is also a way to lead people to a fake sign-in page. If you weren\'t expecting it, contact the sender another way before you sign in anywhere.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "RPMSG files", "item": "https://latchtools.com/rpmsg-file/" }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "How to open an RPMSG file",
+      "description": "What a message.rpmsg attachment is, how to read the email inside it from Outlook, Gmail or another address, and what to do when it won't open.",
+      "url": "https://latchtools.com/rpmsg-file/"
+    },
+    faqSchema(faqs)
+  ]
+};
+---
+<Layout
+  title="How to Open an RPMSG File (message.rpmsg) · Latch Tools"
+  description="A message.rpmsg attachment is an encrypted Outlook email. How to read it from Outlook, Gmail or another address, and what to do when it won't open."
+  ogImage="/og/rpmsg-file.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <main>
+    <section class="section" style="padding-bottom: 0">
+      <div class="wrap" style="max-width: 780px">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">RPMSG files</span>
+        </nav>
+        <h1 class="page-title">How to open an <span style="color: var(--accent)">RPMSG</span> file</h1>
+        <p class="lede">
+          An <code>.rpmsg</code> file is an encrypted Outlook email. You can't open the file by
+          itself. Go back to the email it arrived in, and open the message from there with the
+          address it was sent to.
+        </p>
+      </div>
+    </section>
+
+    <!-- OPEN -->
+    <section class="section" style="padding-top: 44px">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">Read the message</h2>
+
+        <h3>You have a work or school Microsoft account</h3>
+        <p>
+          Open the email in Outlook, not the attachment. In Outlook for Windows or Mac, on the web
+          or on your phone, the message should appear like any other, with a line at the top saying
+          what you may do with it.
+        </p>
+        <p>
+          If desktop Outlook shows only a <code>message.rpmsg</code> attachment, open the same email
+          in Outlook on the web or the Outlook phone app. People who run into this often report that
+          it works there. Then tell your IT team, who can look into the settings behind it.
+        </p>
+
+        <h3>You use Gmail</h3>
+        <ol>
+          <li>Open the email and select <strong>Read your message</strong>.</li>
+          <li>Select <strong>Sign in with Google</strong>, then <strong>Allow</strong>.</li>
+          <li>The message opens in a new browser tab.</li>
+        </ol>
+
+        <h3>You use Yahoo or another address</h3>
+        <ol>
+          <li>Open the email and select <strong>Read the message</strong>.</li>
+          <li>Sign in with the account you're offered, or choose to sign in with a <strong>one-time passcode</strong>.</li>
+          <li>For a passcode, look for a second email with the code in it. Type the code into the web page and select <strong>Continue</strong>.</li>
+        </ol>
+        <p>
+          The code lasts 15 minutes. If it runs out, start again from the original email to get a new
+          one. If it never arrives, check your spam folder.
+        </p>
+      </div>
+    </section>
+
+    <!-- WON'T OPEN -->
+    <section class="band section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">When it still won't open</h2>
+        <ul>
+          <li><strong>You're signed in with a different address.</strong> Use the one the email was sent to. This is easy to miss if you have a work and a personal account open in the same browser. A private window helps.</li>
+          <li><strong>Someone forwarded it to you.</strong> The sender decides who can read a protected email. If they chose Do Not Forward, only the people they sent it to can open it. Ask the sender to send it to you directly.</li>
+          <li><strong>You only have the file.</strong> If the email it came in is gone, ask for it again. On Windows, Microsoft's Purview Information Protection viewer lists <code>.rpmsg</code> among the files it opens, but you still have to sign in as someone the message was sent to, and some people report that it refuses the file.</li>
+          <li><strong>It opened before and now it doesn't.</strong> For messages read on Microsoft's web page, the sender's organisation can set an end date or withdraw the message.</li>
+          <li><strong>You're following old advice about a phone app.</strong> Microsoft announced that its Azure Information Protection viewer for iPhone and Android would be withdrawn on 30 May 2026. Use the Outlook app or your browser.</li>
+        </ul>
+        <p>
+          If none of that helps, the quickest answer is usually the sender. They can send the
+          message again without protection, or share the files some other way.
+        </p>
+      </div>
+    </section>
+
+    <!-- CONVERTERS -->
+    <section class="section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">Why no converter can open it</h2>
+        <p>
+          Most file types can be opened by any program that knows the format. This one is different
+          because the contents are encrypted, and the file alone isn't enough to unlock them. When you
+          open a protected email, your mail program asks the sender's Microsoft service for permission. The service
+          checks who you are and then allows it, or doesn't.
+        </p>
+        <p>
+          So a website that has only your <code>.rpmsg</code> can't show you what it says, whatever
+          it promises, and neither can we. Don't upload one to a site that offers, and never give
+          such a site your email password.
+        </p>
+      </div>
+    </section>
+
+    <!-- RIGHTS -->
+    <section class="band section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">What you can do once it's open</h2>
+        <p>
+          That depends on the option the sender picked. These are the two standard ones. Some
+          organisations add their own, with other rules.
+        </p>
+        <div class="table-wrap" role="region" aria-label="What each option allows" tabindex="0">
+          <table>
+            <thead>
+              <tr><th scope="col">You want to</th><th scope="col">Encrypt</th><th scope="col">Do Not Forward</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Read it</th><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Forward it</th><td>Yes</td><td>No</td></tr>
+              <tr><th scope="row">Print it</th><td>Yes</td><td>No</td></tr>
+              <tr><th scope="row">Copy text from it</th><td>Yes</td><td>No</td></tr>
+              <tr><th scope="row">Take the encryption off</th><td>No</td><td>No</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Word, Excel and PowerPoint files attached to the message normally get the same
+          limits, so a document you save from it may ask you to sign in too.
+        </p>
+      </div>
+    </section>
+
+    <!-- LOOKALIKES -->
+    <section class="section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">Other odd email attachments</h2>
+        <p>If your file isn't an <code>.rpmsg</code>, you may have better luck:</p>
+        <ul>
+          <li><strong>winmail.dat</strong> isn't encrypted. It holds ordinary attachments that Outlook packed in its own way, and the <a href="/winmail-dat-opener/">winmail.dat opener</a> gets them out.</li>
+          <li><strong>.msg</strong> is a single email saved from Outlook. You can <a href="/msg-to-pdf/">open it without Outlook</a>, unless the email in it is a protected one.</li>
+          <li><strong>.eml</strong> is the same idea from other mail programs. The <a href="/eml-to-pdf/">EML page</a> opens it.</li>
+          <li><strong>smime.p7m</strong> is an email signed or encrypted with a certificate. An encrypted one opens only in a mail program that has the recipient's certificate.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- INSIDE -->
+    <section class="band section">
+      <div class="wrap prose" style="max-width: 780px">
+        <h2 class="sec-title">What's inside the file</h2>
+        <p>
+          Microsoft publishes the layout. The email's text and attachments are encrypted, packed
+          together with a licence that says who may do what, and then compressed. A real
+          one always starts with the same eight bytes, <code>76 E8 04 60 C4 11 E3 86</code>, so an IT
+          team can tell whether a file is what its name says.
+        </p>
+        <p>
+          The email around it is a plain wrapper. If you save that email and open it in a viewer, you
+          see the sender, the subject and the attachment, but none of the message. Protected emails can
+          be up to 25 MB with their attachments, so a large <code>.rpmsg</code> usually means there are
+          files in it.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap" style="max-width: 780px">
+        <h2 class="sec-title" style="margin-bottom: 20px">Questions about RPMSG files</h2>
+        <FaqList faqs={faqs} />
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .page-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
+    font-size: clamp(32px, 5.2vw, 50px);
+    margin: 18px 0 0;
+    text-wrap: balance;
+  }
+  .lede {
+    font-size: clamp(16px, 2.2vw, 18px);
+    color: var(--text-2);
+    max-width: 40em;
+    margin: 20px 0 0;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+  .prose p,
+  .prose li { color: var(--text-2); font-size: 16px; line-height: 1.7; }
+  .prose p { margin: 16px 0 0; }
+  .prose h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin: 28px 0 0;
+  }
+  .prose h3 + p { margin-top: 8px; }
+  .prose ul,
+  .prose ol { margin: 12px 0 0; padding-left: 1.4em; }
+  .prose li + li { margin-top: 8px; }
+  .prose strong { color: var(--text); }
+  .prose a { color: var(--accent-text); font-weight: 600; }
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+  th,
+  td { padding: 11px 16px; text-align: left; vertical-align: top; color: var(--text-2); }
+  th { color: var(--text); font-weight: 600; }
+  tbody tr { border-top: 1px solid var(--border); }
+</style>

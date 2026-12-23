@@ -1,0 +1,59 @@
+---
+// The "options" slot of PdfToolWidget on /extract-images-from-pdf/.
+// src/lib/extractImages.ts reads the choice.
+---
+<fieldset class="fmt" data-el="img-format">
+  <legend>Save images as</legend>
+  <label>
+    <input type="radio" name="img-format" value="stored" checked />
+    <span><strong>Best match</strong> Photos stored as JPG stay JPG. Everything else becomes PNG.</span>
+  </label>
+  <label>
+    <input type="radio" name="img-format" value="jpg" />
+    <span><strong>All JPG</strong> For programs that refuse PNG. Clear areas turn white.</span>
+  </label>
+</fieldset>
+<p class="warn" data-el="img-warn" hidden></p>
+
+<style>
+  .fmt {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 18px 0 0;
+    padding: 0;
+    border: 0;
+  }
+  .fmt[hidden] { display: none; }
+  .fmt legend { padding: 0; margin-bottom: 8px; font-size: 13.5px; font-weight: 600; }
+  .fmt label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .fmt label:has(input:checked) { border-color: var(--accent); background: var(--accent-weak); }
+  .fmt label:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--ring); }
+  .fmt input { margin: 2px 0 0; accent-color: var(--accent); }
+  .fmt input:focus-visible { box-shadow: none; }
+  .fmt strong { display: block; font-size: 14.5px; color: var(--text); }
+  .warn {
+    margin: 14px 0 0;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  @media (max-width: 480px) {
+    .fmt { grid-template-columns: 1fr; }
+  }
+</style>

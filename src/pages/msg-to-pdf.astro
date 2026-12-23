@@ -50,6 +50,10 @@ const faqs: Faq[] = [
     a: `No. Those are Outlook data files that hold a whole mailbox, sometimes many gigabytes. Open the PST in Outlook and drag out the emails you need.`,
   },
   {
+    q: `Can I open an OFT file?`,
+    a: `Yes. An <code>.oft</code> is an Outlook template, a half-written email kept for reuse, and Outlook stores it the same way as an <code>.msg</code>. Add it to the box and it opens like one. A template usually has no sender or date, so those lines are left out.`,
+  },
+  {
     q: `How large can the file be?`,
     a: `Up to 50 MB, one file at a time. Most of that is usually attachments.`,
   },
@@ -141,7 +145,8 @@ const structuredData = {
             <tr><th scope="row">Attached Outlook emails</th><td>Can be opened and saved as a PDF</td></tr>
             <tr><th scope="row">Links to OneDrive or a shared drive</th><td>Named, but the file was never in the email</td></tr>
             <tr><th scope="row">Digitally signed email</th><td>Opens when only a signature was added. The signature isn't checked</td></tr>
-            <tr><th scope="row">Encrypted email</th><td>Can't be opened, and the page says so</td></tr>
+            <tr><th scope="row">Encrypted email</th><td>Can't be opened, and the page says so. If it holds a <code>message.rpmsg</code>, see <a href="/rpmsg-file/">how to open an RPMSG file</a></td></tr>
+            <tr><th scope="row">Outlook template (.oft)</th><td>Opens like an email</td></tr>
             <tr><th scope="row">Meeting, contact or task</th><td>Title and notes only</td></tr>
           </tbody>
         </table>

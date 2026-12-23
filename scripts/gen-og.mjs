@@ -176,6 +176,10 @@ for (const file of readdirSync(ROOT + "src/pages")) {
     // Explainer, not a tool: the tool tagline doesn't apply.
     middle = titleMiddle("What is a JFIF file?");
     sub = "Why you got one, and how to open or convert it";
+  } else if (slug === "rpmsg-file") {
+    // Guide, not a tool: the tool tagline doesn't apply.
+    middle = titleMiddle("How to open an RPMSG file");
+    sub = "What message.rpmsg is, and how to read what's inside";
   } else if (slug === "about" || slug === "privacy-policy") {
     middle = brandMiddle("Private, in-browser file tools");
   } else {

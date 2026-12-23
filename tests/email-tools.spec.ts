@@ -312,6 +312,47 @@ test("problem files get a plain answer", async ({ page }) => {
   }
 });
 
+test("a protected email says where its message is, and an RPMSG alone says it can't be opened", async ({ page }) => {
+  const locked = concat(new Uint8Array([0x76, 0xe8, 0x04, 0x60, 0xc4, 0x11, 0xe3, 0x86]), ascii("x".repeat(200)));
+  const wrapper = makeEml({
+    text: "This message is protected.",
+    attachments: [{ name: "message.rpmsg", type: "application/x-microsoft-rpmsg-message", bytes: locked }],
+  });
+  await openTool(page, "/eml-to-pdf/");
+  const input = page.locator('[data-el="file-input"]');
+  await input.setInputFiles({ name: "a.eml", mimeType: "message/rfc822", buffer: Buffer.from(wrapper) });
+  await page.locator('[data-el="open-btn"]').click();
+  await expect(page.locator('[data-el="notes"] li').first()).toContainText("This is a protected email");
+  await openTool(page, "/msg-to-pdf/");
+  await input.setInputFiles({ name: "message.rpmsg", mimeType: "", buffer: Buffer.from(locked) });
+  await page.locator('[data-el="open-btn"]').click();
+  await expect(page.locator('[data-el="err-message"]')).toContainText("This is an RPMSG file");
+});
+
+test("an Outlook template opens without a sender or a date", async ({ page }) => {
+  const oft = makeMsg({
+    props: [
+      [0x001a, 0x1f, "IPM.Note"],
+      [0x0037, 0x1f, "Weekly update"],
+      [0x1000, 0x1f, "Hello all, this week we"],
+    ],
+  });
+  await openTool(page, "/msg-to-pdf/");
+  await page.locator('[data-el="file-input"]').setInputFiles({
+    name: "weekly.oft",
+    mimeType: "",
+    buffer: Buffer.from(oft),
+  });
+  await page.locator('[data-el="open-btn"]').click();
+  await expect(page.locator('[data-el="subject"]')).toHaveText("Weekly update");
+  await expect(page.locator('[data-el="people"] dt')).toHaveCount(0);
+  const waiting = page.waitForEvent("download");
+  await page.locator('[data-el="pdf-btn"]').click();
+  const d = await waiting;
+  expect(d.suggestedFilename()).toBe("weekly.pdf");
+  expect((await extractText(await downloadBytes(d))).join(" ")).toContain("Hello all");
+});
+
 test.describe("readers", () => {
   const read = async (b: Uint8Array) => (await openEmail(b)).email;
   const eml = (s: string) => read(ascii(s.replace(/\n/g, "\r\n")));
