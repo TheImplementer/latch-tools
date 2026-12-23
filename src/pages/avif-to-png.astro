@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import ConverterWidget from '../components/ConverterWidget.astro';
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -28,7 +29,7 @@ const structuredData = {
       "name": "How to convert AVIF to PNG",
       "step": [
         { "@type": "HowToStep", "name": "Add your AVIF files", "text": "Drag images onto the drop zone, or click Browse to pick them from your device." },
-        { "@type": "HowToStep", "name": "Lossless PNG output", "text": "PNG keeps every pixel exactly as decoded, so nothing is lost. If the original has transparent areas, they stay transparent." },
+        { "@type": "HowToStep", "name": "Lossless PNG output", "text": "PNG stores the decoded pixels without any further loss. If the original has transparent areas, they stay transparent." },
         { "@type": "HowToStep", "name": "Download your PNGs", "text": "Download each one on its own, or all of them in a single zip." }
       ]
     },
@@ -48,7 +49,7 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Does converting AVIF to PNG lose quality?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. PNG is lossless, so every pixel comes through exactly as it was. Expect the PNG to be larger than the original AVIF, because AVIF compresses far more aggressively, but the image quality is the same." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Saving as PNG adds no loss of its own, though detail that AVIF compression already removed can't come back. Colour is saved at 8 bits per channel, so a 10-bit or 12-bit AVIF loses its finest colour steps. Expect the PNG to be larger than the original, because AVIF compresses far more aggressively." }
         },
         {
           "@type": "Question",
@@ -58,7 +59,7 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Are my images uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Every AVIF is read and converted by your own browser. Nothing is sent to a server, and the tool keeps working offline once the page has loaded." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Every AVIF is read and converted by your own browser. No image is sent to a server. Once the page has loaded, you can convert and save images without a connection. The exception is saving several as one zip, because that part downloads from this site the first time you use it." }
         }
       ]
     }
@@ -90,129 +91,18 @@ const structuredData = {
         <TrustPill />
       </div>
 
-      <!-- WIDGET -->
-      <div class="widget" id="widget" role="region" aria-label="AVIF to PNG converter">
-        <div class="widget-head">
-          <span class="wt" style="font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:-.01em" id="widget-title">
-            Convert your images
-          </span>
-          <span class="fmt-pill" aria-hidden="true">
-            <span class="from">AVIF</span>
-            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
-            <span class="to">PNG</span>
-          </span>
-        </div>
-
-        <!-- STATE: empty / drag -->
-        <div id="state-drop" class="widget-state">
-          <div
-            class="dropzone"
-            id="dropzone"
-            role="button"
-            tabindex="0"
-            aria-label="Drop AVIF files here or click to browse"
-            aria-describedby="dz-hint"
-          >
-            <div class="dz-icon" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            </div>
-            <p class="dz-title" id="dz-title">Drag &amp; drop your AVIF images</p>
-            <p class="dz-or" aria-hidden="true">or</p>
-            <button class="btn btn-secondary" type="button" id="browse-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
-              Browse files
-            </button>
-            <p class="dz-hint" id="dz-hint">Accepts .avif · up to 10 files, 50 MB each</p>
-          </div>
-        </div>
-
-        <!-- STATE: selected -->
-        <div id="state-selected" class="widget-state" hidden>
-          <div class="filelist file-list" id="filelist" aria-live="polite" aria-label="Selected images"></div>
-          <p class="batch-summary" id="batch-summary"></p>
-          <div class="actions">
-            <button class="btn btn-primary grow" type="button" id="convert-btn">
-              <span id="convert-label">Convert to PNG</span>
-              <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- STATE: processing -->
-        <div id="state-processing" class="widget-state" hidden>
-          <div class="proc">
-            <div class="proc-row">
-              <div class="spinner" role="status" aria-label="Converting"></div>
-              <div>
-                <div class="pt">Converting your images</div>
-                <div class="ps" id="proc-status" aria-live="polite"></div>
-              </div>
-            </div>
-            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
-              <i id="progress-fill" style="width:0%"></i>
-            </div>
-            <div class="proc-pct">
-              <span id="proc-pct">0%</span>
-              <span>Converting…</span>
-            </div>
-          </div>
-          <div class="actions">
-            <button class="btn btn-ghost grow" type="button" id="cancel-btn">Cancel</button>
-          </div>
-        </div>
-
-        <!-- STATE: done -->
-        <div id="state-done" class="widget-state" hidden>
-          <div class="result-head">
-            <span class="result-badge" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-            </span>
-            <div>
-              <div class="rt" id="done-title">All done</div>
-              <div class="rs" id="done-sub">Converted losslessly</div>
-            </div>
-          </div>
-          <div class="filelist" id="results-list" aria-live="polite" aria-label="Converted files"></div>
-          <div class="actions">
-            <button class="btn btn-secondary" type="button" id="convert-another-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"/></svg>
-              Convert another
-            </button>
-            <button class="btn btn-primary grow" type="button" id="download-all-btn">
-              <span id="download-all-label">Download</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- STATE: error -->
-        <div id="state-error" class="widget-state" hidden>
-          <div class="err-head">
-            <span class="err-badge" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
-            </span>
-            <div>
-              <div class="et" id="err-title">We couldn't convert that file</div>
-              <div class="es" id="err-message"></div>
-              <p class="help-text">The original file has not been changed.</p>
-              <details class="support-details" id="err-support" hidden>
-                <summary>Technical details</summary>
-                <code id="err-code"></code>
-              </details>
-            </div>
-          </div>
-          <div class="filelist" id="error-list" aria-live="assertive"></div>
-          <div class="actions">
-            <button class="btn btn-secondary" type="button" id="remove-continue-btn">Remove &amp; continue</button>
-            <button class="btn btn-primary grow" type="button" id="try-another-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
-              Try another file
-            </button>
-          </div>
-        </div>
-      </div>
-      <!-- hidden file input -->
-      <input type="file" id="file-input" accept=".avif,image/avif" multiple hidden aria-hidden="true" />
+      <ConverterWidget
+        label="AVIF to PNG converter"
+        from="AVIF"
+        to="PNG"
+        extensions={['avif']}
+        mimeTypes={['image/avif']}
+        outputExtension="png"
+        zipName="avif-to-png.zip"
+        strings={{
+          damaged: 'It may be damaged, or your browser may be too old to open AVIF. Try updating to the latest Chrome, Edge, Firefox, or Safari 16+.',
+        }}
+      />
     </div>
   </section>
 
@@ -222,19 +112,19 @@ const structuredData = {
       <div class="sec-head">
         <div>
           <h2 class="sec-title" style="font-size:26px">How to convert AVIF to PNG</h2>
-          <p class="sec-desc">Four steps, about ten seconds, zero uploads.</p>
+          <p class="sec-desc">Three steps, about ten seconds.</p>
         </div>
       </div>
       <div class="howto" style="grid-template-columns:repeat(3,1fr)">
         <div class="howto-step">
           <div class="n">1</div>
           <h4>Add your AVIF files</h4>
-          <p>Drop images on the box above, or click Browse.</p>
+          <p>Drag images onto the drop zone, or click Browse to pick them from your device.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
           <h4>Lossless PNG output</h4>
-          <p>PNG keeps every pixel exactly as decoded, so nothing is lost. If the original has transparent areas, they stay transparent.</p>
+          <p>PNG stores the decoded pixels without any further loss. If the original has transparent areas, they stay transparent.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
@@ -254,7 +144,7 @@ const structuredData = {
         </div>
       </div>
       <p style="color:var(--text-2);line-height:1.7;margin-bottom:16px">
-        AVIF compresses images very hard, and plenty of apps still can't open it. A PNG copy opens almost anywhere and loses nothing. Every pixel is stored exactly as decoded, with no compression artefacts. Pick PNG when image quality matters more than file size, for example when you're editing, saving screenshots or graphics with text, or planning to crop and re-save an image several times.
+        AVIF compresses images very hard, and plenty of apps still can't open it. A PNG copy opens almost anywhere, and saving it adds no new compression artefacts. Pick PNG when image quality matters more than file size, for example when you're editing, saving screenshots or graphics with text, or planning to crop and re-save an image several times.
       </p>
       <p style="color:var(--text-2);line-height:1.7;margin-bottom:16px">
         Both PNG and AVIF support full transparency through an alpha channel. JPG doesn't, so if your AVIF images have transparent areas, PNG is the one to convert to if you want to keep them.
@@ -301,7 +191,7 @@ const structuredData = {
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
             </span>
           </summary>
-          <p class="faq-a">No. PNG is lossless, so every pixel comes through exactly as it was. Expect the PNG to be larger than the original AVIF, because AVIF compresses far more aggressively, but the image quality is the same.</p>
+          <p class="faq-a">Saving as PNG adds no loss of its own, though detail that AVIF compression already removed can't come back. Colour is saved at 8 bits per channel, so a 10-bit or 12-bit AVIF loses its finest colour steps. Expect the PNG to be larger than the original, because AVIF compresses far more aggressively.</p>
         </details>
 
         <details class="faq-item">
@@ -321,7 +211,7 @@ const structuredData = {
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
             </span>
           </summary>
-          <p class="faq-a">No. Every AVIF is read and converted by your own browser. Nothing is sent to a server, and the tool keeps working offline once the page has loaded.</p>
+          <p class="faq-a">No. Every AVIF is read and converted by your own browser. No image is sent to a server. Once the page has loaded, you can convert and save images without a connection. The exception is saving several as one zip, because that part downloads from this site the first time you use it.</p>
         </details>
       </div>
     </div>
@@ -376,354 +266,18 @@ const structuredData = {
 </Layout>
 
 <style>
-  .widget-state[hidden] { display: none; }
-
+  /* FAQ: hide the answer before details is open, show + → × on open */
   details.faq-item .faq-a { display: none; }
   details.faq-item[open] .faq-a { display: block; }
   details.faq-item[open] .pm svg path:last-child { opacity: 0; }
 </style>
 
 <script>
-  import { attachThumb } from '../lib/thumbs';
-  // -----------------------------------------------------------------------
-  // AVIF to PNG — client-side widget controller
-  // Decodes AVIF natively via createImageBitmap (modern browsers), then
-  // re-encodes through the Canvas API. No external decoder library needed.
-  // -----------------------------------------------------------------------
+  import { drawFile, encodeCanvas } from '../lib/canvasConvert';
+  import { startConverter } from '../lib/converter';
 
-  type FileEntry = { file: File };
-  type ResultEntry = { name: string; blob: Blob; originalSize: number };
-
-  const MAX_SIZE_MB = 50;
-  const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
-  const MAX_FILES = 10;
-
-  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-
-  const states = {
-    drop: $('state-drop'),
-    selected: $('state-selected'),
-    processing: $('state-processing'),
-    done: $('state-done'),
-    error: $('state-error'),
-  };
-
-  function showState(name: keyof typeof states) {
-    for (const [k, el] of Object.entries(states)) {
-      (el as HTMLElement).hidden = k !== name;
-    }
-  }
-
-  let files: FileEntry[] = [];
-  let results: ResultEntry[] = [];
-  let cancelled = false;
-
-  const dropzone = $('dropzone');
-  const fileInput = $<HTMLInputElement>('file-input');
-  const browseBtn = $('browse-btn');
-  const fileList = $('filelist');
-  const convertBtn = $('convert-btn');
-  const cancelBtn = $('cancel-btn');
-  const resultsList = $('results-list');
-  const convertAnotherBtn = $('convert-another-btn');
-  const downloadAllBtn = $('download-all-btn');
-  const doneTitleEl = $('done-title');
-  const removeAndContinueBtn = $('remove-continue-btn');
-  const tryAnotherBtn = $('try-another-btn');
-  const widgetTitle = $('widget-title');
-  const batchSummary = $('batch-summary');
-  const convertLabel = $('convert-label');
-
-  // ---- Drop zone ----
-  dropzone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropzone.classList.add('is-drag');
-    $('dz-title').textContent = 'Drop to add your images';
-  });
-  ['dragleave', 'dragend'].forEach((ev) => {
-    dropzone.addEventListener(ev, () => {
-      dropzone.classList.remove('is-drag');
-      $('dz-title').textContent = 'Drag & drop your AVIF images';
-    });
-  });
-  dropzone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropzone.classList.remove('is-drag');
-    const de = e as DragEvent;
-    addFiles(Array.from(de.dataTransfer?.files ?? []));
-  });
-  dropzone.addEventListener('click', () => fileInput.click());
-  dropzone.addEventListener('keydown', (e) => {
-    const ke = e as KeyboardEvent;
-    if (ke.key === 'Enter' || ke.key === ' ') { e.preventDefault(); fileInput.click(); }
-  });
-  browseBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
-  fileInput.addEventListener('change', () => {
-    addFiles(Array.from(fileInput.files ?? []));
-    fileInput.value = '';
-  });
-
-  function formatBytes(b: number): string {
-    if (b < 1024) return b + ' B';
-    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
-    return (b / (1024 * 1024)).toFixed(1) + ' MB';
-  }
-
-  function escHtml(s: string) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  function addFiles(incoming: File[]) {
-    const valid = incoming.filter((f) => {
-      const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
-      return ext === 'avif' || f.type === 'image/avif';
-    });
-
-    if (valid.length === 0 && incoming.length > 0) {
-      showError('Unsupported file type', `Please drop a <code>.avif</code> file.`, files, 'UNSUPPORTED_FILE_TYPE');
-      return;
-    }
-    if (valid.length === 0) return;
-
-    const oversized = valid.find((f) => f.size > MAX_SIZE_BYTES);
-    if (oversized) {
-      showError('File too large', `${oversized.name} must be under ${MAX_SIZE_MB} MB.`, files, 'FILE_TOO_LARGE');
-      return;
-    }
-
-    const existingNames = new Set(files.map((e) => e.file.name));
-    const fresh = valid.filter((f) => !existingNames.has(f.name));
-    files = [...files, ...fresh.map((f) => ({ file: f }))].slice(0, MAX_FILES);
-    if (files.length === 0) return;
-
-    renderFileList();
-    widgetTitle.textContent = files.length === 1 ? 'Image ready' : `${files.length} images ready`;
-    showState('selected');
-  }
-
-  function removeFile(index: number) {
-    files.splice(index, 1);
-    if (files.length === 0) {
-      widgetTitle.textContent = 'Convert your images';
-      showState('drop');
-    } else {
-      widgetTitle.textContent = files.length === 1 ? 'Image ready' : `${files.length} images ready`;
-      renderFileList();
-    }
-  }
-
-  function updateBatchMeta() {
-    const n = files.length;
-    const total = files.reduce((s, e) => s + e.file.size, 0);
-    batchSummary.textContent = n === 1
-      ? `${formatBytes(total)} · downloads as a PNG`
-      : `${formatBytes(total)} total · downloads as a single ZIP`;
-    convertLabel.textContent = n === 1 ? 'Convert to PNG' : `Convert ${n} images to PNG`;
-  }
-
-  function renderFileList() {
-    fileList.innerHTML = '';
-    files.forEach((entry, i) => {
-      const row = document.createElement('div');
-      row.className = 'filerow';
-      row.innerHTML = `
-        <span class="file-thumb">AVIF</span>
-        <div class="file-meta">
-          <div class="file-name">${escHtml(entry.file.name)}</div>
-          <div class="file-sub">${formatBytes(entry.file.size)}</div>
-        </div>
-        <button class="icon-btn" aria-label="Remove ${escHtml(entry.file.name)}" data-index="${i}">
-          <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>
-        </button>
-      `;
-      attachThumb(row.querySelector('.file-thumb'), entry.file);
-      row.querySelector('button')!.addEventListener('click', () => removeFile(i));
-      fileList.appendChild(row);
-    });
-    updateBatchMeta();
-  }
-
-  convertBtn.addEventListener('click', startConversion);
-
-  async function startConversion() {
-    if (files.length === 0) return;
-    cancelled = false;
-    results = [];
-    widgetTitle.textContent = 'Converting…';
-    showState('processing');
-
-    for (let i = 0; i < files.length; i++) {
-      if (cancelled) break;
-
-      const entry = files[i];
-      const pct = Math.round((i / files.length) * 100);
-      updateProgress(pct, `${i + 1} of ${files.length} · ${entry.file.name}`);
-
-      try {
-        const blob = await convertOne(entry.file);
-        results.push({
-          name: entry.file.name.replace(/\.avif$/i, '.png'),
-          blob,
-          originalSize: entry.file.size,
-        });
-      } catch (err) {
-        if (!cancelled) {
-          showError(
-            `Couldn't convert ${entry.file.name}`,
-            `We couldn't read <code>${escHtml(entry.file.name)}</code>. It may be corrupt, or your browser may be too old to open AVIF. Try updating to the latest Chrome, Edge, Firefox, or Safari 16+.`,
-            files.filter((_, j) => j !== i),
-            'CONVERT_FAILED'
-          );
-          return;
-        }
-      }
-    }
-
-    if (!cancelled) {
-      updateProgress(100, '');
-      showDone();
-    }
-  }
-
-  function updateProgress(pct: number, status: string) {
-    const fill = $<HTMLElement>('progress-fill');
-    const pctEl = $('proc-pct');
-    const bar = $<HTMLElement>('progress-bar');
-    const statusEl = $('proc-status');
-    fill.style.width = pct + '%';
-    pctEl.textContent = pct + '%';
-    bar.setAttribute('aria-valuenow', String(pct));
-    statusEl.textContent = status;
-  }
-
-  async function convertOne(file: File): Promise<Blob> {
-    const bitmap = await createImageBitmap(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    return new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error('Canvas conversion failed'));
-      }, 'image/png');
-    });
-  }
-
-  cancelBtn.addEventListener('click', () => {
-    cancelled = true;
-    files = [];
-    results = [];
-    widgetTitle.textContent = 'Convert your images';
-    showState('drop');
-  });
-
-  function showDone() {
-    const count = results.length;
-    doneTitleEl.textContent = `All done: ${count} image${count !== 1 ? 's' : ''} converted`;
-    const totalOriginal = results.reduce((s, r) => s + r.originalSize, 0);
-    const totalOutput = results.reduce((s, r) => s + r.blob.size, 0);
-    const savedPct = totalOriginal > 0 ? Math.round((1 - totalOutput / totalOriginal) * 100) : 0;
-    $('done-sub').textContent = `Converted losslessly · ${formatBytes(totalOriginal)} → ${formatBytes(totalOutput)}${savedPct > 0 ? ` (${savedPct}% smaller)` : ''}`;
-
-    resultsList.innerHTML = '';
-    results.forEach((r) => {
-      const row = document.createElement('div');
-      row.className = 'filerow';
-      row.innerHTML = `
-        <span class="file-thumb done">PNG</span>
-        <div class="file-meta">
-          <div class="file-name">${escHtml(r.name)}</div>
-          <div class="file-sub">${formatBytes(r.blob.size)}</div>
-        </div>
-        ${count > 1 ? `<button class="btn btn-secondary" type="button" style="height:40px;padding:0 16px" data-name="${escHtml(r.name)}">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/></svg>
-          Save
-        </button>` : ''}
-      `;
-      attachThumb(row.querySelector('.file-thumb'), r.blob);
-      row.querySelector('button')?.addEventListener('click', () => downloadOne(r));
-      resultsList.appendChild(row);
-    });
-    widgetTitle.textContent = 'Ready to download';
-    $('download-all-label').textContent = count > 1 ? `Download ${count} PNGs · ZIP` : 'Download PNG';
-    showState('done');
-  }
-
-  function downloadOne(r: ResultEntry) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(r.blob);
-    a.download = r.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  }
-
-  async function downloadAll() {
-    if (results.length === 1) { downloadOne(results[0]); return; }
-    const { default: JSZip } = await import('jszip');
-    const zip = new JSZip();
-    for (const r of results) zip.file(r.name, r.blob);
-    const zipBlob = await zip.generateAsync({ type: 'blob' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zipBlob);
-    a.download = 'avif-to-png.zip';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  }
-
-  downloadAllBtn.addEventListener('click', () => downloadAll());
-
-  convertAnotherBtn.addEventListener('click', () => {
-    files = [];
-    results = [];
-    widgetTitle.textContent = 'Convert your images';
-    showState('drop');
-  });
-
-  function showError(title: string, message: string, remainingFiles: FileEntry[], code?: string) {
-    $('err-title').textContent = title;
-    $('err-message').innerHTML = message;
-    const support = $('err-support');
-    if (code) {
-      $('err-code').textContent = code;
-      support.hidden = false;
-    } else {
-      support.hidden = true;
-    }
-    const errorList = $('error-list');
-    errorList.innerHTML = `
-      <div class="filerow" style="border-color:color-mix(in srgb,var(--danger) 35%,var(--border))">
-        <span class="file-thumb" style="background:var(--danger-weak);color:var(--danger)">!</span>
-        <div class="file-meta">
-          <div class="file-name">${title}</div>
-          <div class="file-sub" style="color:var(--danger)">${message.replace(/<[^>]+>/g, '')}</div>
-        </div>
-      </div>
-    `;
-    widgetTitle.textContent = 'Something went wrong';
-    showState('error');
-
-    const handler = () => {
-      files = remainingFiles;
-      if (files.length === 0) {
-        widgetTitle.textContent = 'Convert your images';
-        showState('drop');
-      } else {
-        widgetTitle.textContent = `${files.length} image${files.length !== 1 ? 's' : ''} ready`;
-        renderFileList();
-        showState('selected');
-      }
-      removeAndContinueBtn.removeEventListener('click', handler);
-    };
-    removeAndContinueBtn.addEventListener('click', handler);
-  }
-
-  tryAnotherBtn.addEventListener('click', () => {
-    files = [];
-    results = [];
-    widgetTitle.textContent = 'Convert your images';
-    showState('drop');
+  // Every browser that can show AVIF can decode it here, so there is no codec to fetch.
+  startConverter({
+    convert: async (file) => encodeCanvas(await drawFile(file), 'image/png'),
   });
 </script>
