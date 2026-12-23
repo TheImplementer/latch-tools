@@ -6,6 +6,7 @@
 // really WebP, and otherwise the image is encoded with the @jsquash/webp WASM
 // encoder, fetched on that first use only. Everything stays on the device.
 
+import { EncodeError, readPixels } from './canvasConvert';
 import { loadPart } from './loadPart';
 
 const RIFF = [0x52, 0x49, 0x46, 0x46]; // "RIFF"
@@ -26,7 +27,8 @@ async function blobIsWebp(blob: Blob): Promise<boolean> {
 
 /**
  * Encode a canvas as WebP. `quality` is 0–1, as for canvas.toBlob.
- * Rejects if no encoder produced real WebP bytes; never returns another format.
+ * Rejects with an EncodeError if no encoder produced real WebP bytes; never
+ * returns another format.
  */
 export async function canvasToWebp(
   canvas: HTMLCanvasElement,
@@ -37,19 +39,20 @@ export async function canvasToWebp(
   );
   if (native && (await blobIsWebp(native))) return native;
 
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas conversion failed');
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
   // init() fetches the WASM here, so a lost download isn't taken for a bad image.
   const encode = await loadPart(async () => {
     const codec = await import('@jsquash/webp/encode');
     await codec.init();
     return codec.default;
   });
-  const buffer = await encode(pixels, {
-    quality: Math.round(Math.min(1, Math.max(0, quality)) * 100),
-  });
-  const blob = new Blob([buffer], { type: 'image/webp' });
-  if (!(await blobIsWebp(blob))) throw new Error('WebP encoding failed');
-  return blob;
+  try {
+    const buffer = await encode(readPixels(canvas), {
+      quality: Math.round(Math.min(1, Math.max(0, quality)) * 100),
+    });
+    const blob = new Blob([buffer], { type: 'image/webp' });
+    if (await blobIsWebp(blob)) return blob;
+  } catch (e) {
+    throw new EncodeError('WebP encoding failed', e);
+  }
+  throw new EncodeError('WebP encoding failed');
 }
