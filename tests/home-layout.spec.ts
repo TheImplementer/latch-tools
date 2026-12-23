@@ -75,17 +75,6 @@ for (const path of ["/redact-pdf/", "/webp-a-png/"]) {
   });
 }
 
-// These still use the header's placeholder instead of a main, and carry their
-// own h4 steps.
-const PENDING = [
-  "gif-compressor",
-  "gif-speed-changer",
-  "gif-to-frames",
-  "gif-to-mp4",
-  "remove-exif",
-  "resize-image",
-];
-
 test("every page has one main for the skip link, and no heading skips a level", async ({
   page,
   request,
@@ -99,8 +88,6 @@ test("every page has one main for the skip link, and no heading skips a level", 
   for (const path of [...paths, "/no-such-page/"]) {
     await page.goto(path, { waitUntil: "domcontentloaded" });
     await expect(page.locator("#main-content"), path).toHaveCount(1);
-    if (PENDING.some((name) => path === `/${name}/`)) continue;
-
     await expect(page.locator("main"), path).toHaveCount(1);
     await expect(
       page.locator('main#main-content[tabindex="-1"]'),

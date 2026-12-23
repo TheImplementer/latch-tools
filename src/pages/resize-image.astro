@@ -4,6 +4,51 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import EarlyFiles from '../components/EarlyFiles.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your photo",
+    text: "Drag your image onto the box above, or click Browse. JPEG, PNG, and WebP are all accepted.",
+  },
+  {
+    name: "Choose a preset or custom size",
+    text: "Pick UK Passport, US Passport, Schengen Visa, LinkedIn, or type your own pixel dimensions.",
+  },
+  {
+    name: "Pick a fit mode",
+    text: "<strong>Crop to fill</strong> fills the exact frame and trims edges. <strong>Fit with padding</strong> scales the image down and adds white space to fill the rest.",
+  },
+  {
+    name: "Download and verify",
+    text: "Save your resized image. Always check the exact pixel dimensions and any other requirements before submitting an official document photo.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "What size should a UK passport photo be?",
+    a: "UK passport photos must be 35 mm wide by 45 mm tall. For digital submissions, the UK Government guidance specifies 600 × 750 pixels. Always verify with the official gov.uk guidance before submitting.",
+  },
+  {
+    q: "What size should a US passport photo be?",
+    a: "US passport photos must be 2 × 2 inches (51 × 51 mm). At 300 dpi that is 600 × 600 pixels. Check the U.S. Department of State website for the latest requirements before submission.",
+  },
+  {
+    q: "Are my photos uploaded anywhere?",
+    a: "No. Resizing happens entirely in your browser using the Canvas API. Nothing is sent to a server. Once the page has loaded, you can resize images and save them one at a time without a connection. The first ZIP needs one, to download the code that makes it.",
+  },
+  {
+    q: 'What is the difference between "Crop to fill" and "Fit with padding"?',
+    a: "Crop to fill scales the image so it covers the full target frame, then trims the edges. The result has no white bars but some content near the edges may be cut. Fit with padding scales the image to fit entirely within the frame and fills the remaining space with white. No content is lost, but white bars may appear.",
+  },
+  {
+    q: "Can I use custom pixel dimensions?",
+    a: 'Yes. Select "Custom dimensions…" from the preset menu and type your target width and height in pixels. Maximum 8000 × 8000 px.',
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,46 +69,8 @@ const structuredData = {
       "description": "Resize photos to exact pixel dimensions for UK passport, US passport, Schengen visa, LinkedIn and more, in your browser and without uploads.",
       "url": "https://latchtools.com/resize-image/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to resize an image for a passport or visa photo",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your photo", "text": "Drag your image onto the drop zone, or click Browse to pick it from your device." },
-        { "@type": "HowToStep", "name": "Choose a preset or custom size", "text": "Select a named preset (UK Passport, US Passport, Schengen Visa, LinkedIn) or enter custom pixel dimensions." },
-        { "@type": "HowToStep", "name": "Pick a fit mode", "text": "Crop to fill fills the exact frame by cropping the edges. Fit with padding scales the image down and adds white padding to fill the rest." },
-        { "@type": "HowToStep", "name": "Download your resized image", "text": "Save the result and verify the dimensions before submitting. Always check official requirements before submission." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What size should a UK passport photo be?",
-          "acceptedAnswer": { "@type": "Answer", "text": "UK passport photos must be 35 mm wide by 45 mm tall. For digital submissions, the UK Government guidance specifies 600 × 750 pixels. Always verify with the official gov.uk guidance before submitting." }
-        },
-        {
-          "@type": "Question",
-          "name": "What size should a US passport photo be?",
-          "acceptedAnswer": { "@type": "Answer", "text": "US passport photos must be 2 × 2 inches (51 × 51 mm). At 300 dpi that is 600 × 600 pixels. Check the U.S. Department of State website for the latest requirements." }
-        },
-        {
-          "@type": "Question",
-          "name": "Are my photos uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Resizing happens entirely in your browser using the Canvas API. Nothing is sent to a server. Once the page has loaded, you can resize images and save them one at a time without a connection. The first ZIP needs one, to download the code that makes it." }
-        },
-        {
-          "@type": "Question",
-          "name": "What is the difference between Crop to fill and Fit with padding?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Crop to fill scales the image so it covers the full target frame, then trims the edges. The result has no padding but parts of the image may be cut off. Fit with padding scales the image to fit entirely within the frame, then fills the remaining space with white. No content is lost, but white bars may appear." }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I use custom pixel dimensions?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Select Custom dimensions from the preset menu and type your target width and height in pixels." }
-        }
-      ]
-    }
+    howToSchema("How to resize an image for a passport or visa photo", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -78,12 +85,13 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Resize Image</span>
         </nav>
@@ -256,28 +264,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to resize an image for passport or visa</h2>
         </div>
       </div>
-      <div class="howto">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h4>Add your photo</h4>
-          <p>Drag your image onto the box above, or click Browse. JPEG, PNG, and WebP are all accepted.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h4>Choose a preset or custom size</h4>
-          <p>Pick UK Passport, US Passport, Schengen Visa, LinkedIn, or type your own pixel dimensions.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h4>Pick a fit mode</h4>
-          <p><strong>Crop to fill</strong> fills the exact frame and trims edges. <strong>Fit with padding</strong> scales the image down and adds white space to fill the rest.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">4</div>
-          <h4>Download and verify</h4>
-          <p>Save your resized image. Always check the exact pixel dimensions and any other requirements before submitting an official document photo.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -337,63 +324,14 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            What size should a UK passport photo be?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">UK passport photos must be 35 mm wide by 45 mm tall. For digital submissions, the UK Government guidance specifies 600 × 750 pixels. Always verify with the official gov.uk guidance before submitting.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What size should a US passport photo be?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">US passport photos must be 2 × 2 inches (51 × 51 mm). At 300 dpi that is 600 × 600 pixels. Check the U.S. Department of State website for the latest requirements before submission.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Are my photos uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Resizing happens entirely in your browser using the Canvas API. Nothing is sent to a server. Once the page has loaded, you can resize images and save them one at a time without a connection. The first ZIP needs one, to download the code that makes it.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What is the difference between "Crop to fill" and "Fit with padding"?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Crop to fill scales the image so it covers the full target frame, then trims the edges. The result has no white bars but some content near the edges may be cut. Fit with padding scales the image to fit entirely within the frame and fills the remaining space with white. No content is lost, but white bars may appear.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can I use custom pixel dimensions?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes. Select "Custom dimensions…" from the preset menu and type your target width and height in pixels. Maximum 8000 × 8000 px.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
 
       <p class="muted" style="font-size:14px;margin-top:30px">
         Related tools: <a href="/blur-face/" style="color:var(--accent-text);font-weight:600">Blur a face</a> · <a href="/redact-image/" style="color:var(--accent-text);font-weight:600">Redact an image</a> · <a href="/pixelate-image/" style="color:var(--accent-text);font-weight:600">Pixelate an image</a> · <a href="/remove-exif/" style="color:var(--accent-text);font-weight:600">Remove photo metadata</a>
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
@@ -514,9 +452,6 @@ const structuredData = {
     margin: 0;
   }
 
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
 
   @media (max-width: 580px) {
     .spec-row { grid-template-columns: 1fr 1fr; row-gap: 2px; }

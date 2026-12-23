@@ -4,6 +4,67 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import EarlyFiles from '../components/EarlyFiles.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your photos",
+    text: "Drag photos onto the box above, or click Browse. JPEG, PNG, and WebP are all accepted. Up to 10 at once.",
+  },
+  {
+    name: "We scan the metadata",
+    text: "Latch reads the EXIF data present in each file, including GPS coordinates, camera make and model, date taken, software, and more.",
+  },
+  {
+    name: "Strip everything in one click",
+    text: "The browser re-encodes the image through its Canvas API, which only copies pixel data. All EXIF, IPTC, and XMP metadata is discarded in the process.",
+  },
+  {
+    name: "Download the clean copy",
+    text: "Save your metadata-free photo. The original file on your device is left as it was.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "What is EXIF data?",
+    a: "EXIF (Exchangeable Image File Format) is metadata embedded in photo files by cameras and phones. It can include GPS coordinates, the camera make and model, lens settings, date and time, and sometimes the device's serial number.",
+  },
+  {
+    q: "Does removing EXIF data affect image quality?",
+    a: "Not so you'd notice. JPEG and WebP photos are saved again at 99% quality, which looks the same but isn't an exact copy of every pixel. PNG images are saved without any loss, except that 16-bit files become 8-bit.",
+  },
+  {
+    q: "Are my photos uploaded anywhere?",
+    a: "No. Everything happens in your browser using the Canvas API. Your photos never leave your device.",
+  },
+  {
+    q: "What metadata is removed?",
+    a: "All of it. The Canvas API re-encodes only pixel data, discarding all EXIF fields (GPS, camera info, dates, lens settings), IPTC metadata (captions, keywords, copyright), and XMP metadata (editing history).",
+  },
+  {
+    q: "Why should I remove EXIF data before sharing photos?",
+    a: "Photos taken on a smartphone contain precise GPS coordinates of where they were shot. Sharing a photo publicly, whether on social media, a forum, or via email, can reveal your home address, workplace, or travel habits to anyone who inspects the file metadata.",
+  },
+  {
+    q: "Can someone track my location from a photo I shared?",
+    a: "Yes, if the original file has GPS metadata embedded. When a photo is taken on a smartphone with location services enabled, the precise coordinates are stored in the EXIF data. Anyone who receives that file can extract the coordinates using free tools and resolve them to a street address. Most people share photos without ever knowing this data is there.",
+  },
+  {
+    q: "Do social media sites like Instagram remove EXIF automatically?",
+    a: "Most major platforms, including Instagram, Facebook, and Twitter/X, strip EXIF when photos are uploaded to their servers. That doesn't help when you share the original file directly. Email attachments and iMessage usually keep EXIF, and so do photos sent as documents in apps like WhatsApp. Stripping before sharing is the only reliable approach.",
+  },
+  {
+    q: "How is this different from just screenshotting my photo?",
+    a: "A screenshot does remove all original EXIF (since it creates a new image file) but it also reduces quality significantly, often adding compression artefacts and losing fine detail. This tool re-encodes the image at 99% quality for JPEG and losslessly for PNG, so the result is indistinguishable from the original apart from the missing metadata.",
+  },
+  {
+    q: "Can I remove EXIF from iPhone HEIC photos?",
+    a: 'This tool accepts JPEG, PNG, and WebP. iPhone photos in HEIC format need to be converted first. Use our <a href="/heic-to-jpg/">HEIC to JPG converter</a> to get a JPEG, then strip the metadata here. Both steps run in your browser.',
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,66 +85,8 @@ const structuredData = {
       "description": "Strip GPS location, camera info, and all EXIF metadata from JPEG, PNG, and WebP files directly in your browser. No uploads required.",
       "url": "https://latchtools.com/remove-exif/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to remove EXIF data from a photo",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your photos", "text": "Drag photos onto the drop zone, or click Browse to pick them from your device." },
-        { "@type": "HowToStep", "name": "We scan the metadata", "text": "Latch reads what EXIF data is present, including GPS coordinates, camera make and model, date taken, and more." },
-        { "@type": "HowToStep", "name": "Strip everything in one click", "text": "Click 'Strip metadata' and all EXIF, IPTC, and XMP data is removed by re-encoding the image through the browser's Canvas API." },
-        { "@type": "HowToStep", "name": "Download the clean copy", "text": "Save your metadata-free photo. The original on your device is untouched." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is EXIF data?",
-          "acceptedAnswer": { "@type": "Answer", "text": "EXIF (Exchangeable Image File Format) is metadata embedded in photo files by cameras and phones. It can include GPS coordinates showing exactly where a photo was taken, the camera make and model, lens settings, the date and time, and sometimes the device's serial number." }
-        },
-        {
-          "@type": "Question",
-          "name": "Does removing EXIF data affect image quality?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Not so you'd notice. JPEG and WebP photos are saved again at 99% quality, which looks the same but isn't an exact copy of every pixel. PNG images are saved without any loss, except that 16-bit files become 8-bit." }
-        },
-        {
-          "@type": "Question",
-          "name": "Are my photos uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Everything happens in your browser using the Canvas API. Your photos never leave your device." }
-        },
-        {
-          "@type": "Question",
-          "name": "What metadata is removed?",
-          "acceptedAnswer": { "@type": "Answer", "text": "All of it. The Canvas API re-encodes only pixel data, discarding all EXIF fields (GPS, camera info, dates, settings), as well as IPTC and XMP metadata." }
-        },
-        {
-          "@type": "Question",
-          "name": "Why should I remove EXIF data before sharing photos?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Photos taken on a smartphone contain the precise GPS coordinates of where they were shot. Sharing a photo publicly, whether on social media, a forum, or via email, can reveal your home address, workplace, or travel habits to anyone who looks at the file metadata." }
-        },
-        {
-          "@type": "Question",
-          "name": "Can someone track my location from a photo?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes, if your photo has GPS metadata embedded. When a photo is taken on a smartphone with location services enabled, the precise coordinates (latitude and longitude) are stored in the EXIF data. Anyone who receives the original file can extract those coordinates using free online tools and map them to a street address." }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I remove metadata from a photo on iPhone or Android?",
-          "acceptedAnswer": { "@type": "Answer", "text": "The easiest way is to use a browser-based tool like this one. Drag in your photo and download the clean version. Both iPhone and Android can be set to strip location data when sharing via the native share sheet, but that only removes GPS and may leave other EXIF fields intact. For complete metadata removal, re-encoding through a dedicated tool is the most reliable method." }
-        },
-        {
-          "@type": "Question",
-          "name": "Do social media sites remove EXIF data automatically?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Most major platforms, including Instagram, Facebook, and Twitter/X, strip EXIF data when you upload a photo. But email attachments and iMessage usually keep it, and so do photos sent as documents in apps like WhatsApp. Removing metadata before sharing is the only way to be certain it's gone." }
-        },
-        {
-          "@type": "Question",
-          "name": "What is the difference between EXIF, IPTC, and XMP metadata?",
-          "acceptedAnswer": { "@type": "Answer", "text": "All three are metadata standards embedded in image files. EXIF is written by cameras and phones: GPS, date, camera model, lens settings. IPTC is used by photographers and agencies for descriptive data: captions, keywords, copyright. XMP is an Adobe standard recording editing history and adjustments. This tool strips all three." }
-        }
-      ]
-    }
+    howToSchema("How to remove EXIF data from a photo", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -98,12 +101,13 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Remove EXIF</span>
         </nav>
@@ -255,32 +259,32 @@ const structuredData = {
       <div class="howto" style="grid-template-columns:repeat(3,1fr)">
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
-          <h4>GPS coordinates</h4>
+          <h3>GPS coordinates</h3>
           <p>Your exact latitude and longitude, often precise enough to identify your home address or place of work.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-          <h4>Date &amp; time</h4>
+          <h3>Date &amp; time</h3>
           <p>The exact time the photo was taken. Combined with GPS, it can reveal your routines and travel patterns.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-          <h4>Device make &amp; model</h4>
+          <h3>Device make &amp; model</h3>
           <p>The brand and model of your phone or camera. This can identify the device and sometimes link separate photos to it.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m10 0h3a2 2 0 0 0 2-2v-3"/><path d="M9 12h6M12 9v6"/></svg>
-          <h4>Software &amp; OS version</h4>
+          <h3>Software &amp; OS version</h3>
           <p>The app used to edit or shoot the photo, plus the operating system version. Both help fingerprint a device.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <h4>Camera settings</h4>
+          <h3>Camera settings</h3>
           <p>Aperture, shutter speed, ISO, focal length, and flash mode. Together they make up the full technical fingerprint of the shot.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-          <h4>Embedded thumbnail</h4>
+          <h3>Embedded thumbnail</h3>
           <p>A tiny copy of the original, unedited image is often stored inside the file, even if you cropped or filtered the photo before sharing.</p>
         </div>
       </div>
@@ -299,22 +303,22 @@ const structuredData = {
       <div class="howto">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Online sellers</h4>
+          <h3>Online sellers</h3>
           <p>If you list on eBay, Etsy, or Facebook Marketplace, photos taken at home embed your address. Strip the metadata before you post.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Journalists &amp; activists</h4>
+          <h3>Journalists &amp; activists</h3>
           <p>When you share images of sensitive subjects or locations, GPS data can betray sources and put people at risk. Remove it first.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Social media users</h4>
+          <h3>Social media users</h3>
           <p>Platforms may strip metadata when you upload, but the original file you share directly (via DM, email, or link) often passes EXIF through intact.</p>
         </div>
         <div class="howto-step">
           <div class="n">4</div>
-          <h4>Anyone sharing privately</h4>
+          <h3>Anyone sharing privately</h3>
           <p>Email attachments and iMessage usually keep EXIF, and so do photos sent as documents in apps like WhatsApp. If you're sending the original file, assume the metadata goes with it.</p>
         </div>
       </div>
@@ -329,28 +333,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to remove EXIF data from a photo</h2>
         </div>
       </div>
-      <div class="howto">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h4>Add your photos</h4>
-          <p>Drag photos onto the box above, or click Browse. JPEG, PNG, and WebP are all accepted. Up to 10 at once.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h4>We scan the metadata</h4>
-          <p>Latch reads the EXIF data present in each file, including GPS coordinates, camera make and model, date taken, software, and more.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h4>Strip everything in one click</h4>
-          <p>The browser re-encodes the image through its Canvas API, which only copies pixel data. All EXIF, IPTC, and XMP metadata is discarded in the process.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">4</div>
-          <h4>Download the clean copy</h4>
-          <p>Save your metadata-free photo. The original file on your device is left as it was.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -382,97 +365,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            What is EXIF data?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">EXIF (Exchangeable Image File Format) is metadata embedded in photo files by cameras and phones. It can include GPS coordinates, the camera make and model, lens settings, date and time, and sometimes the device's serial number.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Does removing EXIF data affect image quality?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Not so you'd notice. JPEG and WebP photos are saved again at 99% quality, which looks the same but isn't an exact copy of every pixel. PNG images are saved without any loss, except that 16-bit files become 8-bit.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Are my photos uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Everything happens in your browser using the Canvas API. Your photos never leave your device.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What metadata is removed?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">All of it. The Canvas API re-encodes only pixel data, discarding all EXIF fields (GPS, camera info, dates, lens settings), IPTC metadata (captions, keywords, copyright), and XMP metadata (editing history).</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Why should I remove EXIF data before sharing photos?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Photos taken on a smartphone contain precise GPS coordinates of where they were shot. Sharing a photo publicly, whether on social media, a forum, or via email, can reveal your home address, workplace, or travel habits to anyone who inspects the file metadata.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can someone track my location from a photo I shared?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes, if the original file has GPS metadata embedded. When a photo is taken on a smartphone with location services enabled, the precise coordinates are stored in the EXIF data. Anyone who receives that file can extract the coordinates using free tools and resolve them to a street address. Most people share photos without ever knowing this data is there.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Do social media sites like Instagram remove EXIF automatically?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Most major platforms, including Instagram, Facebook, and Twitter/X, strip EXIF when photos are uploaded to their servers. That doesn't help when you share the original file directly. Email attachments and iMessage usually keep EXIF, and so do photos sent as documents in apps like WhatsApp. Stripping before sharing is the only reliable approach.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            How is this different from just screenshotting my photo?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">A screenshot does remove all original EXIF (since it creates a new image file) but it also reduces quality significantly, often adding compression artefacts and losing fine detail. This tool re-encodes the image at 99% quality for JPEG and losslessly for PNG, so the result is indistinguishable from the original apart from the missing metadata.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can I remove EXIF from iPhone HEIC photos?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">This tool accepts JPEG, PNG, and WebP. iPhone photos in HEIC format need to be converted first. Use our <a href="/heic-to-jpg/" style="color:var(--accent)">HEIC to JPG converter</a> to get a JPEG, then strip the metadata here. Both steps run in your browser.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -516,6 +409,7 @@ const structuredData = {
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
@@ -551,9 +445,6 @@ const structuredData = {
   .exif-note svg { flex-shrink: 0; margin-top: 1px; }
   .exif-note a { color: inherit; font-weight: 600; text-decoration: underline; }
 
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
 </style>
 
 <script>
