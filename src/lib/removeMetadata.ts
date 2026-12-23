@@ -22,11 +22,11 @@ import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from 
 import {
   PdfOpenError,
   fitScale,
+  openPdf,
   pageSize,
   renderPage,
   type OpenedPdf,
 } from "./pdf";
-import { openPdf } from "./pdfParts";
 import type { Category, Findings } from "./pdfMetadata";
 import { canvasToBlob } from "./pdfRaster";
 import { plural, raf, releaseCanvas } from "./regions";

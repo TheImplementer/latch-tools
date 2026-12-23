@@ -8,6 +8,10 @@
 //
 // The pictures in the report are the page as anyone already sees it, boxes
 // and all, with an outline round each place that was flagged.
+//
+// It never gives a result for a file it couldn't fully look at. pdf.js returns
+// a page with text or pictures missing when it can't download what they need,
+// so the PDF is opened through ./pdfWatch, which knows when that happened.
 // -----------------------------------------------------------------------
 
 import {
@@ -18,15 +22,10 @@ import {
   type PageCheck,
 } from "./coverCheck";
 import { createDropzone } from "./dropzone";
-import {
-  PdfOpenError,
-  fitScale,
-  openPdf,
-  pageSize,
-  renderPage,
-  type OpenedPdf,
-} from "./pdf";
+import { LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
+import { PdfOpenError, fitScale, pageSize, renderPage } from "./pdf";
 import { canvasToBlob } from "./pdfRaster";
+import { openWatchedPdf, type WatchedPdf } from "./pdfWatch";
 import { plural, raf, releaseCanvas } from "./regions";
 
 type Panel = "drop" | "password" | "options" | "processing" | "done" | "error";
@@ -38,6 +37,23 @@ const THUMB_PX = 220;
 const REPORT_PX = 420;
 /** Pages shown one by one; the rest are listed by number. */
 const MAX_ROWS = 12;
+
+/**
+ * Not LOAD_FAILED_MESSAGE, which starts "Your file is fine". Here that would
+ * read as the answer to the question people came with.
+ */
+const NOT_CHECKED =
+  "This PDF hasn't been checked, so there's no result for it yet. The tool needs to download some code to read a file, and that didn't work. Check your connection, reload the page and check the PDF again.";
+
+/** What the last step of a check needs, fetched before the first. */
+const loadInspector = () =>
+  loadPart(async () => {
+    const [{ inspect }] = await Promise.all([
+      import("./pdfMetadata"),
+      import("pdf-lib"),
+    ]);
+    return inspect;
+  });
 
 interface PageResult extends PageCheck {
   page: number;
@@ -150,7 +166,7 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
 
   // ---- State ----
   let sourceFile: File | null = null;
-  let opened: OpenedPdf | null = null;
+  let opened: WatchedPdf | null = null;
   let encrypted = false;
   let cancelled = false;
   let busy = false;
@@ -205,9 +221,10 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
     await raf();
     await release();
 
-    let next: OpenedPdf;
+    let next: WatchedPdf;
     try {
-      next = await openPdf(
+      await loadInspector();
+      next = await openWatchedPdf(
         new Uint8Array(await sourceFile.arrayBuffer()),
         password,
       );
@@ -231,6 +248,10 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
     encrypted = !!info?.EncryptFilterName;
 
     const thumb = await snapshot(1, THUMB_PX, []).catch(() => null);
+    if (isIncomplete()) {
+      showNotChecked();
+      return;
+    }
     fileThumb.replaceChildren(...(thumb ? [picture(thumb, "")] : []));
     fileName.textContent = sourceFile.name;
     fileSub.textContent = `${formatBytes(sourceFile.size)} · ${plural(pages, "page")}`;
@@ -239,7 +260,32 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
     showPanel("options");
   }
 
+  /** Whether pdf.js went without something it needed for this file. */
+  function isIncomplete(): boolean {
+    try {
+      opened?.assertComplete();
+      return false;
+    } catch {
+      return true;
+    }
+  }
+
+  function showNotChecked() {
+    showError(LOAD_FAILED_TITLE, NOT_CHECKED);
+    // EarlyFiles.astro handles the click.
+    const reload = document.createElement("button");
+    reload.type = "button";
+    reload.className = "btn-link";
+    reload.dataset.reload = "";
+    reload.textContent = "Reload the page";
+    errMessage.append(" ", reload);
+  }
+
   function openFailed(e: unknown) {
+    if (e instanceof PartLoadError) {
+      showNotChecked();
+      return;
+    }
     const reason = e instanceof PdfOpenError ? e.reason : "load";
     if (reason === "password" || reason === "wrong-password") {
       pwMessage.textContent =
@@ -307,6 +353,7 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
     showPanel("processing");
 
     const results: PageResult[] = [];
+    let extras: string[] | null = null;
     try {
       for (let n = 1; n <= total; n++) {
         const pct = Math.round(((n - 1) / total) * 100);
@@ -328,7 +375,9 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
             ? await snapshot(n, REPORT_PX, res.findings)
             : null;
         results.push({ ...res, page: n, picture: shot });
+        opened.assertComplete();
       }
+      if (!cancelled) extras = await otherContents();
     } catch (e) {
       // The name only: an error from the parser can quote the file.
       console.error(
@@ -336,6 +385,11 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
         e instanceof Error ? e.name : "",
       );
       busy = false;
+      // A page can also fail because of what's missing, so ask that first.
+      if (e instanceof PartLoadError || isIncomplete()) {
+        showNotChecked();
+        return;
+      }
       showError(
         "We couldn't finish checking that PDF",
         "A page couldn't be read, so there's no result to rely on. Try re-saving the file and checking it again.",
@@ -349,19 +403,18 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
       note("Stopped before the end, so there's no result.");
       return;
     }
-    const extras = await otherContents();
     show(results, extras);
   }
 
   /**
    * What else is in the file, by kind only. Null when it couldn't be looked
    * at: pdf-lib can't read an encrypted file, and a checker shouldn't report
-   * silence as an all-clear.
+   * silence as an all-clear. Throws if the code to look with didn't load.
    */
   async function otherContents(): Promise<string[] | null> {
     if (encrypted || !sourceFile) return null;
+    const inspect = await loadInspector();
     try {
-      const { inspect } = await import("./pdfMetadata");
       const f = await inspect(new Uint8Array(await sourceFile.arrayBuffer()));
       const out: string[] = [];
       if (f.updates)
@@ -480,6 +533,7 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
     errMessage.textContent = message;
     widgetTitle.textContent = "Something went wrong";
     showPanel("error");
+    errTitle.focus({ preventScroll: true });
   }
 
   // ---- Wiring ----

@@ -258,9 +258,11 @@ export async function checkPage(page: PdfPage): Promise<PageCheck> {
   }
 
   // ---- Form fields, and redactions nobody applied ----
-  const annots = (await page
-    .getAnnotations({ intent: "display" })
-    .catch(() => [])) as Array<Record<string, any>>;
+  // Not caught here: a page whose fields and marks can't be read hasn't been
+  // checked, and the caller says so.
+  const annots = (await page.getAnnotations({
+    intent: "display",
+  })) as Array<Record<string, any>>;
   const fields: [number, number][][] = [];
   for (const a of annots) {
     if (!Array.isArray(a.rect)) continue;

@@ -25,13 +25,8 @@ import type {
 // path. The pre-minified build is used because Vite copies `?url` assets
 // verbatim rather than minifying them.
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-
-/**
- * Must match the directory scripts/sync-pdfjs.mjs wrote. Bumping pdfjs-dist
- * means re-running that script and changing this string — the version in the
- * path is what lets the assets be cached immutably.
- */
-const ASSETS = "/pdfjs/6.2.108/";
+import { loadPart } from "./loadPart";
+import { ASSETS } from "./pdfAssets";
 
 /** Points per inch in PDF user space. Scale for a DPI is dpi / 72. */
 export const PDF_DPI_BASE = 72;
@@ -69,19 +64,29 @@ export class PdfOpenError extends Error {
  * detached, so this copies. A password retry re-reads from the original File
  * in the caller anyway, but the copy makes the function safe to call twice on
  * the same array without a mystifying failure inside the worker port.
+ *
+ * Throws PartLoadError when it's pdf.js that is missing, and PdfOpenError when
+ * it's the file that can't be opened.
+ *
+ * `port` is a worker already running pdf.js, for pdfWatch.ts. Its caller stops
+ * it. Everyone else leaves it out and pdf.js starts its own.
  */
 export async function openPdf(
   bytes: Uint8Array,
   password?: string,
+  port?: Worker,
 ): Promise<OpenedPdf> {
-  const pdfjs = await import("pdfjs-dist");
+  const pdfjs = await loadPart(() => import("pdfjs-dist"));
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
   let task: PDFDocumentLoadingTask | undefined;
+  // The cast is for pdf.js's typings, which only allow `port` to be null.
+  const worker = port && new pdfjs.PDFWorker({ port } as object);
   try {
     const loading = pdfjs.getDocument({
       data: bytes.slice(),
       password,
+      worker,
       cMapUrl: ASSETS + "cmaps/",
       cMapPacked: true,
       standardFontDataUrl: ASSETS + "standard_fonts/",
@@ -99,12 +104,41 @@ export async function openPdf(
     });
     task = loading;
     const doc = await loading.promise;
-    return { doc, close: () => loading.destroy() };
+    return {
+      doc,
+      close: async () => {
+        await loading.destroy();
+        worker?.destroy();
+      },
+    };
   } catch (e) {
     // A task that failed to resolve still owns a worker.
-    void task?.destroy().catch(() => {});
-    throw new PdfOpenError(classify(e));
+    void task
+      ?.destroy()
+      .catch(() => {})
+      .then(() => worker?.destroy());
+    const reason = classify(e);
+    // pdf.js gives no reason when its worker file is what's missing, so start
+    // one and see.
+    if (reason === "load" && !port) await loadPart(workerStarts);
+    throw new PdfOpenError(reason);
   }
+}
+
+function workerStarts(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(workerUrl, { type: "module" });
+    const settle = (then: () => void) => {
+      worker.terminate();
+      clearTimeout(timer);
+      then();
+    };
+    // It says hello as soon as it runs. If it does neither, don't blame it.
+    const timer = setTimeout(() => settle(resolve), 5000);
+    worker.onmessage = () => settle(resolve);
+    worker.onerror = () =>
+      settle(() => reject(new Error("pdf.js worker didn't load")));
+  });
 }
 
 function classify(e: unknown): PdfOpenFailure {
@@ -147,7 +181,7 @@ export async function renderPage(
   scale: number,
   annotations = true,
 ): Promise<HTMLCanvasElement> {
-  const { AnnotationMode } = await import("pdfjs-dist");
+  const { AnnotationMode } = await loadPart(() => import("pdfjs-dist"));
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(viewport.width));
