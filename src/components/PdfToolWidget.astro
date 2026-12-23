@@ -1,4 +1,5 @@
 ---
+import EarlyFiles from './EarlyFiles.astro';
 // Shared shell for the PDF tools that have no canvas and nothing to draw on:
 // drop a document, choose what to do with it, run, download.
 //
@@ -122,8 +123,8 @@ const {
   <div data-panel="processing" class="widget-state" hidden>
     <div class="proc">
       <div class="proc-row">
-        <div class="spinner" role="status" aria-label="Working"></div>
-        <div>
+        <div class="spinner" aria-hidden="true"></div>
+        <div role="status">
           <div class="pt" data-el="proc-title">Working</div>
           <div class="ps" data-el="proc-sub"></div>
         </div>
@@ -153,7 +154,7 @@ const {
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
       </span>
       <div>
-        <div class="rt" data-el="done-title">All done</div>
+        <div class="rt" data-el="done-title" tabindex="-1">All done</div>
         <div class="rs" data-el="done-sub"></div>
       </div>
     </div>
@@ -178,7 +179,7 @@ const {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"></path><circle cx="12" cy="16.4" r=".4" fill="currentColor"></circle><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path></svg>
       </span>
       <div>
-        <div class="et" data-el="err-title">Something went wrong</div>
+        <div class="et" data-el="err-title" tabindex="-1">Something went wrong</div>
         <div class="es" data-el="err-message"></div>
         <p class="help-text">Your original PDF has not been changed.</p>
       </div>
@@ -192,9 +193,14 @@ const {
   </div>
 
   <input type="file" data-el="file-input" accept="application/pdf,.pdf" hidden aria-hidden="true" />
+  <EarlyFiles />
 </div>
 
 <style>
+  .rt:focus,
+  .et:focus {
+    outline: none;
+  }
   /* The file we're about to work on: thumbnail, name, and what we found in it. */
   .file-card {
     display: flex;
@@ -261,16 +267,22 @@ const {
   // metadata into this page's eager bundle.
   function boot() {
     document.querySelectorAll<HTMLElement>('.pdf-tool-widget').forEach(async (el) => {
-      if (el.dataset.tool === 'flatten') {
-        (await import('../lib/flattenPdf')).initFlattenPdfWidget(el);
-      } else if (el.dataset.tool === 'metadata') {
-        (await import('../lib/removeMetadata')).initRemoveMetadataWidget(el);
-      } else if (el.dataset.tool === 'check') {
-        (await import('../lib/checkRedaction')).initCheckRedactionWidget(el);
-      } else if (el.dataset.tool === 'properties') {
-        (await import('../lib/viewMetadata')).initViewMetadataWidget(el);
-      } else if (el.dataset.tool === 'images') {
-        (await import('../lib/extractImages')).initExtractImagesWidget(el);
+      try {
+        if (el.dataset.tool === 'flatten') {
+          (await import('../lib/flattenPdf')).initFlattenPdfWidget(el);
+        } else if (el.dataset.tool === 'metadata') {
+          (await import('../lib/removeMetadata')).initRemoveMetadataWidget(el);
+        } else if (el.dataset.tool === 'check') {
+          (await import('../lib/checkRedaction')).initCheckRedactionWidget(el);
+        } else if (el.dataset.tool === 'properties') {
+          (await import('../lib/viewMetadata')).initViewMetadataWidget(el);
+        } else if (el.dataset.tool === 'images') {
+          (await import('../lib/extractImages')).initExtractImagesWidget(el);
+        }
+      } catch (e) {
+        console.error('[pdf-tool] did not start', e);
+        el.dataset.failed = 'true'; // EarlyFiles tells the user
+        return;
       }
       // Listeners are attached now (see RedactWidget for why tests wait on it).
       el.dataset.ready = 'true';

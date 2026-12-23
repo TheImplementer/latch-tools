@@ -1,0 +1,132 @@
+---
+// Looks after a tool's picker until the tool's own code is running.
+//
+// The drop zone is in the page before the script that listens to it. On a slow
+// connection a file dropped in that gap made the browser leave the page to open
+// it, and a click on Browse did nothing. If the script never arrived, the
+// picker went on looking ready for good.
+//
+// Put this last inside the .widget. The script is inline so that it runs as the
+// page is parsed. Until the widget gets data-ready="true" it owns the drop zone
+// and the file input, keeps whatever is chosen in the input, and then hands it
+// over as an ordinary change event. If the code can't be loaded it says so in
+// place of the picker. A widget that imports its controller itself reports a
+// failure by setting data-failed="true".
+import { LOAD_FAILED_TITLE } from '../lib/loadPart';
+---
+
+<div class="early-failed" data-early="failed" role="alert" hidden></div>
+<template>
+  <p class="early-title">{LOAD_FAILED_TITLE}</p>
+  <p>It has to download some code before it can open a file, and that didn't work. Check your connection and reload the page.</p>
+  <button class="btn btn-secondary" type="button">Reload the page</button>
+</template>
+
+<script is:inline>
+  (() => {
+    const template = document.currentScript.previousElementSibling;
+    const failed = template.previousElementSibling;
+    const widget = template.closest('.widget');
+    const zone = widget.querySelector('.dropzone');
+    const title = zone.querySelector('.dz-title');
+    const input = widget.querySelector('input[type="file"]');
+    const idle = title.textContent;
+    const off = new AbortController();
+    // Capturing on the widget means the tool's own listeners stay out of it
+    // until it is ready, so nothing is opened or read twice.
+    const on = (type, handler) =>
+      widget.addEventListener(type, handler, { capture: true, signal: off.signal });
+    const inZone = (e) => zone.contains(e.target);
+
+    const holding = () => {
+      if (input.files.length) title.textContent = 'Getting the tool ready…';
+    };
+    const pick = (e) => {
+      if (!inZone(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      input.click();
+    };
+
+    on('dragover', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.add('is-drag');
+    });
+    on('dragleave', () => zone.classList.remove('is-drag'));
+    on('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.remove('is-drag');
+      if (!e.dataTransfer?.files.length) return;
+      input.files = e.dataTransfer.files;
+      holding();
+    });
+    on('click', pick);
+    on('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') pick(e);
+    });
+    on('change', (e) => {
+      if (e.target !== input) return;
+      e.stopPropagation();
+      holding();
+    });
+
+    const fail = () => {
+      if (!failed.hidden || widget.dataset.ready === 'true') return;
+      failed.append(template.content.cloneNode(true));
+      failed.querySelector('button').addEventListener('click', () => location.reload());
+      zone.before(failed);
+      zone.style.display = 'none';
+      failed.hidden = false;
+    };
+    // Fires for a page script that can't be fetched, and for one whose imports
+    // can't. If it was some other script, the tool gets ready and this is undone.
+    addEventListener(
+      'error',
+      (e) => {
+        if (e.target instanceof HTMLScriptElement) fail();
+      },
+      { capture: true, signal: off.signal },
+    );
+
+    const watch = new MutationObserver(() => {
+      if (widget.dataset.failed === 'true') fail();
+      if (widget.dataset.ready !== 'true') return;
+      watch.disconnect();
+      off.abort();
+      failed.hidden = true;
+      zone.style.display = '';
+      title.textContent = idle;
+      if (input.files.length) input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    watch.observe(widget, { attributes: true, attributeFilter: ['data-ready', 'data-failed'] });
+  })();
+</script>
+
+<style>
+  .early-failed {
+    padding: 40px 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface-2);
+    text-align: center;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .early-failed :global(p) {
+    margin: 0 auto 14px;
+    max-width: 46ch;
+  }
+  .early-failed :global(.early-title) {
+    margin-bottom: 6px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--text);
+  }
+  .early-failed[hidden] {
+    display: none;
+  }
+</style>
