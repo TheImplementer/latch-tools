@@ -6,6 +6,8 @@
 // really WebP, and otherwise the image is encoded with the @jsquash/webp WASM
 // encoder, fetched on that first use only. Everything stays on the device.
 
+import { loadPart } from './loadPart';
+
 const RIFF = [0x52, 0x49, 0x46, 0x46]; // "RIFF"
 const WEBP = [0x57, 0x45, 0x42, 0x50]; // "WEBP"
 
@@ -38,7 +40,12 @@ export async function canvasToWebp(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas conversion failed');
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const { default: encode } = await import('@jsquash/webp/encode');
+  // init() fetches the WASM here, so a lost download isn't taken for a bad image.
+  const encode = await loadPart(async () => {
+    const codec = await import('@jsquash/webp/encode');
+    await codec.init();
+    return codec.default;
+  });
   const buffer = await encode(pixels, {
     quality: Math.round(Math.min(1, Math.max(0, quality)) * 100),
   });
