@@ -14,15 +14,15 @@ const steps = [
   },
   {
     name: 'Find the numbers, then box the rest',
-    text: "Press Find & black out to box every sort code, account number, card number and IBAN on the statement. Then drag a box over each transaction you don't want to show. Click any box to move, resize or delete it.",
+    text: "Press Find & black out to box the UK sort codes, account numbers, card numbers and IBANs it recognises. Type in any other number, such as a US routing number, to box that too. Then drag a box over each transaction you don't want to show. Click any box to move, resize or delete it.",
   },
   {
     name: 'Check every page',
     text: 'Use the page strip to go through each page. If the account details repeat in the same place, draw a box once and use Copy boxes to all pages.',
   },
   {
-    name: 'Redact and download',
-    text: 'Press the button, then open the new file and read through it before you send it.',
+    name: 'Create and download the copy',
+    text: 'Press Create redacted PDF, then Download redacted PDF. Open the new file and read through it before you send it.',
   },
 ];
 
@@ -62,7 +62,7 @@ const faqs: { q: string; a: Seg[] }[] = [
   {
     q: 'Can it find my account number and sort code for me?',
     a: [
-      "Yes, on a statement downloaded from online banking. Those PDFs still contain their text, so Find & black out can search it for sort codes, account numbers, card numbers and IBANs. To keep dates and reference numbers from being caught by mistake, a sort code or account number only counts when it's labelled or the two appear together. Card numbers and IBANs are checked against their check digits. You can also type a name or a payee to black out every mention of it. A scanned paper statement is just a picture, so there's nothing to search. Draw those boxes by hand, and check every page either way.",
+      "Yes, if it's a UK statement downloaded from online banking. Those PDFs still contain their text, so Find & black out can search it. It looks for a sort code written in pairs, such as 12-34-56, and an eight-digit account number. To keep dates and reference numbers from being caught by mistake, each one only counts when it's labelled or the two appear together. Card numbers and IBANs are checked against their check digits. It doesn't look for other formats, such as US routing numbers and longer US account numbers, so type each of those into the search box. You can type a name or a payee to black out every mention of it, too. A scanned paper statement is just a picture, so there's nothing to search. Draw those boxes by hand, and check every page either way.",
     ],
   },
   {
@@ -82,7 +82,7 @@ const faqs: { q: string; a: Seg[] }[] = [
   {
     q: 'Is my statement uploaded anywhere?',
     a: [
-      "No. Your browser does all the work, so the file never goes to a server. You can test it: load this page, switch off your internet connection, and redact a statement. The code is open source, so you can also read what it does on ",
+      "No. Your browser does all the work, so the file never goes to a server. Stay connected while you use it, because the page downloads the code that reads PDFs when you first open one. To check, watch your browser's network panel while you redact a statement: it lists this site's own code arriving and Cloudflare's page statistics, and nothing that carries your file. The code is open source, so you can also read what it does on ",
       { href: 'https://github.com/TheImplementer/latch-tools', text: 'GitHub' },
       '.',
     ],
@@ -202,7 +202,7 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
         <div class="cover-col">
           <h3>Black out</h3>
           <ul>
-            <li>Your account number and sort code. A UK IBAN contains both, so cover that too.</li>
+            <li>Your account number and sort code. A UK IBAN contains both, so cover that too. On a US statement, cover the routing number as well.</li>
             <li>Card numbers, and any customer or login ID printed on the page.</li>
             <li>Balances, unless the reader has asked to see them.</li>
             <li>Transactions and payees the reader has no need for, including the names of other people you've paid or been paid by.</li>
@@ -219,6 +219,8 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
         </div>
       </div>
 
+      <h3>Look for numbers the search missed</h3>
+      <p>The search recognises UK sort codes and eight-digit account numbers when they are labelled or printed side by side, along with IBANs and full card numbers. It leaves US routing numbers, longer account numbers and customer IDs alone. Type each of those into the search box, or draw a box over it, and then look at every page yourself. A scan has no text to search, so box everything on it by hand.</p>
       <h3>Cover the whole line</h3>
       <p>If you hide only the payee, the amount and date beside it may still show what the payment was. Box the full row, and make the box slightly larger than the text. A box cut tight around a short value gives away roughly how long it was.</p>
       <h3>Watch the balance column</h3>

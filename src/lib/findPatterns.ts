@@ -47,7 +47,7 @@ export const PATTERN_KINDS: {
   },
   {
     kind: "bank",
-    label: "Sort codes & account numbers",
+    label: "UK sort codes & account numbers",
     noun: ["bank detail", "bank details"],
   },
   { kind: "iban", label: "IBANs", noun: ["IBAN", "IBANs"] },

@@ -48,7 +48,7 @@ const steps: Step[] = [
   },
   {
     name: 'Redact, download and check',
-    text: 'Press the button, then open the new file and read it the way the requester will. Keep it beside the unredacted copy, with a note of what you removed and why.',
+    text: 'Press Create redacted PDF, then Download redacted PDF. Open the new file and read it the way the requester will. Keep it beside the unredacted copy, with a note of what you removed and why.',
   },
 ];
 
@@ -87,7 +87,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'Is the document uploaded when we redact it here?',
-    a: 'No. The file is opened and redacted in your browser, so it is not sent to this site or to anyone else. You can check by loading the page, switching off your internet connection and redacting a document. The code is open source on <a href="https://github.com/TheImplementer/latch-tools">GitHub</a>.',
+    a: 'No. The file is opened and redacted in your browser, so it is not sent to this site or to anyone else. To check, watch your browser\'s network panel while you redact a test document. It lists this site\'s own code arriving and Cloudflare\'s page statistics, and nothing that carries the file. Stay connected while you work, because some of that code only downloads when you open a PDF. It is open source on <a href="https://github.com/TheImplementer/latch-tools">GitHub</a>.',
   },
   {
     q: 'Is GDPR redaction different outside the UK?',

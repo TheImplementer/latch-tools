@@ -24,7 +24,7 @@ const steps: Step[] = [
 const faqs: Faq[] = [
   {
     q: 'Is my image uploaded anywhere?',
-    a: 'No. The image is decoded, blurred and saved in your browser, and nothing is sent to a server. Once the page has loaded, it keeps working offline.',
+    a: 'No. The image is decoded, blurred and saved in your browser, and it is never sent to a server. Once the page has loaded, blurring and saving a single image works without a connection. Saving a batch needs one, because the code that makes the zip downloads at that point.',
   },
   {
     q: 'Can I blur the background of a photo?',

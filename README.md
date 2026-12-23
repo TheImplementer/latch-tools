@@ -4,24 +4,30 @@
 
 Live at **[latchtools.com](https://latchtools.com)**.
 
-Most "free" online file tools upload your files to a server you can't see. Latch doesn't have a server that touches your files, because it doesn't need one — all the work happens client-side in JavaScript and WebAssembly. Close your network connection after the page loads and everything still works.
+Most "free" online file tools upload your files to a server you can't see. Latch doesn't have a server that touches your files, because it doesn't need one — all the work happens client-side in JavaScript and WebAssembly. A page downloads more of its own code when you first use a tool, so stay connected while you work. Those are downloads of this site's files, and yours isn't part of the request.
 
 ## Don't take our word for it — verify it
 
-The whole promise is _"your files never leave your device."_ You can check that claim against the source in about ten seconds. There are no upload primitives anywhere in the app:
+The whole promise is _"your files never leave your device."_ You can check that against the source, and then against the requests your browser makes. There are no upload primitives anywhere in the app:
 
 ```bash
-# Every exfiltration primitive — all return nothing:
+# Ways to send data out — all return nothing:
 grep -rn "XMLHttpRequest" src/
 grep -rn "FormData"       src/
 grep -rn "sendBeacon"     src/
 grep -rn "WebSocket"      src/
 
-# One hit, in src/lib/detect.ts — see below:
+# Two hits, in src/lib/detect.ts and src/lib/rar.worker.ts — see below:
 grep -rn "fetch("         src/
 ```
 
-That single `fetch(` is a **GET for a static file on this site's own origin**: the face-detection model weights in [`public/models/`](public/models/). It has no request body, and it downloads rather than uploads. Everything a `fetch` would need in order to leak an image — a body, a form, a remote host — is absent, which is what the other four greps demonstrate.
+Both `fetch(` calls are a **GET for a static file on this site's own origin**: the face-detection model weights in [`public/models/`](public/models/), and the WebAssembly file that reads RAR archives. Neither has a request body.
+
+The greps don't show everything the browser downloads. Tools also load code with dynamic `import()`, and start workers, when you first need them: the PDF reader when you open a PDF, a codec when you convert, JSZip when you save a batch. Those are GET requests for this site's own files too.
+
+**Watch it happen.** Open your browser's network panel on [latchtools.com](https://latchtools.com) and use a tool with a file that isn't private. You should see GET requests to latchtools.com for code, fonts and models, plus Cloudflare's analytics script and its POST reports to `/cdn-cgi/rum`, described below. Nothing in either carries your file.
+
+**What the tests cover.** [`tests/page-claims.spec.ts`](tests/page-claims.spec.ts) redacts a PDF, looks for faces and unpacks a RAR, and checks that every request is a GET with no body, to this origin, with no file name in it. The tests run against a local build, which doesn't have the analytics script, so they say nothing about that part. For the live site, use the network panel.
 
 The only external URLs referenced in the codebase are `schema.org` and `w3.org` (XML/JSON-LD namespace identifiers — not network requests), the site's own canonical URLs, and documentation links in comments and page copy.
 
@@ -29,7 +35,7 @@ The only external URLs referenced in the codebase are `schema.org` and `w3.org` 
 
 **Face detection runs on your device too.** Most tools that offer automatic face blurring upload your photo to a server to find the faces. This one downloads a small open-source model ([YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), MIT) into your browser instead and runs it locally, so the image still never moves. The ONNX runtime's WebAssembly binary is self-hosted for the same reason — it is served from this origin, never a CDN.
 
-**One third-party script: Cloudflare Web Analytics.** latchtools.com runs Cloudflare's cookieless Web Analytics, which Cloudflare adds to pages at the edge (it isn't in this repo, so local builds and the tests don't load it). When you leave a page, it sends one report with the page address, referrer, browser and OS version, load timings and a random per-load ID. Nothing about files, because no tool puts anything in the URL. It sets no cookies and stores nothing in the browser. The [privacy policy](https://latchtools.com/privacy-policy/) lists the exact fields. Apart from that script, everything the site loads, from fonts to codecs, is served from its own origin.
+**One third-party script: Cloudflare Web Analytics.** latchtools.com runs Cloudflare's cookieless Web Analytics, which Cloudflare adds to pages at the edge (it isn't in this repo, so local builds and the tests don't load it). It sends short reports while a page is open and when you leave it. They hold the page address, referrer, browser and OS version, load timings and page size, memory use in some browsers, how quickly the page responded and which part of the page was involved, and a random per-load ID. They hold nothing from your files, and no tool puts file details in the URL. It sets no cookies and stores nothing in the browser. The [privacy policy](https://latchtools.com/privacy-policy/) lists what the reports contain. Apart from that script, everything the site loads, from fonts to codecs, is served from its own origin.
 
 ## Tools
 
@@ -51,10 +57,10 @@ The only external URLs referenced in the codebase are `schema.org` and `w3.org` 
 
 - **No backend touches files.** There is no upload endpoint, no proxy, no file-handling server. The site is fully static.
 - **Image codecs are WebAssembly**, run in the browser: AVIF and JPEG&nbsp;XL via [jSquash](https://github.com/jamsinclair/jSquash), HEIC via [heic2any](https://github.com/alexcorvi/heic2any), EXIF parsing via [exifr](https://github.com/MikeKovarik/exifr).
-- **Redaction is irreversible.** Blur/pixelate/black-box effects are re-rendered at the image's full resolution on export and baked into the pixels — there is no overlay to peel back. See [`src/lib/regions.ts`](src/lib/regions.ts) for the effects and [`src/lib/redact.ts`](src/lib/redact.ts) for the image tools.
+- **Blur, pixelate and black box are not equally strong.** All three are re-rendered at the image's full resolution on export and baked into the pixels, so there is no overlay to peel back. A solid black box replaces what it covers. Blur and pixelation keep an average of it, and short, predictable text such as an account number or a plate can sometimes be worked out from that. Use the black box for anything that identifies someone. The effect applies to every box in the job, not one at a time. See [`src/lib/regions.ts`](src/lib/regions.ts) for the effects and [`src/lib/redact.ts`](src/lib/redact.ts) for the image tools.
 - **PDF redaction destroys the text layer**, rather than covering it. A black rectangle drawn in a PDF editor leaves the words underneath in the file, where copy-paste and text extractors still find them. Here each page is rendered to a canvas, the bars are composited into those pixels, and the PDF is rebuilt from the rasters with [pdf-lib](https://github.com/Hopding/pdf-lib) — so there is no text layer left to recover. See [`src/lib/pdfRedact.ts`](src/lib/pdfRedact.ts).
 - **Face detection is local**, via [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) with self-hosted WebAssembly and the MIT-licensed YuNet model. Detected boxes are only ever _proposals_ — you review, adjust and delete them, and nothing is exported until you press the button. See [`src/lib/detect.ts`](src/lib/detect.ts) and [`public/models/NOTICE.md`](public/models/NOTICE.md).
-- **Heavy libraries are lazy-loaded** only when you first drop a file, so pages stay fast. Nothing is downloaded until you actually use a tool.
+- **Heavy libraries are lazy-loaded** when a tool first needs them, usually when you choose a file, so pages stay fast.
 - **ZIP packaging** for batch downloads happens in-browser via [JSZip](https://github.com/Stuk/jszip).
 
 ## Tech stack

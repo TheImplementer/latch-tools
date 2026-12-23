@@ -19,7 +19,7 @@ import Footer from '../components/Footer.astro';
           Privacy Policy
         </h1>
         <p style="color: var(--text-3); font-family: var(--font-mono); font-size: 13px; margin: 14px 0 40px;">
-          Last updated: 19 November 2026
+          Last updated: 23 December 2026
         </p>
       </div>
     </section>
@@ -64,19 +64,21 @@ import Footer from '../components/Footer.astro';
           <p>
             Latch uses Cloudflare Web Analytics to count page loads and see how fast
             pages load. Cloudflare adds a small script to each page
-            (<code>static.cloudflareinsights.com/beacon.min.js</code>), and when you
-            leave a page it sends one report to <code>latchtools.com/cdn-cgi/rum</code>.
-            That report contains:
+            (<code>static.cloudflareinsights.com/beacon.min.js</code>), which sends short
+            reports to <code>latchtools.com/cdn-cgi/rum</code> while the page is open and
+            when you leave it. Between them they contain:
           </p>
           <ul>
             <li>the address of the page, and the page you came from, if any;</li>
             <li>your browser engine and version, and your operating system version;</li>
-            <li>load timings, such as time to first byte and how long the page took to draw;</li>
-            <li>a random ID for that one page load, made fresh every time.</li>
+            <li>load timings, such as time to first byte and how long the page took to draw, plus the size of the page and the protocol it loaded over;</li>
+            <li>in some browsers, how much memory the page is using;</li>
+            <li>how much the layout moved and how quickly the page responded to a click or a key press, with the name of the part of the page involved, such as the drawing area or a button;</li>
+            <li>a random ID for that one page load, made fresh every time, and an ID for this site that is the same for every visitor.</li>
           </ul>
           <p>
-            It contains nothing about the files you open, their names or sizes, or
-            anything you type or draw in a tool. Latch never puts any of that in a page
+            They contain nothing from the files you open, not their names or sizes, and
+            nothing you type or draw in a tool. Latch never puts any of that in a page
             address, so the address can't carry it either. The script sets no cookies
             and stores nothing in your browser, so it has no way to link one visit
             to the next. We see totals in Cloudflare's dashboard, such as visits per page,
@@ -86,13 +88,31 @@ import Footer from '../components/Footer.astro';
 
           <h2>Third-party scripts</h2>
           <p>
-            The Cloudflare Web Analytics script above is the only script on the site
-            that Latch didn't write. Fonts and every library the tools use are served
-            from latchtools.com itself, so no font service or code CDN is contacted, and
-            there is no advertising or tracking script. When you first use a tool it may
-            fetch more of Latch's own code from latchtools.com, such as the PDF reader or
-            an image codec, but nothing is ever sent back. You can watch this in your
-            browser's network panel.
+            The Cloudflare Web Analytics script above is the only script that comes from
+            another company's server. Fonts and the open-source libraries the tools use are
+            served from latchtools.com itself, so no font service or code CDN is contacted,
+            and there is no advertising script.
+          </p>
+
+          <h2>How to check</h2>
+          <p>
+            Open your browser's developer tools, choose the network panel, and use a tool
+            with a file that isn't private. You will see two kinds of request:
+          </p>
+          <ul>
+            <li>
+              Downloads from latchtools.com, marked GET. A tool fetches its larger parts the
+              first time you need them, such as the PDF reader when you open a PDF, an image
+              codec, the face-finding model, or the code that makes a zip when you save a batch.
+            </li>
+            <li>
+              The analytics script and its reports to <code>/cdn-cgi/rum</code>, marked POST.
+              You can open one and read what it contains.
+            </li>
+          </ul>
+          <p>
+            Neither carries your file. Stay connected while you do this, because a tool can't
+            open a file until its own code has arrived.
           </p>
 
           <h2>Cookies</h2>

@@ -27,9 +27,9 @@ const structuredData = {
       "@type": "HowTo",
       "name": "How to convert an image to Base64",
       "step": [
-        { "@type": "HowToStep", "name": "Add your image", "text": "Drag an image onto the drop zone, or click Browse to pick one from your device." },
-        { "@type": "HowToStep", "name": "Encode locally", "text": "Latch reads the image and encodes it to a Base64 string, which works even offline." },
-        { "@type": "HowToStep", "name": "Pick a format", "text": "Choose a data URI, the raw Base64, a CSS background-image rule, or an HTML img tag." },
+        { "@type": "HowToStep", "name": "Add your image", "text": "Drag an image onto the box above, or click Browse to pick one from your device." },
+        { "@type": "HowToStep", "name": "Encode locally", "text": "Latch reads the image and encodes it to a Base64 string. This works offline too, once the page has loaded." },
+        { "@type": "HowToStep", "name": "Pick a format", "text": "Data URI, raw Base64, a CSS background-image rule, or an HTML img tag." },
         { "@type": "HowToStep", "name": "Copy it", "text": "Hit Copy and paste the string straight into your stylesheet, markup or code." }
       ]
     },
@@ -39,7 +39,7 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Is my image uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Your browser reads and encodes the image locally. Nothing is sent to a server, and the tool keeps working offline once the page has loaded." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Your browser reads and encodes the image locally. It is never sent to a server, and encoding keeps working offline once the page has loaded." }
         },
         {
           "@type": "Question",
@@ -223,13 +223,13 @@ const structuredData = {
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>We encode locally</h4>
-          <p>Latch reads the image and encodes it to a Base64 string, which works even offline.</p>
+          <h4>Encode locally</h4>
+          <p>Latch reads the image and encodes it to a Base64 string. This works offline too, once the page has loaded.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
           <h4>Pick a format</h4>
-          <p>Data URI, raw Base64, a CSS <code>background-image</code> rule, or an HTML <code>&lt;img&gt;</code> tag.</p>
+          <p>Data URI, raw Base64, a CSS <code>background-image</code> rule, or an HTML <code>img</code> tag.</p>
         </div>
         <div class="howto-step">
           <div class="n">4</div>
@@ -276,7 +276,7 @@ const structuredData = {
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
             </span>
           </summary>
-          <p class="faq-a">No. Your browser reads and encodes the image locally. Nothing is sent to a server, and the tool keeps working offline once the page has loaded.</p>
+          <p class="faq-a">No. Your browser reads and encodes the image locally. It is never sent to a server, and encoding keeps working offline once the page has loaded.</p>
         </details>
 
         <details class="faq-item">
@@ -316,7 +316,7 @@ const structuredData = {
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
             </span>
           </summary>
-          <p class="faq-a">Switch the format toggle to CSS for a <code>background-image: url(...)</code> rule, or to HTML for a ready-made <code>&lt;img&gt;</code> tag. Both paste straight into your code and render the image with no extra network request.</p>
+          <p class="faq-a">Switch the format toggle to CSS for a <code>background-image: url(...)</code> rule, or to HTML for a ready-made <code>img</code> tag. Both paste straight into your code and render the image with no extra network request.</p>
         </details>
       </div>
     </div>

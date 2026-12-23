@@ -27,9 +27,9 @@ const structuredData = {
       "@type": "HowTo",
       "name": "How to convert Base64 to an image",
       "step": [
-        { "@type": "HowToStep", "name": "Paste your Base64", "text": "Paste a data URI or a raw Base64 string into the box." },
-        { "@type": "HowToStep", "name": "Decode locally", "text": "Latch turns the string back into an image, and this works offline too." },
-        { "@type": "HowToStep", "name": "Preview and download", "text": "Check the preview, then download the decoded image as a file." }
+        { "@type": "HowToStep", "name": "Paste your Base64", "text": "Paste a full data URI or just the raw Base64 string into the box above." },
+        { "@type": "HowToStep", "name": "Decode locally", "text": "Latch turns the string back into an image. This works offline too, once the page has loaded." },
+        { "@type": "HowToStep", "name": "Preview and download", "text": "Check the preview, then download the decoded image with one click." }
       ]
     },
     {
@@ -38,12 +38,12 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Is anything uploaded?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. The Base64 is decoded entirely in your browser. Nothing is sent to a server, and the tool keeps working offline once the page has loaded." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The Base64 is decoded entirely in your browser. It is never sent to a server, and decoding keeps working offline once the page has loaded." }
         },
         {
           "@type": "Question",
           "name": "Do I need the data: prefix?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. You can paste a full data URI (data:image/png;base64,...) or just the raw Base64. If there's no prefix, Latch detects the image type automatically from the decoded bytes." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. You can paste a full data URI (data:image/png;base64,…) or just the raw Base64. If there's no prefix, Latch detects the image type automatically from the decoded bytes." }
         },
         {
           "@type": "Question",
@@ -179,12 +179,12 @@ const structuredData = {
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>We decode locally</h4>
-          <p>Latch turns the string back into an image, and this works offline too.</p>
+          <h4>Decode locally</h4>
+          <p>Latch turns the string back into an image. This works offline too, once the page has loaded.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Preview &amp; download</h4>
+          <h4>Preview and download</h4>
           <p>Check the preview, then download the decoded image with one click.</p>
         </div>
       </div>
@@ -227,7 +227,7 @@ const structuredData = {
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
             </span>
           </summary>
-          <p class="faq-a">No. The Base64 is decoded entirely in your browser. Nothing is sent to a server, and the tool keeps working offline once the page has loaded.</p>
+          <p class="faq-a">No. The Base64 is decoded entirely in your browser. It is never sent to a server, and decoding keeps working offline once the page has loaded.</p>
         </details>
 
         <details class="faq-item">

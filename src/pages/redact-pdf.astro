@@ -21,9 +21,9 @@ const structuredData = {
       "description": "Black out text in a PDF so it is removed rather than covered: every page is rebuilt with the bars burned into its pixels, so no text remains to copy or extract.",
       "step": [
         { "@type": "HowToStep", "name": "Open your PDF", "text": "Drag your PDF onto the editor, or click Browse to pick it from your device." },
-        { "@type": "HowToStep", "name": "Find or draw what to hide", "text": "Type a name or number into Find and black out, or tick what to look for, such as email addresses, phone numbers or account numbers, and every match gets a box. Drag a box over anything else. You can move, resize or delete any box before you export." },
-        { "@type": "HowToStep", "name": "Check every page", "text": "Use the page strip to review each page. Search cannot see text inside pictures or scans, so look at every page yourself. If the same detail sits in the same place throughout, draw it once and use Copy boxes to all pages." },
-        { "@type": "HowToStep", "name": "Redact and download", "text": "Press Redact and download. Every page is rebuilt with the bars baked into the pixels, so the text underneath is gone rather than covered." }
+        { "@type": "HowToStep", "name": "Find or draw what to hide", "text": "Type a name or number into Find and black out, or tick what to look for, and every match gets a box. Drag a box over anything else. Move, resize or delete any box before you export." },
+        { "@type": "HowToStep", "name": "Check every page", "text": "Use the page strip to review each page. Search can't see text inside pictures or scans, so look at every page yourself. If the same detail sits in the same place throughout, draw it once and use Copy boxes to all pages." },
+        { "@type": "HowToStep", "name": "Create and download the copy", "text": "Press Create redacted PDF. Every page is rebuilt with the bars baked into the pixels, so the text underneath is gone rather than covered. Then press Download redacted PDF." }
       ]
     },
     {
@@ -41,12 +41,12 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Can redacted PDF text be recovered?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Not from a file redacted here. This tool does not draw a box over your text. It renders every page to an image with the blacked-out areas already burned into the pixels, then rebuilds the PDF from those images, and the original text layer is not carried across. There is nothing under the bar to select, copy or extract, because the page is no longer made of text. That is the difference between this and a black rectangle drawn in a PDF editor, where the words are still in the file and come straight back out with copy and paste." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Not from a file redacted here. This tool doesn't draw a box over your text. It renders every page to an image with the blacked-out areas already burned into the pixels, then rebuilds the PDF from those images, and the original text layer is not carried across. There's nothing under the bar to select, copy or extract, because the page is no longer made of text. That's the difference between this and a black rectangle drawn in a PDF editor, where the words are still in the file and come straight back out with copy and paste. Why redacted PDFs leak, with real cases." }
         },
         {
           "@type": "Question",
           "name": "Is my PDF uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. The document is opened, rendered and rebuilt entirely in your browser. There is no upload endpoint to send it to. Once the page has loaded you can disconnect from the network and the tool still works." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The document is opened, rendered and rebuilt entirely in your browser, and there's no upload endpoint to send it to. Stay connected while you work, because the page downloads the code that reads PDFs when you first open one. You can check this in your browser's network panel while you redact: it lists this site's own code arriving and Cloudflare's page statistics, and nothing that carries your PDF." }
         },
         {
           "@type": "Question",
@@ -56,12 +56,12 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Can I redact a PDF on a Mac, iPhone or iPad?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. It runs in the browser, so it works the same in Safari on a Mac, iPhone or iPad as in Chrome, Edge or Firefox on Windows. There is nothing to install. On a phone, drag with one finger to draw a box. A Mac can also redact a PDF in Preview, with Tools, then Redact. The steps, and when that is enough, are on this page." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. It runs in the browser, so it works the same in Safari on a Mac, iPhone or iPad as in Chrome, Edge or Firefox on Windows. There's nothing to install. On a phone, drag with one finger to draw a box. A Mac can also redact a PDF in Preview, with Tools, then Redact. The steps, and when that's enough, are on this page." }
         },
         {
           "@type": "Question",
           "name": "Why can't I select the text in the redacted file?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Because that is what makes it safe. The whole page becomes an image, so no text remains anywhere in the document, including outside the bars. If you could still search a redacted PDF, its words would still be in the file." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Because that's what makes it safe. The whole page becomes an image, so no text remains anywhere in the document, including outside the bars. If you could still search a redacted PDF, its words would still be in the file." }
         },
         {
           "@type": "Question",
@@ -71,27 +71,27 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Does it work on scanned PDFs?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes, and a scan is the simplest case. The page is already an image, so nothing is lost by rebuilding it. Scans often carry an invisible OCR text layer added by the scanner or by Acrobat. That text is searchable and copyable, and rebuilding the page removes it too. If a scan has that layer, Find and black out can search it as well. If it does not, draw the boxes by hand." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes, and a scan is the simplest case. The page is already an image, so nothing is lost by rebuilding it. Scans often carry an invisible OCR text layer added by the scanner or by Acrobat. That text is searchable and copyable, and rebuilding the page removes it too. If a scan has that layer, Find and black out can search it as well. If it doesn't, draw the boxes by hand." }
         },
         {
           "@type": "Question",
           "name": "Can I redact a password-protected PDF?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes, if you know the password. You will be asked for it when you open the file. It is used in your browser to unlock the document and is not sent anywhere. The redacted copy is saved without a password." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes, if you know the password. You'll be asked for it when you open the file. It's used in your browser to unlock the document and isn't sent anywhere. The redacted copy is saved without a password." }
         },
         {
           "@type": "Question",
           "name": "Can I redact several pages at once?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every page keeps its own boxes and the page strip shows which pages you have marked. When the same detail appears in the same position throughout, such as a letterhead, a footer or an address block, draw it once and use Copy boxes to all pages, then check each page, because a box that fits page one may not fit page four." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every page keeps its own boxes, and the page strip shows which pages you've marked. When the same detail appears in the same position throughout, such as a letterhead, a footer or an address block, draw it once and use Copy boxes to all pages, then check each page, because a box that fits page one may not fit page four." }
         },
         {
           "@type": "Question",
           "name": "Can it find and black out text automatically?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Type a name, phrase or number and every match in the document gets a box, or tick what to look for: email addresses, phone numbers, UK sort codes and account numbers, IBANs, card numbers, National Insurance numbers and US Social Security numbers. Each box is fitted to the printed characters on the page, and you can adjust or remove any of them before you export. Search only sees text the PDF contains, so it can't find anything in a scan without a text layer or inside a picture. The tool lists the pages it couldn't read, and you should still check every page." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Type a name, phrase or number into Find and black out and every match in the document gets a box, or tick what to look for: email addresses, phone numbers, UK sort codes and account numbers, IBANs, card numbers, National Insurance numbers and US Social Security numbers. Each box is fitted to the printed characters on the page, and you can adjust or remove any of them before you export. Search only sees text the PDF contains, so it can't find anything in a scan without a text layer or inside a picture. The tool lists the pages it couldn't read, and you should still check every page." }
         },
         {
           "@type": "Question",
           "name": "What happens to the rest of the document?",
-          "acceptedAnswer": { "@type": "Answer", "text": "The output is rebuilt from scratch, so it carries none of the original's hidden extras either: no document metadata, no annotations or comments, no attachments, and no form fields. The visible content stays where it was, at the same page size and orientation." }
+          "acceptedAnswer": { "@type": "Answer", "text": "The output is rebuilt from scratch, so it carries none of the original's hidden extras either: not its title, author or other properties, its annotations or comments, its attachments, or its form fields. The new file has a few properties of its own, which name the software library that built it and the time it was made. The visible content stays where it was, at the same page size and orientation." }
         }
       ]
     }
@@ -153,8 +153,8 @@ const structuredData = {
         </div>
         <div class="howto-step">
           <div class="n">4</div>
-          <h4>Redact and download</h4>
-          <p>Every page is rebuilt with the bars baked into the pixels, so the text underneath is gone rather than covered.</p>
+          <h4>Create and download the copy</h4>
+          <p>Press <em>Create redacted PDF</em>. Every page is rebuilt with the bars baked into the pixels, so the text underneath is gone rather than covered. Then press <em>Download redacted PDF</em>.</p>
         </div>
       </div>
     </div>
@@ -186,7 +186,7 @@ const structuredData = {
         Every page is rendered to a canvas, the black bars are composited into those pixels, and a new PDF is assembled from the finished images. The text layer is never carried across into the file you download. No instruction is left that would draw those words, and there is no object to peel a rectangle away from, because the page is no longer built out of text.
       </p>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
-        Rebuilding the file instead of editing it has a useful side effect. The hidden parts of the original don't come along either. A PDF can carry document metadata, annotations and comments, attachments, form-field values and earlier saved versions of a page without showing you any of them, and each of these has leaked from documents that looked clean. The copy you download has none of them. If nothing on the pages needs hiding, you can <a href="/remove-metadata-from-pdf/" style="color:var(--accent-text);font-weight:600">remove just the metadata from the PDF</a> and keep its text selectable.
+        Rebuilding the file instead of editing it has a useful side effect. The hidden parts of the original don't come along either. A PDF can carry document metadata, annotations and comments, attachments, form-field values and earlier saved versions of a page without showing you any of them, and each of these has leaked from documents that looked clean. The copy you download has none of the original's. It does get properties of its own: the name of the software library that built it and the time it was made. If nothing on the pages needs hiding, you can <a href="/remove-metadata-from-pdf/" style="color:var(--accent-text);font-weight:600">remove just the metadata from the PDF</a> and keep its text selectable.
       </p>
       <h3 style="font-size:17px;margin-top:26px">Finding names and numbers for you</h3>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:10px">
@@ -274,7 +274,7 @@ const structuredData = {
         </details>
         <details class="faq-item">
           <summary class="faq-q">Is my PDF uploaded anywhere?<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></summary>
-          <p class="faq-a">No. The document is opened, rendered and rebuilt entirely in your browser. There's no upload endpoint to send it to. Once the page has loaded you can disconnect from the network and the tool still works.</p>
+          <p class="faq-a">No. The document is opened, rendered and rebuilt entirely in your browser, and there's no upload endpoint to send it to. Stay connected while you work, because the page downloads the code that reads PDFs when you first open one. You can check this in your browser's network panel while you redact: it lists this site's own code arriving and Cloudflare's page statistics, and nothing that carries your PDF.</p>
         </details>
         <details class="faq-item">
           <summary class="faq-q">Can I redact a PDF for free?<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></summary>
@@ -282,7 +282,7 @@ const structuredData = {
         </details>
         <details class="faq-item">
           <summary class="faq-q">Can I redact a PDF on a Mac, iPhone or iPad?<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></summary>
-          <p class="faq-a">Yes. It runs in the browser, so it works the same in Safari on a Mac, iPhone or iPad as in Chrome, Edge or Firefox on Windows. There's nothing to install. On a phone, drag with one finger to draw a box. A Mac can also redact a PDF in Preview, with Tools, then Redact. <a href="#preview" style="color:var(--accent-text);font-weight:600">The steps, and when that's enough</a>, are above.</p>
+          <p class="faq-a">Yes. It runs in the browser, so it works the same in Safari on a Mac, iPhone or iPad as in Chrome, Edge or Firefox on Windows. There's nothing to install. On a phone, drag with one finger to draw a box. A Mac can also redact a PDF in Preview, with Tools, then Redact. <a href="#preview" style="color:var(--accent-text);font-weight:600">The steps, and when that's enough</a>, are on this page.</p>
         </details>
         <details class="faq-item">
           <summary class="faq-q">Why can't I select the text in the redacted file?<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></summary>
@@ -310,7 +310,7 @@ const structuredData = {
         </details>
         <details class="faq-item">
           <summary class="faq-q">What happens to the rest of the document?<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span></summary>
-          <p class="faq-a">The output is rebuilt from scratch, so it carries none of the original's hidden extras either: no document metadata, no annotations or comments, no attachments, and no form fields. The visible content stays where it was, at the same page size and orientation.</p>
+          <p class="faq-a">The output is rebuilt from scratch, so it carries none of the original's hidden extras either: not its title, author or other properties, its annotations or comments, its attachments, or its form fields. The new file has a few properties of its own, which name the software library that built it and the time it was made. The visible content stays where it was, at the same page size and orientation.</p>
         </details>
       </div>
 
