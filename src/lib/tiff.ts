@@ -14,6 +14,8 @@
 // against (through sharp).
 // -----------------------------------------------------------------------
 
+import { loadPart } from "./loadPart";
+
 export type TiffErrorCode =
   | "NOT_TIFF"
   | "BIGTIFF"
@@ -1145,7 +1147,7 @@ interface Utif {
 
 let utif: Promise<Utif> | undefined;
 const loadUtif = () =>
-  (utif ??= import("utif2").then(
+  (utif ??= loadPart(() => import("utif2")).then(
     (m) => ((m as { default?: unknown }).default ?? m) as Utif,
   ));
 

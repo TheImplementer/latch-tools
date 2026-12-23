@@ -4,9 +4,12 @@
 // a damaged file.
 
 import { expect, test, type Page } from "@playwright/test";
+import { makeCr2 } from "./canon-raw-fixtures";
 import { makeEml } from "./email-fixtures";
 import { makeTextPdf } from "./fixtures";
 import { openTool } from "./helpers";
+import { FULL, exifBlock, jpeg, plainJpeg, plainTiff } from "./photo-fixtures";
+import { makeRar } from "./rar-fixtures";
 
 const TITLE = "Part of this tool didn't load";
 const ADVICE = /Your file is fine\..*Check your connection/;
@@ -38,6 +41,21 @@ const tools: { path: string; make: () => Promise<Made>; press?: string }[] = [
   { path: "/pdf-metadata-viewer/", make: pdf },
   { path: "/extract-images-from-pdf/", make: pdf },
   { path: "/eml-to-pdf/", make: eml, press: '[data-el="open-btn"]' },
+  { path: "/tiff-to-jpg/", make: async () => file("scan.tif", await plainTiff(), "image/tiff") },
+  {
+    path: "/cr2-to-jpg/",
+    make: async () => file("IMG_0001.CR2", makeCr2({ jpeg: await plainJpeg(), full: [60, 40] })),
+  },
+  {
+    path: "/rar-to-zip/",
+    make: async () => file("a.rar", makeRar([{ name: "a.txt", data: new Uint8Array([65]) }])),
+    press: '[data-el="convert-btn"]',
+  },
+  {
+    path: "/exif-viewer/",
+    make: async () => file("photo.jpg", await jpeg({ exif: exifBlock(FULL) }), "image/jpeg"),
+    press: '[data-el="show-btn"]',
+  },
 ];
 
 for (const { path, make, press } of tools) {
@@ -93,6 +111,18 @@ test("a damaged PDF is still called damaged", async ({ page }) => {
     await expect(errTitle(page)).toHaveText("We couldn't open that PDF");
     await expect(errTitle(page)).toBeFocused();
   }
+});
+
+test("a crash isn't reported as a lost download", async ({ page }) => {
+  // A worker that runs and then throws, which is how a real crash arrives.
+  await page.route(/rar\.worker/, (r) =>
+    r.fulfill({ contentType: "text/javascript", body: "onmessage = () => { throw new Error('x'); };" }),
+  );
+  await openTool(page, "/rar-to-zip/");
+  await input(page).setInputFiles(file("a.rar", Buffer.from("x")));
+  await page.locator('[data-el="convert-btn"]').click();
+  await expect(errTitle(page)).toHaveText("We couldn't convert that file");
+  await expect(errMessage(page)).toContainText("ran out of memory");
 });
 
 /** Drop a file the way a person does, without waiting for the tool. */

@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import JSZip from "jszip";
 import sharp from "sharp";
 import { DATE, FILLER, makeCr2, makeCr3, PRIVATE, type RawSpec } from "./canon-raw-fixtures";
-import { downloadBytes, openTool, watchOrigins } from "./helpers";
+import { downloadBytes, dropSized, openTool, watchOrigins } from "./helpers";
 
 const PATH = "/cr2-to-jpg/";
 const W = 640;
@@ -203,4 +203,18 @@ test("other files dropped with the photos are left out, and nothing loads early"
   await expect(el(page, "convert-label")).toHaveText("Convert to JPG");
   await el(page, "convert-btn").click();
   expect((await save(page)).name).toBe("b.jpg");
+});
+
+test("the size limit shown is the one that's kept to", async ({ page }) => {
+  await openTool(page, PATH);
+  await expect(page.locator(".dz-hint")).toHaveText("Accepts .cr2 and .cr3 · up to 200 photos, 200 MB each");
+  const limit = 200 * 1024 * 1024;
+  await dropSized(page, { name: "big.cr2", size: limit + 1 });
+  await expect(el(page, "err-code")).toHaveText("FILE_TOO_LARGE");
+  await expect(el(page, "err-list")).toContainText("the limit is 200 MB");
+  await el(page, "retry-btn").click();
+  // Exactly the limit gets as far as being read. There's no photo in it.
+  await dropSized(page, { name: "big.cr2", size: limit, head: "no photo" });
+  await expect(el(page, "err-code")).toHaveText(/./);
+  await expect(el(page, "err-code")).not.toHaveText("FILE_TOO_LARGE");
 });

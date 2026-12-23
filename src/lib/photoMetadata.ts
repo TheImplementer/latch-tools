@@ -17,6 +17,7 @@
 //
 // Loaded lazily, and it loads exifr lazily in turn.
 // -----------------------------------------------------------------------
+import { loadPart } from "./loadPart";
 import {
   ascii,
   collectBlocks,
@@ -98,7 +99,7 @@ export async function readPhotoMetadata(file: Blob): Promise<PhotoMetadata | nul
 
   for (const t of raw.texts) addText(out, t);
   if (raw.tiff.length) {
-    const mod = await import("exifr");
+    const mod = await loadPart(() => import("exifr"));
     const tables: Tables = { keys: mod.tagKeys, values: mod.tagValues };
     // Blocks can turn up inside blocks, so the list may grow as it's read.
     for (let i = 0; i < raw.tiff.length && i < 64; i++) {
