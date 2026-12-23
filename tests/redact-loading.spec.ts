@@ -9,7 +9,7 @@ import {
   makeTestPng,
   makeTextPdf,
 } from "./fixtures";
-import { downloadBytes, dragBox, openTool } from "./helpers";
+import { createCopy, downloadBytes, dragBox, openTool } from "./helpers";
 
 const el = (page: Page, name: string) => page.locator(`[data-el="${name}"]`);
 const panel = (page: Page, name: string) =>
@@ -102,7 +102,7 @@ test("once a PDF is open, losing the connection doesn't stop the export", async 
   await expect(panel(page, "editor")).toBeVisible();
   await cutOff(page);
   await dragBox(page, el(page, "stage"), SECRET_RECT);
-  await el(page, "apply-btn").click();
+  await createCopy(page);
   await expect(panel(page, "done")).toBeVisible();
   const [d] = await Promise.all([
     page.waitForEvent("download"),

@@ -13,6 +13,7 @@ import {
   makeTestPng,
 } from "./fixtures";
 import {
+  createCopy,
   countRed,
   downloadBytes,
   dragBox,
@@ -39,7 +40,7 @@ async function openPdf(page: Page, sizes: [number, number][]) {
 }
 /** Export, and return each page's picture. */
 async function exportPages(page: Page) {
-  await el(page, "apply-btn").click();
+  await createCopy(page);
   await expect(panel(page, "done")).toBeVisible();
   const [d] = await Promise.all([
     page.waitForEvent("download"),
@@ -288,6 +289,9 @@ test("a redaction made without a pointer or a search covers its target", async (
 
   await el(page, "apply-btn").focus();
   await kb.press("Enter");
+  await expect(el(page, "review-title")).toBeFocused();
+  await el(page, "review-create").focus();
+  await kb.press("Enter");
   await expect(panel(page, "done")).toBeVisible();
   await el(page, "download-btn").focus();
   const [d] = await Promise.all([page.waitForEvent("download"), kb.press("Enter")]);
@@ -348,7 +352,7 @@ test("an image can be zoomed and marked the same way", async ({ page }) => {
   await panTo(page, r);
   await drag(page, [r.x, r.y], [r.x + r.w, r.y + r.h]);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
-  await el(page, "apply-btn").click();
+  await createCopy(page);
   await expect(panel(page, "done")).toBeVisible();
   const [d] = await Promise.all([
     page.waitForEvent("download"),

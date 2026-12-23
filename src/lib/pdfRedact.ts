@@ -65,8 +65,15 @@ import {
   type Rect,
 } from "./regions";
 import { createEditorTools, isTouch, toolOf } from "./editorTools";
+import { createCopyPreview } from "./copyPreview";
+import { uniqueName } from "./outputNames";
 import { createPageNav } from "./pageNav";
 import { createPageStrip } from "./pageStrip";
+import {
+  createSearchLog,
+  renderReview,
+  reviewGroups,
+} from "./redactReview";
 import { createHistory } from "./regionHistory";
 import {
   PATTERN_KINDS,
@@ -88,7 +95,14 @@ interface Page {
   regions: Rect[];
 }
 
-type Panel = "drop" | "password" | "editor" | "processing" | "done" | "error";
+type Panel =
+  | "drop"
+  | "password"
+  | "editor"
+  | "review"
+  | "processing"
+  | "done"
+  | "error";
 
 const MAX_SIZE_MB = 100;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
@@ -116,6 +130,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     drop: q('[data-panel="drop"]'),
     password: q('[data-panel="password"]'),
     editor: q('[data-panel="editor"]'),
+    review: q('[data-panel="review"]'),
     processing: q('[data-panel="processing"]'),
     done: q('[data-panel="done"]'),
     error: q('[data-panel="error"]'),
@@ -130,7 +145,6 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const clearBtn = q<HTMLButtonElement>('[data-el="clear-btn"]');
   const applyAllBtn = q<HTMLButtonElement>('[data-el="apply-all-btn"]');
   const applyBtn = q<HTMLButtonElement>('[data-el="apply-btn"]');
-  const applyLabelEl = q('[data-el="apply-label"]');
   const copyNote = q('[data-el="copy-note"]');
   const editorHint = q('[data-el="editor-hint"]');
   const strip = q('[data-el="filmstrip"]');
@@ -147,7 +161,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const pwInput = q<HTMLInputElement>('[data-el="pw-input"]');
   const pwMessage = q('[data-el="pw-message"]');
   const pwCancelBtn = q<HTMLButtonElement>('[data-el="pw-cancel"]');
-  const donePreview = q('[data-el="done-preview"]');
+  const costNote = q('[data-el="cost-note"]');
+  const reviewTitle = q('[data-el="review-title"]');
+  const reviewSearch = q('[data-el="review-search"]');
+  const reviewList = q('[data-el="review-groups"]');
+  const reviewCost = q('[data-el="review-cost"]');
+  const doneOld = q('[data-el="done-old"]');
+  const checkName = q('[data-el="check-name"]');
   const doneTitle = q('[data-el="done-title"]');
   const doneSub = q('[data-el="done-sub"]');
   const doneFile = q('[data-el="done-file"]');
@@ -187,7 +207,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   let active = -1;
   let stageImg: HTMLCanvasElement | null = null;
   let result: { blob: Blob; name: string } | null = null;
-  let doneUrl: string | null = null;
+  /** Names already handed to the browser for this document, lowercased. */
+  let handedOut = new Set<string>();
+  /** The original asks for a password. The copy won't. */
+  let locked = false;
   let cancelled = false;
   let busy = false;
   // Find: each page's text is read once per document and kept, so a second
@@ -211,6 +234,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   } | null = null;
   /** The occurrence each results row last showed. */
   let shownHit = new Map<string, number>();
+  /** What this document's searches covered, and pages they couldn't read. */
+  const searches = createSearchLog();
+  const noText = new Set<number>();
   let docGen = 0;
   // The page on its way to the stage. Until it lands the stage still shows the
   // last one, so nothing may be drawn on it, and edits wait their turn.
@@ -356,12 +382,19 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
     const total = totalRegions();
     applyBtn.disabled = total === 0 || busy || finding;
-    const base = applyLabelEl.dataset.base ?? "Redact & download";
-    const marked = markedPages();
-    applyLabelEl.textContent =
-      pages.length > 1 && marked > 0
-        ? `${base} (${marked}/${pages.length})`
-        : base;
+    // A longer document says this in the review instead.
+    costNote.hidden = pages.length !== 1;
+    costNote.textContent = costNote.hidden ? "" : describeCost();
+  }
+
+  /** What is lost by turning pages into pictures. */
+  function describeCost(): string {
+    return (
+      "Every page of the copy is a picture, so its text can't be selected, searched or read by a screen reader. The file may be larger than the original." +
+      (locked
+        ? " The original needs a password to open, but the copy won't."
+        : "")
+    );
   }
 
   /** What "Copy boxes to all pages" is about to do. */
@@ -493,6 +526,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
 
     opened = next;
+    locked = password !== undefined;
     try {
       await buildPages();
     } catch {
@@ -668,6 +702,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (totalRegions() === 0 || busy) return;
     busy = true;
     cancelled = false;
+    dropCopy();
     const total = pages.length;
 
     procTitle.textContent = `Redacting ${plural(total, "page")}`;
@@ -677,7 +712,6 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (cancelRow) cancelRow.hidden = false;
     setProgress(0, total, `0 of ${total}`);
     widgetTitle.textContent = "Redacting…";
-    const scrolled = window.scrollY;
     showPanel("processing");
     reveal(root, panels.processing);
     // The button that was pressed is gone; say what is happening instead.
@@ -721,7 +755,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
         const stem = (sourceFile?.name ?? "document").replace(/\.pdf$/i, "");
         result = {
           blob: new Blob([out.bytes as BlobPart], { type: "application/pdf" }),
-          name: `${stem}-redacted.pdf`,
+          // Not the name of one that was downloaded before, or the browser
+          // would number this one and leave the two hard to tell apart.
+          name: uniqueName(`${stem}-redacted.pdf`, new Set(handedOut)),
         };
         showDone(out.preview, marked);
       }
@@ -739,36 +775,91 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (!stopped) return;
 
     // Back to the editor, never showError: its only exit is reset(), which
-    // would throw away every box the user drew. Same page, same scroll
-    // position, with focus on the button that starts it again.
+    // would throw away every box the user drew.
+    await backToEditor(stopped);
+  }
+
+  /** Same page, same place, with focus on the button that was pressed. */
+  async function backToEditor(note?: string) {
     showPanel("editor");
     setTitle();
     refresh();
-    window.scrollTo({ top: scrolled, behavior: "instant" });
+    window.scrollTo({ top: editorScroll, behavior: "instant" });
     applyBtn.focus({ preventScroll: true });
     // A live region only speaks about changes made while it is showing.
     await raf();
-    updateHint(stopped);
+    if (note) updateHint(note);
+  }
+
+  // ---- Review ----
+  //
+  // A one-page document goes straight to the export: the page is on screen,
+  // with its boxes. In a longer one, most of it isn't.
+  let editorScroll = 0;
+
+  function create() {
+    if (totalRegions() === 0 || busy || finding) return;
+    editorScroll = window.scrollY;
+    if (pages.length < 2) return void exportPdf();
+    const boxes = pages.map((p) => p.regions.length);
+    renderReview(reviewList, reviewGroups(boxes, noText, searches), boxes, (i) =>
+      void leaveFor(i),
+    );
+    reviewSearch.hidden = searches.any;
+    reviewCost.textContent = describeCost();
+    widgetTitle.textContent = sourceFile?.name ?? "Your PDF";
+    showPanel("review");
+    reviewTitle.focus({ preventScroll: true });
+    reveal(root, panels.review);
+  }
+
+  /** Back to the editor, on a page someone wants to look at again. */
+  async function leaveFor(i: number, note?: string) {
+    showPanel("editor");
+    if (i !== active) await setActive(i);
+    else setTitle();
+    refresh(note);
+    stage.focus({ preventScroll: true });
+    reveal(root, panels.editor);
+  }
+
+  // ---- The finished copy ----
+  const copyPreview = createCopyPreview({
+    figure: q('[data-el="done-preview"]'),
+    nav: q('[data-el="done-nav"]'),
+  });
+
+  /** Forget the last copy, so it can't be downloaded in place of a newer one. */
+  function dropCopy() {
+    result = null;
+    copyPreview.close();
+  }
+
+  function keepEditing() {
+    const at = copyPreview.page();
+    dropCopy();
+    void leaveFor(
+      at,
+      "Your boxes are as you left them. Create a new copy when you've changed them.",
+    );
   }
 
   function showDone(preview: Blob | null, previewPage: number) {
     if (!result) return;
-    if (doneUrl) URL.revokeObjectURL(doneUrl);
-    donePreview.replaceChildren();
-    donePreview.hidden = !preview;
-    if (preview) {
-      doneUrl = URL.createObjectURL(preview);
-      const img = document.createElement("img");
-      img.src = doneUrl;
-      img.alt = `Page ${previewPage + 1} of your redacted PDF`;
-      img.decoding = "async";
-      donePreview.appendChild(img);
-      if (pages.length > 1) {
-        const caption = document.createElement("figcaption");
-        caption.textContent = `Page ${previewPage + 1} of ${pages.length}, the first one with a box`;
-        donePreview.appendChild(caption);
-      }
-    }
+    copyPreview.open(
+      result.blob,
+      preview,
+      previewPage,
+      pages.length,
+      pages.length > 1
+        ? `Page ${previewPage + 1} of ${pages.length}, the first one with a box`
+        : "",
+    );
+    checkName.textContent = result.name;
+    doneOld.hidden = !handedOut.size;
+    doneOld.textContent = handedOut.size
+      ? "This replaces the copy you downloaded earlier. Delete that one, so it isn't sent by mistake."
+      : "";
     doneTitle.textContent = "Your redacted PDF is ready";
     doneSub.textContent =
       `${pl(totalRegions(), "box", "boxes")} on ` +
@@ -1099,8 +1190,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
         try {
           const pt = (textCache[i] ??= await readPageText(page));
           if (gen !== docGen) break;
-          if (pt.readable === "garbled" || (pt.readable === "none" && (await pageHasInk(i))))
+          if (pt.readable === "garbled" || (pt.readable === "none" && (await pageHasInk(i)))) {
             unreadable.push(i + 1);
+            noText.add(i);
+          }
           const found = findMatches(pt.text, query, kinds, pt.mayWrap);
           if (found.length) {
             // Boxes are fitted to the ink at twice the editor's resolution:
@@ -1166,6 +1259,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     finding = false;
     stopFind = false;
     findLabel.textContent = "Find & black out";
+    searches.add(query, kinds, searched);
 
     const stoppedEarly = searched < pages.length;
     const what = query && !kinds.length ? `“${query}”` : "anything";
@@ -1208,6 +1302,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     history.reset();
     textCache = [];
     foundInfo = new Map();
+    searches.reset();
+    noText.clear();
+    handedOut = new Set();
+    locked = false;
+    dropCopy();
     resetFindUi();
     for (const p of pages) if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl);
     pages = [];
@@ -1226,12 +1325,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     await releaseDoc();
     sourceFile = null;
     active = -1;
-    result = null;
     editor.setSelected(-1);
-    if (doneUrl) {
-      URL.revokeObjectURL(doneUrl);
-      doneUrl = null;
-    }
     strip.hidden = true;
     pageStrip.clear();
     tools.view.reset();
@@ -1283,7 +1377,14 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }),
   );
 
-  applyBtn.addEventListener("click", () => void exportPdf());
+  applyBtn.addEventListener("click", create);
+  q('[data-el="review-create"]').addEventListener("click", () =>
+    void exportPdf(),
+  );
+  q('[data-el="review-back"]').addEventListener("click", () =>
+    void backToEditor(),
+  );
+  q('[data-el="keep-editing-btn"]').addEventListener("click", keepEditing);
   findBtn.addEventListener("click", () => void runFind());
   findForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1298,6 +1399,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   downloadBtn.addEventListener("click", () => {
     if (!result) return;
     saveBlob(result.blob, result.name);
+    handedOut.add(result.name.toLowerCase());
     // All the page can know is that it asked. The browser may still prompt,
     // block it, or be told to cancel.
     doneStatus.textContent = `Download started: ${result.name}. If it doesn't appear in your downloads, press Download again.`;

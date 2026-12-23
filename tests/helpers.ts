@@ -399,3 +399,15 @@ export async function renderSamples(
     },
   );
 }
+
+/**
+ * Press "Create redacted PDF", and again in the review that a document of
+ * more than one page shows first.
+ */
+export async function createCopy(page: Page): Promise<void> {
+  const panel = (name: string) => page.locator(`[data-panel="${name}"]`);
+  await page.locator('[data-el="apply-btn"]').click();
+  await expect(panel("editor")).toBeHidden();
+  if (await panel("review").isVisible())
+    await page.locator('[data-el="review-create"]').click();
+}

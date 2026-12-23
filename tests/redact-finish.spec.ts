@@ -10,7 +10,14 @@ import {
   extractText,
   makeDisplacedPdf,
 } from "./fixtures";
-import { downloadBytes, dragBox, inset, openTool, sampleRect } from "./helpers";
+import {
+  createCopy,
+  downloadBytes,
+  dragBox,
+  inset,
+  openTool,
+  sampleRect,
+} from "./helpers";
 
 const A4: [number, number] = [595, 842];
 const el = (page: Page, name: string) => page.locator(`[data-el="${name}"]`);
@@ -54,7 +61,7 @@ for (const viewport of [
     // On a phone the bar with the button is fixed over the bottom of a long
     // page. Read to its end, then press.
     await el(page, "copy-note").scrollIntoViewIfNeeded();
-    await el(page, "apply-btn").click();
+    await createCopy(page);
     await expect(panel(page, "done")).toBeVisible();
 
     await expect(el(page, "done-title")).toBeFocused();
@@ -80,7 +87,7 @@ test("the result counts marked pages, names the file and previews a marked page"
   await expect(el(page, "apply-label")).toHaveText("Create redacted PDF");
   await goTo(page, 2, 2);
   await dragBox(page, el(page, "stage"), DISPLACED_RECTS.manual);
-  await el(page, "apply-btn").click();
+  await createCopy(page);
   await expect(panel(page, "done")).toBeVisible();
 
   await expect(el(page, "done-sub")).toContainText("1 box on 1 of 2 pages");
@@ -131,7 +138,7 @@ test("Do another restores the page's heading and takes the same file", async ({
   await expect(el(page, "widget-title")).toHaveText("Redact your statement");
   await choose(page);
   await dragBox(page, el(page, "stage"), DISPLACED_RECTS.name1);
-  await el(page, "apply-btn").click();
+  await createCopy(page);
   await expect(panel(page, "done")).toBeVisible();
   await download(page);
 
@@ -145,7 +152,7 @@ test("Do another restores the page's heading and takes the same file", async ({
   await expect(el(page, "undo-btn")).toBeDisabled();
   await expect(page.locator(".strip-badge")).toHaveCount(0);
   await dragBox(page, el(page, "stage"), DISPLACED_RECTS.name1);
-  await el(page, "apply-btn").click();
+  await createCopy(page);
   await expect(panel(page, "done")).toBeVisible();
   // The last job's "Download again" is not this file's.
   await expect(el(page, "download-label")).toHaveText("Download redacted PDF");
@@ -169,6 +176,7 @@ test("a stopped export keeps the boxes and the page, and can be run again", asyn
     const at = (n: string) =>
       document.querySelector<HTMLElement>(`[data-el="${n}"]`)!;
     at("apply-btn").click();
+    at("review-create").click();
     at("cancel").click();
   });
   await expect(el(page, "editor-hint")).toHaveText(
@@ -180,7 +188,7 @@ test("a stopped export keeps the boxes and the page, and can be run again", asyn
   await expect(page.locator('[data-thumb="1"] .strip-badge')).toHaveText("1");
   await expect(page.locator('[data-thumb="4"] .strip-badge')).toHaveText("1");
 
-  await el(page, "apply-btn").click();
+  await createCopy(page);
   await expect(panel(page, "done")).toBeVisible();
   await expect(el(page, "done-sub")).toContainText("2 boxes on 2 of 8 pages");
   const { bytes } = await download(page);

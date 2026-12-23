@@ -13,6 +13,7 @@ import {
   makeTaxFormPdf,
 } from "./fixtures";
 import {
+  createCopy,
   downloadBytes,
   inset,
   openTool,
@@ -56,7 +57,7 @@ for (const flatten of [false, true]) {
     await expect(page.locator('[data-el="apply-label"]')).toHaveText(
       "Create redacted PDF",
     );
-    await page.locator('[data-el="apply-btn"]').click();
+    await createCopy(page);
     await expect(page.locator('[data-panel="done"]')).toBeVisible();
     const [download] = await Promise.all([
       page.waitForEvent("download"),

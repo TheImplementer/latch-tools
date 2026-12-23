@@ -22,6 +22,7 @@ import {
   makeTextPdf,
 } from "./fixtures";
 import {
+  createCopy,
   countCast,
   countRed,
   downloadBytes,
@@ -69,7 +70,7 @@ async function find(page: Page, query: string, kinds: string[]) {
 }
 
 async function exportPdf(page: Page): Promise<Uint8Array> {
-  await page.locator('[data-el="apply-btn"]').click();
+  await createCopy(page);
   await expect(page.locator('[data-panel="done"]')).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),

@@ -11,6 +11,7 @@ import BoxPanel from './BoxPanel.astro';
 import EarlyFiles from './EarlyFiles.astro';
 import FindPanel from './FindPanel.astro';
 import PageNav from './PageNav.astro';
+import RedactReview from './RedactReview.astro';
 import type { PatternKind } from '../lib/findPatterns';
 
 export interface Props {
@@ -182,11 +183,12 @@ const surface = isPdf ? 'page' : 'image';
           <div class="opt" data-el="quality-row">
             <label for="redact-quality">Quality</label>
             <select class="qsel" id="redact-quality" data-el="quality">
-              <option value="standard" selected>Standard · 150 DPI</option>
-              <option value="high">High · 300 DPI</option>
+              <option value="standard" selected>Standard, for screen and email (150 DPI)</option>
+              <option value="high">High, for printing (300 DPI)</option>
             </select>
           </div>
         )}
+        {isPdf && <p class="copy-note" data-el="cost-note" hidden></p>}
         <div class="redact-tool-actions">
           {detect && (
             <button class="btn-icon-text is-detect" type="button" data-el="detect-btn" disabled hidden>
@@ -216,6 +218,8 @@ const surface = isPdf ? 'page' : 'image';
       </div>
     </div>
   </div>
+
+  {isPdf && <RedactReview applyLabel={applyLabel} />}
 
   <!-- STATE: processing -->
   <div data-panel="processing" class="widget-state" hidden>
@@ -265,13 +269,21 @@ const surface = isPdf ? 'page' : 'image';
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"></path></svg>
         Do another
       </button>
+      <button class="btn btn-secondary" type="button" data-el="keep-editing-btn">Keep editing</button>
       <button class="btn btn-primary grow" type="button" data-el="download-btn">
         <span data-el="download-label">Download</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
       </button>
     </div>
     <p class="done-status" data-el="done-status" role="status"></p>
+    <p class="done-note" data-el="done-old" hidden></p>
+    {isPdf && (
+      <p class="done-note">
+        Look through its pages below. You can also open the <a href="/check-pdf-redaction/" target="_blank" rel="noopener">PDF redaction checker</a> in a new tab and choose <span data-el="check-name"></span>. It looks for text still under a box, but it can't tell you if something was never covered.
+      </p>
+    )}
     <figure class="result-preview" data-el="done-preview"></figure>
+    {isPdf && <PageNav name="done-nav" label="Pages of the redacted PDF" />}
   </div>
 
   <!-- STATE: error -->
@@ -750,6 +762,29 @@ const surface = isPdf ? 'page' : 'image';
     line-height: 1.45;
     color: var(--text-2);
     overflow-wrap: anywhere;
+  }
+  .done-note {
+    margin: 12px 4px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .done-note a {
+    color: var(--accent-text);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+  .done-note[hidden] {
+    display: none;
+  }
+  /* Large enough to read what is left on the page. */
+  .result-preview :global(img),
+  .result-preview :global(canvas) {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: max(420px, calc(100svh - 160px));
   }
   .done-actions ~ .result-preview {
     margin: 18px 0 0;

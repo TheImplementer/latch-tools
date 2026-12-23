@@ -152,6 +152,7 @@ export function initRedactWidget(root: HTMLElement): void {
   const doneTitle = q('[data-el="done-title"]');
   const doneSub = q('[data-el="done-sub"]');
   const doneFile = q('[data-el="done-file"]');
+  const doneOld = q('[data-el="done-old"]');
   const doneActions = q('[data-el="done-actions"]');
   const doneStatus = q('[data-el="done-status"]');
   const downloadBtn = q('[data-el="download-btn"]');
@@ -181,6 +182,9 @@ export function initRedactWidget(root: HTMLElement): void {
   let strength = defaultStrength;
   let results: Result[] = [];
   let doneUrl: string | null = null;
+  /** Names already handed to the browser for these images, lowercased. */
+  let handedOut = new Set<string>();
+  let zipName = "";
   let detectBusy = false;
   let detectCancelled = false;
   // Set when the runtime can't start at all — retrying won't help, so the
@@ -986,7 +990,9 @@ export function initRedactWidget(root: HTMLElement): void {
     await raf();
 
     results = [];
-    const taken = new Set<string>();
+    // Not the name of one downloaded before, or the browser would number this
+    // one and leave the two hard to tell apart.
+    const taken = new Set(handedOut);
     let at = 0;
     try {
       for (let i = 0; i < pending.length; i++) {
@@ -1033,6 +1039,15 @@ export function initRedactWidget(root: HTMLElement): void {
     img.decoding = "async";
     donePreview.appendChild(img);
 
+    zipName = uniqueName(
+      `${EFFECT_SUFFIX[effect]}-images.zip`,
+      new Set(handedOut),
+    );
+    doneOld.hidden = !handedOut.size;
+    doneOld.textContent = handedOut.size
+      ? "This replaces what you downloaded earlier. Delete that, so it isn't sent by mistake."
+      : "";
+
     const areas = results.reduce((n, r) => n + r.areas, 0);
     const bytes = results.reduce((n, r) => n + r.blob.size, 0);
     const batch = results.length > 1;
@@ -1051,7 +1066,7 @@ export function initRedactWidget(root: HTMLElement): void {
       : "Your image is ready";
     doneSub.textContent = notes.join(" ");
     doneFile.textContent = batch
-      ? `${zipName()} · ${results.length} files · ${formatBytes(bytes)}`
+      ? `${zipName} · ${results.length} files · ${formatBytes(bytes)}`
       : `${first.name} · ${formatBytes(bytes)}`;
     doneStatus.textContent = "";
     downloadLabelEl.textContent = batch ? "Download all (.zip)" : "Download";
@@ -1061,13 +1076,32 @@ export function initRedactWidget(root: HTMLElement): void {
     reveal(root, doneActions);
   }
 
-  const zipName = () => `${EFFECT_SUFFIX[effect]}-images.zip`;
+  /** Back to the boxes. The finished files go, so an old one can't be taken. */
+  function keepEditing() {
+    results = [];
+    dropPreview();
+    showPanel("editor");
+    setTitle();
+    refresh(
+      "Your boxes are as you left them. Finish again when you've changed them.",
+    );
+    stage.focus({ preventScroll: true });
+    reveal(root, panels.editor);
+  }
+  q('[data-el="keep-editing-btn"]').addEventListener("click", keepEditing);
+
+  function dropPreview() {
+    donePreview.replaceChildren();
+    if (doneUrl) URL.revokeObjectURL(doneUrl);
+    doneUrl = null;
+  }
 
   function saveBlob(blob: Blob, name: string) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = name;
     a.click();
+    handedOut.add(name.toLowerCase());
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
@@ -1100,8 +1134,8 @@ export function initRedactWidget(root: HTMLElement): void {
       }
       return;
     }
-    saveBlob(zipBlob, zipName());
-    started(zipName());
+    saveBlob(zipBlob, zipName);
+    started(zipName);
   }
   downloadBtn.addEventListener("click", () => void download());
 
@@ -1109,6 +1143,7 @@ export function initRedactWidget(root: HTMLElement): void {
   function releaseItems() {
     for (const it of items) if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl);
     items = [];
+    handedOut = new Set();
   }
   function reset() {
     releaseItems();
@@ -1119,10 +1154,7 @@ export function initRedactWidget(root: HTMLElement): void {
     stageImg = null;
     editor.setSelected(-1);
     results = [];
-    if (doneUrl) {
-      URL.revokeObjectURL(doneUrl);
-      doneUrl = null;
-    }
+    dropPreview();
     strip.hidden = true;
     pageStrip.clear();
     tools.view.reset();

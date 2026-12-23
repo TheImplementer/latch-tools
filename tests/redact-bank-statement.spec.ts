@@ -15,6 +15,7 @@ import {
   makeTextPdf,
 } from "./fixtures";
 import {
+  createCopy,
   downloadBytes,
   dragBox,
   inset,
@@ -51,7 +52,7 @@ test("a statement redacted on its own page loses the covered text", async ({
     "Create redacted PDF",
   );
 
-  await page.locator('[data-el="apply-btn"]').click();
+  await createCopy(page);
   await expect(page.locator('[data-panel="done"]')).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
