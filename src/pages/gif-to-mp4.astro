@@ -585,6 +585,11 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
     }
     $('done-note').textContent = `${sizes} The preview loops, but the file itself stops at the end.`;
 
+    // Its size up front, or the page moves when the video loads and a click on
+    // the button at that moment misses it.
+    // 420 is the max-height in the styles below.
+    preview.style.aspectRatio = `${made.width} / ${made.height}`;
+    preview.style.width = `${Math.min(made.width, (420 * made.width) / made.height)}px`;
     preview.src = result.url;
     show('done', 'Ready to download');
     $('download-btn').focus({ preventScroll: true });
