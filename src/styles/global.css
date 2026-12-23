@@ -325,6 +325,22 @@ button {
   }
 }
 
+/* ---- JavaScript is off (Layout's noscript) ---- */
+.noscript {
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+  text-wrap: pretty;
+}
+/* A guide has nothing to run, so there's nothing to explain. */
+body:not(:has(.widget, .tool-finder)) .noscript {
+  display: none;
+}
+
 /* ---- Trust note (single privacy banner, stated once per page) ---- */
 .trust {
   width: fit-content;
