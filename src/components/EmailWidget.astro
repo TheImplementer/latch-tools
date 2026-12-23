@@ -1,4 +1,5 @@
 ---
+import EarlyFiles from './EarlyFiles.astro';
 // The opener on /eml-to-pdf/, /msg-to-pdf/ and /winmail-dat-opener/. All three
 // open any of the files; they differ in wording, and the winmail.dat page puts
 // the attachments first because they are what people come for.
@@ -114,6 +115,7 @@ const words = {
       </div>
     </section>
     <p class="ew-status" data-el="status" role="status"></p>
+    <p class="ew-next" data-el="next" hidden>Want to pass it on without everyone's details? <a class="prose-link" href="/redact-outlook-email/">Black out names and addresses in the PDF</a> first.</p>
     <div class="actions">
       <button class="btn btn-secondary" type="button" data-el="again-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"></path></svg>
@@ -147,10 +149,14 @@ const words = {
   </div>
 
   <input type="file" data-el="file-input" accept=".eml,.msg,.oft,.dat,.emlx,message/rfc822,application/vnd.ms-outlook,application/ms-tnef" hidden aria-hidden="true" />
+  <EarlyFiles />
 </div>
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
+  import { uniqueName } from '../lib/outputNames';
+  import { workerDidNotLoad } from '../lib/didNotLoad';
   import type { Attachment, Email } from '../lib/email';
   import type { Reply } from '../lib/email.worker';
 
@@ -165,6 +171,8 @@ const words = {
   /** The email on screen last, with the ones it was attached to before it. */
   let trail: { email: Email; name: string }[] = [];
   let worker: Worker | undefined;
+  /** Attachments that aren't already part of the message on screen. */
+  let separate = 0;
   /** Goes up whenever the work in hand is dropped, so late answers are ignored. */
   let session = 0;
 
@@ -195,7 +203,9 @@ const words = {
   };
 
   function fail(code: string, message: string) {
-    el('err-message').textContent = message;
+    const missing = code === 'LOAD_FAILED';
+    el('err-title').textContent = missing ? LOAD_FAILED_TITLE : "We couldn't open that file";
+    el('err-message').textContent = missing ? LOAD_FAILED_MESSAGE : message;
     el('err-code').textContent = code;
     show('error', 'Something went wrong');
     el('err-title').focus();
@@ -263,12 +273,12 @@ const words = {
         void render();
       }
     };
-    worker.onerror = () => {
+    worker.onerror = (e) => {
       if (mine !== session) return;
       finish();
       fail(
-        'WORKER_STOPPED',
-        'The reader stopped, most likely because the browser ran out of memory or lost its connection while loading. Reload the page and try again.',
+        workerDidNotLoad(e) ? 'LOAD_FAILED' : 'WORKER_STOPPED',
+        'The reader stopped, most likely because the browser ran out of memory. Reload the page and try again.',
       );
     };
     worker.postMessage(file);
@@ -279,9 +289,15 @@ const words = {
   async function render() {
     const mine = ++session;
     const { email } = trail.at(-1)!;
-    const { emailDocument, emailFrame, prepareEmail } = await import('../lib/emailHtml');
-    const { formatAddress, formatDate } = await import('../lib/emailFormat');
+    let parts;
+    try {
+      parts = await loadPart(() => Promise.all([import('../lib/emailHtml'), import('../lib/emailFormat')]));
+    } catch {
+      if (mine === session) fail('LOAD_FAILED', '');
+      return;
+    }
     if (mine !== session) return;
+    const [{ emailDocument, emailFrame, prepareEmail }, { formatAddress, formatDate }] = parts;
     const ready = prepareEmail(email);
     const hasMessage = Boolean(email.html || email.text.trim());
 
@@ -350,6 +366,7 @@ const words = {
     el<HTMLDetailsElement>('headers-box').open = false;
     el('headers').textContent = email.headers;
     el('status').textContent = '';
+    el('next').hidden = true;
     show('view', winmail ? 'File opened' : 'Email opened');
     // A list long enough to scroll has to be reachable from the keyboard.
     const people = el('people');
@@ -363,6 +380,7 @@ const words = {
     // Pictures already visible in the message go last.
     const all = [...email.attachments].sort((a, b) => Number(inline.has(a)) - Number(inline.has(b)));
     const own = all.filter((a) => !inline.has(a)).length;
+    separate = all.filter((a) => !inline.has(a) && (a.bytes || a.message)).length;
     el('files-section').hidden = !all.length;
     el('files-title').textContent = own
       ? `${own} attachment${own === 1 ? '' : 's'}`
@@ -432,11 +450,7 @@ const words = {
       for (const a of email.attachments) {
         if (!a.bytes) continue;
         // Two files can share a name in an email, but not in a ZIP.
-        const [, stem, ext] = /^(.*?)(\.[^.]*)?$/s.exec(a.name)!;
-        let unique = a.name;
-        for (let n = 2; taken.has(unique.toLowerCase()); n++) unique = `${stem} (${n})${ext ?? ''}`;
-        taken.add(unique.toLowerCase());
-        zip.file(unique, a.bytes);
+        zip.file(uniqueName(a.name, taken), a.bytes);
       }
       const { safeName } = await import('../lib/email');
       save(await zip.generateAsync({ type: 'blob' }), `${safeName(base(name), 'email')}-attachments.zip`);
@@ -458,9 +472,11 @@ const words = {
     button.disabled = true;
     label.textContent = 'Making the PDF…';
     el('status').textContent = '';
+    el('next').hidden = true;
     try {
-      const { emailToPdf } = await import('../lib/emailPdf');
-      const { safeName } = await import('../lib/email');
+      const [{ emailToPdf }, { safeName }] = await loadPart(() =>
+        Promise.all([import('../lib/emailPdf'), import('../lib/email')]),
+      );
       const { bytes, pages } = await emailToPdf(
         email,
         paper.value as 'a4' | 'letter',
@@ -470,9 +486,20 @@ const words = {
       if (mine !== session) return;
       const pdfName = `${safeName(base(name), 'email')}.pdf`;
       save(bytes, pdfName, 'application/pdf');
-      el('status').textContent = `Saved ${pdfName} · ${pages} page${pages === 1 ? '' : 's'}, ${size(bytes.length)}`;
+      el('status').textContent =
+        `Saved ${pdfName} · ${pages} page${pages === 1 ? '' : 's'}, ${size(bytes.length)}.` +
+        (separate === 1
+          ? " The attachment isn't in the PDF, so save that separately if you need it."
+          : separate
+            ? ` The ${separate} attachments aren't in the PDF, so save those separately if you need them.`
+            : '');
+      el('next').hidden = false;
     } catch (e) {
       if (mine !== session) return;
+      if (e instanceof PartLoadError) {
+        el('status').textContent = LOAD_FAILED_MESSAGE;
+        return;
+      }
       const { EmailError } = await import('../lib/email');
       el('status').textContent =
         e instanceof EmailError
@@ -671,6 +698,12 @@ const words = {
     line-height: 1.5;
     color: var(--text-2);
     overflow-wrap: anywhere;
+  }
+  .ew-next {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
   }
   .ew-status:empty {
     display: none;

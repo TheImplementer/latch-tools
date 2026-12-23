@@ -10,6 +10,8 @@
 // and the handwriting fonts in ./signatureFonts only when the Type tab opens.
 // -----------------------------------------------------------------------
 
+import { loadPart } from "./loadPart";
+
 export type Ink = "black" | "blue";
 
 /** Near-black and a ballpoint blue; pure #000 looks harsh next to page text. */
@@ -527,7 +529,13 @@ export function initSignatureDialog(
     const token = ++typeToken;
     const text = typeInput.value.trim();
     const shown = text || "Your name";
-    if (!fontsMod) fontsMod = await import("./signatureFonts");
+    try {
+      fontsMod ??= await loadPart(() => import("./signatureFonts"));
+    } catch {
+      say("The handwriting styles didn't load. You can draw your signature or upload a picture of it instead.");
+      return;
+    }
+    say("");
     const mod = fontsMod;
     const loaded = await Promise.all(
       mod.SIGNATURE_FONTS.map((f) => mod.ensureFont(f, shown)),

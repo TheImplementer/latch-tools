@@ -16,6 +16,7 @@ import {
   type PageNotes,
   type TiffPage,
 } from "./tiff";
+import { LOAD_FAILED_MESSAGE, PartLoadError } from "./loadPart";
 
 export type OutputFormat = "jpg" | "png";
 
@@ -118,6 +119,9 @@ async function convert(job: Extract<Request, { type: "convert" }>) {
 function explain(err: unknown): Failure {
   if (err instanceof TiffError)
     return { code: err.code, message: err.message, kind: err.kind };
+  // The JPEG decoder is fetched only for the TIFFs that need it.
+  if (err instanceof PartLoadError)
+    return { code: "LOAD_FAILED", message: LOAD_FAILED_MESSAGE };
   if (err instanceof EncodeError)
     return { code: err.code, message: err.message };
   // Asking for more memory than there is arrives as a RangeError.

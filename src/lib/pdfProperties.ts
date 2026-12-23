@@ -33,6 +33,7 @@ import {
   xmpDate,
   type Findings,
 } from "./pdfMetadata";
+import { loadPart } from "./loadPart";
 import type { PDFDict, PDFDocument, PDFObject, PDFRef } from "pdf-lib";
 
 type Lib = typeof import("pdf-lib");
@@ -321,7 +322,7 @@ function readDoc(lib: Lib, doc: PDFDocument, bytes: Uint8Array): Reading {
  * read, i.e. already decrypted.
  */
 export async function read(bytes: Uint8Array): Promise<Reading> {
-  const lib = await import("pdf-lib");
+  const lib = await loadPart(() => import("pdf-lib"));
   const doc = await lib.PDFDocument.load(bytes, { updateMetadata: false });
   return readDoc(lib, doc, bytes);
 }
@@ -361,7 +362,7 @@ export async function edit(
   edits: Partial<Record<Field, string>>,
   now = new Date(),
 ): Promise<EditResult> {
-  const lib = await import("pdf-lib");
+  const lib = await loadPart(() => import("pdf-lib"));
   const doc = await lib.PDFDocument.load(bytes, { updateMetadata: false });
   const ctx = doc.context;
   const pagesBefore = doc.getPageCount();

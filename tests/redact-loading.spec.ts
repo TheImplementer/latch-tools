@@ -43,6 +43,8 @@ test("offline, a good PDF isn't called damaged, and reloading fixes it", async (
 
   // Another file would fail the same way, so that isn't what's offered.
   const reload = page.getByRole("button", { name: "Reload the page" });
+  // One button, not the editor's and the shared one side by side.
+  await expect(reload).toHaveCount(1);
   await expect(reload).toBeVisible();
   await expect(
     panel(page, "error").getByRole("button", { name: "Try another file" }),
