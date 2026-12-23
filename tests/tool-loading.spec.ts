@@ -7,6 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { makeCr2 } from "./canon-raw-fixtures";
 import { makeEml } from "./email-fixtures";
 import { makeTextPdf } from "./fixtures";
+import { threeColourGif } from "./gif-fixtures";
 import { openTool } from "./helpers";
 import { FULL, exifBlock, jpeg, plainJpeg, plainTiff } from "./photo-fixtures";
 import { makeRar } from "./rar-fixtures";
@@ -21,6 +22,7 @@ const file = (name: string, bytes: Uint8Array, mimeType = ""): Made => ({
   buffer: Buffer.from(bytes),
 });
 const pdf = async () => file("report.pdf", await makeTextPdf(1), "application/pdf");
+const gif = async () => file("cat.gif", threeColourGif(), "image/gif");
 const eml = async () => file("note.eml", makeEml({ text: "Hello there", headers: [] } as never));
 
 const input = (page: Page) => page.locator('[data-el="file-input"], #file-input').first();
@@ -33,18 +35,25 @@ const errMessage = (page: Page) => page.locator('[data-el="err-message"], [data-
  */
 const cutOff = (page: Page) => page.context().route(/^https?:/, (r) => r.abort());
 
+/** The panel each tool reaches once its heavy code has run. */
+const WORKED = [
+  ...["editor", "options", "view", "done"].map((p) => `[data-panel="${p}"]`),
+  ...["#state-ready", "#state-work"],
+].join(", ");
+
 /** Every tool that downloads something between choosing a file and the result. */
-const tools: { path: string; make: () => Promise<Made>; press?: string }[] = [
+const tools: { path: string; make: () => Promise<Made>; press?: string; worked?: string }[] = [
   { path: "/sign-pdf/", make: pdf },
   { path: "/flatten-pdf/", make: pdf },
   { path: "/remove-metadata-from-pdf/", make: pdf },
   { path: "/pdf-metadata-viewer/", make: pdf },
   { path: "/extract-images-from-pdf/", make: pdf },
   { path: "/eml-to-pdf/", make: eml, press: '[data-el="open-btn"]' },
-  { path: "/tiff-to-jpg/", make: async () => file("scan.tif", await plainTiff(), "image/tiff") },
+  { path: "/tiff-to-jpg/", make: async () => file("scan.tif", await plainTiff(), "image/tiff"), worked: '[data-panel="selected"]' },
   {
     path: "/cr2-to-jpg/",
     make: async () => file("IMG_0001.CR2", makeCr2({ jpeg: await plainJpeg(), full: [60, 40] })),
+    worked: '[data-panel="selected"]',
   },
   {
     path: "/rar-to-zip/",
@@ -56,9 +65,12 @@ const tools: { path: string; make: () => Promise<Made>; press?: string }[] = [
     make: async () => file("photo.jpg", await jpeg({ exif: exifBlock(FULL) }), "image/jpeg"),
     press: '[data-el="show-btn"]',
   },
+  { path: "/gif-compressor/", make: gif },
+  { path: "/gif-speed-changer/", make: gif },
+  { path: "/gif-to-frames/", make: gif },
 ];
 
-for (const { path, make, press } of tools) {
+for (const { path, make, press, worked = WORKED } of tools) {
   test(`${path} offline: a failed download isn't blamed on the file`, async ({ page }) => {
     await openTool(page, path);
     await cutOff(page);
@@ -66,8 +78,43 @@ for (const { path, make, press } of tools) {
     if (press) await page.locator(press).click();
     await expect(errTitle(page)).toHaveText(TITLE);
     await expect(errMessage(page)).toHaveText(ADVICE);
+    await expect(page.locator("[data-reload]:visible")).toHaveCount(1);
+  });
+
+  // Browsers remember a failed import(), and WebKit can go on failing after a
+  // plain reload. The button has to get past both.
+  test(`${path} works again after its reload button is pressed`, async ({ page }) => {
+    const made = await make();
+    await openTool(page, path);
+    await cutOff(page);
+    await input(page).setInputFiles(made);
+    if (press) await page.locator(press).click();
+    const reload = page.locator("[data-reload]:visible");
+    await expect(reload).toHaveText("Reload the page");
+
+    // Still offline: say so, and don't lose the page to a browser error.
+    await reload.click();
+    await expect(reload).toHaveText(/Still not connected/);
+    await expect(errTitle(page)).toBeVisible();
+
+    await page.context().unroute(/^https?:/);
+    await Promise.all([page.waitForEvent("load"), reload.click()]);
+    await page.locator('[data-ready="true"]').first().waitFor({ state: "attached" });
+    await input(page).setInputFiles(made);
+    if (press) await page.locator(press).click();
+    await expect(page.locator(worked).filter({ visible: true })).toHaveCount(1);
+    await expect(errTitle(page)).toBeHidden();
   });
 }
+
+test("GIF to MP4 offline: a failed download isn't blamed on the file", async ({ page }) => {
+  await openTool(page, "/gif-to-mp4/");
+  test.skip(await page.locator("#state-unsupported").isVisible(), "no H.264 encoder here");
+  await cutOff(page);
+  await input(page).setInputFiles(await gif());
+  await expect(errTitle(page)).toHaveText(TITLE);
+  await expect(errMessage(page)).toHaveText(ADVICE);
+});
 
 test("the pdf.js worker alone failing is reported the same way", async ({ page }) => {
   await page.route(/pdf\.worker/, (r) => r.abort());
@@ -144,6 +191,7 @@ for (const [path, make, shown] of [
   ["/sign-pdf/", pdf, '[data-panel="editor"]'],
   ["/flatten-pdf/", pdf, '[data-panel="options"]'],
   ["/eml-to-pdf/", eml, '[data-panel="selected"]'],
+  ["/gif-compressor/", gif, "#state-ready"],
 ] as const) {
   test(`${path} keeps a file dropped before the tool has loaded`, async ({ page }) => {
     let open = () => {};
@@ -180,3 +228,21 @@ for (const [path, make, shown] of [
     await expect(page.locator(shown)).toBeVisible();
   });
 }
+
+test("a ZIP that can't be made offline says why, and offers the reload", async ({ page }) => {
+  await openTool(page, "/gif-to-frames/");
+  await input(page).setInputFiles(await gif());
+  await page.locator("#split-btn").click();
+  await expect(page.locator(".cell")).toHaveCount(3);
+  await cutOff(page);
+  await page.locator("#download-btn").click();
+  const note = page.locator("#save-error");
+  await expect(note).toHaveText(ADVICE);
+  await expect(note).toContainText("You can still save frames one at a time");
+  await expect(note.locator("[data-reload]")).toBeVisible();
+  // True, too: one frame needs nothing more.
+  await page.locator("#none-btn").click();
+  await page.locator(".cell .tick").first().click();
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.locator("#download-btn").click()]);
+  expect(saved.suggestedFilename()).toMatch(/\.png$/);
+});
