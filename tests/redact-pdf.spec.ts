@@ -10,16 +10,20 @@
 import { expect, test } from "@playwright/test";
 import {
   CONTROL_RECT,
+  DISPLACED,
+  DISPLACED_RECTS,
   PAGE2_TEXT,
   SECRET,
   SECRET_RECT,
   countTextItems,
   extractPageImages,
   extractText,
+  makeDisplacedPdf,
   makeEncryptedPdf,
   makeTextPdf,
 } from "./fixtures";
 import {
+  countRed,
   downloadBytes,
   dragBox,
   inset,
@@ -161,6 +165,75 @@ test("copy boxes to all pages covers every page", async ({ page }) => {
   for (const img of images) {
     const bar = await sampleRect(page, img, "image/jpeg", inset(SECRET_RECT));
     expect(bar.max).toBeLessThan(24);
+  }
+});
+
+test("copying boxes never uncovers what another page already had covered", async ({
+  page,
+}) => {
+  const source = await makeDisplacedPdf();
+  const before = await extractText(source);
+  for (const t of before) expect(t).toContain(DISPLACED.name);
+  expect(before[1]).toContain(DISPLACED.manual);
+
+  await openTool(page, "/redact-pdf/");
+  await page.locator('[data-el="file-input"]').setInputFiles({
+    name: "letters.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(source),
+  });
+  await expect(page.locator('[data-panel="editor"]')).toBeVisible();
+
+  const stage = page.locator('[data-el="stage"]');
+  const title = page.locator('[data-el="widget-title"]');
+  const badge = (i: number) =>
+    page.locator(`[data-thumb="${i}"] .strip-badge`);
+
+  // The name is found on both pages, at different heights.
+  await page.locator('[data-el="find-input"]').fill(DISPLACED.name);
+  await page.locator('[data-el="find-btn"]').click();
+  await expect(badge(0)).toHaveText("1");
+  await expect(badge(1)).toHaveText("1");
+
+  // Page 2 also gets a box by hand, and page 1 one over the shared header.
+  await page.locator('[data-thumb="1"]').click();
+  await expect(title).toHaveText("Page 2 of 2");
+  await dragBox(page, stage, DISPLACED_RECTS.manual);
+  await expect(badge(1)).toHaveText("2");
+  await page.locator('[data-thumb="0"]').click();
+  await expect(title).toHaveText("Page 1 of 2");
+  await dragBox(page, stage, DISPLACED_RECTS.header);
+  await expect(badge(0)).toHaveText("2");
+
+  // Page 2 keeps its two and gains two. A second press changes nothing.
+  await page.locator('[data-el="apply-all-btn"]').click();
+  await expect(badge(1)).toHaveText("4");
+  await page.locator('[data-el="apply-all-btn"]').click();
+  await expect(badge(1)).toHaveText("4");
+  await expect(badge(0)).toHaveText("2");
+
+  const { bytes } = await exportPdf(page);
+  expect(await countTextItems(bytes)).toEqual([0, 0]);
+
+  const images = await extractPageImages(bytes);
+  const covered = async (i: number, r: keyof typeof DISPLACED_RECTS) =>
+    (await sampleRect(page, images[i], "image/jpeg", inset(DISPLACED_RECTS[r])))
+      .max;
+  expect(await covered(0, "header"), "page 1's header").toBeLessThan(24);
+  expect(await covered(1, "header"), "the header, copied").toBeLessThan(24);
+  expect(await covered(1, "manual"), "page 2's own box").toBeLessThan(24);
+  for (const i of [0, 1]) {
+    // The name is the only red on either page, so any red left is the name.
+    const red = await countRed(page, images[i]);
+    expect(red.n, `page ${i + 1}: the name shows at ${red.at}`).toBe(0);
+    const control = await sampleRect(
+      page,
+      images[i],
+      "image/jpeg",
+      DISPLACED_RECTS.control,
+    );
+    expect(control.mean, "the control row is still there").toBeGreaterThan(200);
+    expect(control.min, "and still readable").toBeLessThan(90);
   }
 });
 

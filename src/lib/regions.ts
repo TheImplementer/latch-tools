@@ -35,6 +35,14 @@ export interface Rect {
    * from the results list also removes a found box the user adjusted.
    */
   found?: string;
+  /** Stable identity, so a later copy can recognise its own earlier copies. */
+  id?: string;
+  /**
+   * Set on a box that copyRegions placed: the ids of the boxes it copies. Taken
+   * off as soon as the person moves or resizes the copy, because from then on
+   * it is their own box and no bulk action may remove it.
+   */
+  copyOf?: string[];
 }
 
 type Mode = "idle" | "creating" | "moving" | "resizing";
@@ -101,6 +109,96 @@ export function normalise(r: Rect): Rect {
 
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+// ---- Copying boxes across pages or images ------------------------------
+
+let lastId = 0;
+
+/** Give every box an identity. Boxes come from drags, search and detection. */
+export function ensureIds(regions: Rect[]): void {
+  for (const r of regions) r.id ??= `r${++lastId}`;
+}
+
+/** Same place, same size. Copies are exact, so no tolerance is needed. */
+export function sameBox(a: Rect, b: Rect): boolean {
+  return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+}
+
+/** An adjusted copy is no longer a copy: see Rect.copyOf. */
+function madeOwn(r: Rect): Rect {
+  const { copyOf: _copyOf, ...own } = r;
+  return own;
+}
+
+/**
+ * Copy every box on `source` onto each of `targets`, leaving what is already
+ * there alone.
+ *
+ * The one thing it takes away is its own earlier work: an untouched copy of a
+ * box that has since been moved, which would otherwise be left behind at the
+ * old position. A box someone drew, a search match and a copy they adjusted
+ * all stay. Covering too much is safe here; uncovering something is not.
+ *
+ * Returns how many targets changed, so pressing the button twice can say that
+ * nothing happened.
+ */
+export function copyRegions(
+  source: { regions: Rect[] },
+  targets: { regions: Rect[] }[],
+): number {
+  ensureIds(source.regions);
+  const byId = new Map(source.regions.map((r) => [r.id!, r]));
+  let changed = 0;
+
+  for (const target of targets) {
+    if (target === source) continue;
+    let touched = false;
+    const next: Rect[] = [];
+
+    for (const r of target.regions) {
+      if (!r.copyOf) {
+        next.push(r);
+        continue;
+      }
+      // Keep the copy while any box it stands for is still where the copy is,
+      // or isn't on this page to ask: only this page's boxes are being copied.
+      const owners = r.copyOf.filter((id) => {
+        const from = byId.get(id);
+        return !from || sameBox(from, r);
+      });
+      if (owners.length === r.copyOf.length) next.push(r);
+      else {
+        touched = true;
+        if (owners.length) next.push({ ...r, copyOf: owners });
+      }
+    }
+
+    for (const from of source.regions) {
+      // A search match in the same place doesn't count as already covered: it
+      // goes when its group is removed, and this box has to outlive that.
+      const at = next.findIndex((r) => !r.found && sameBox(r, from));
+      if (at < 0) {
+        next.push({
+          x: from.x,
+          y: from.y,
+          w: from.w,
+          h: from.h,
+          copyOf: [from.id!],
+        });
+        touched = true;
+      } else if (next[at].copyOf && !next[at].copyOf.includes(from.id!)) {
+        // Another page's box put a copy here first. Record that this one needs
+        // it too, or moving that other box would take this copy with it.
+        next[at] = { ...next[at], copyOf: [...next[at].copyOf, from.id!] };
+      }
+    }
+
+    ensureIds(next);
+    target.regions = next;
+    if (touched) changed++;
+  }
+  return changed;
 }
 
 /**
@@ -526,8 +624,9 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
       } else {
         rs[selected] = rc;
       }
-    } else if (mode === "resizing" && selected >= 0 && rs[selected]) {
-      rs[selected] = normalise(rs[selected]);
+    } else if (mode !== "idle" && selected >= 0 && rs[selected]) {
+      const rc = normalise(rs[selected]);
+      rs[selected] = sameBox(rc, dragOrigin) ? rc : madeOwn(rc);
     }
     mode = "idle";
     activeCorner = null;
@@ -553,7 +652,8 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
     const rs = getRegions();
     if (selected < 0 || !rs[selected]) return;
     const step = e.shiftKey ? 0.05 : 0.01;
-    const rc = rs[selected];
+    const before = rs[selected];
+    const rc = { ...before };
     if (e.key === "Delete" || e.key === "Backspace") {
       rs.splice(selected, 1);
       selected = -1;
@@ -575,6 +675,8 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
     } else {
       return;
     }
+    if (rs.includes(before) && !sameBox(rc, before))
+      rs[rs.indexOf(before)] = madeOwn(rc);
     onEdit("commit");
     draw();
   }

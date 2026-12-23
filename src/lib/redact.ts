@@ -30,6 +30,7 @@ import { createDropzone } from "./dropzone";
 import {
   bakeRegions,
   clamp,
+  copyRegions,
   createRegionEditor,
   EFFECT_SUFFIX,
   EFFECT_VERB,
@@ -337,10 +338,7 @@ export function initRedactWidget(root: HTMLElement): void {
     if (active < 0 || !items[active]) return;
     const src = items[active].regions;
     if (!src.length) return;
-    items.forEach((it, i) => {
-      if (i === active) return;
-      it.regions = src.map((r) => ({ ...r }));
-    });
+    copyRegions(items[active], items);
     updateHint(
       `Copied ${plural(src.length, "box")} onto all ${items.length} images. Click any thumbnail to check and adjust it.`,
     );

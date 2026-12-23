@@ -20,6 +20,8 @@ import {
   makeOcrScanPdf,
 } from "./fixtures";
 import {
+  countCast,
+  countRed,
   downloadBytes,
   inset,
   openTool,
@@ -71,66 +73,6 @@ async function exportPdf(page: Page): Promise<Uint8Array> {
     page.locator('[data-el="download-btn"]').click(),
   ]);
   return downloadBytes(download);
-}
-
-/** Red pixels in a page image, and where they are, for a useful failure. */
-async function countRed(page: Page, jpeg: Uint8Array) {
-  return countCast(page, jpeg, "red");
-}
-
-/**
- * Pixels with a clear red or blue cast in a page image. Blue is set well
- * above the navy row's background, which is bluish too but isn't text.
- */
-async function countCast(page: Page, jpeg: Uint8Array, cast: "red" | "blue") {
-  return page.evaluate(async ([b64, cast]) => {
-    const bin = atob(b64);
-    const buf = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    const bmp = await createImageBitmap(
-      new Blob([buf], { type: "image/jpeg" }),
-    );
-    const w = bmp.width,
-      h = bmp.height;
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext("2d")!;
-    ctx.drawImage(bmp, 0, 0);
-    bmp.close();
-    const { data } = ctx.getImageData(0, 0, w, h);
-    let n = 0,
-      x0 = w,
-      y0 = h,
-      x1 = 0,
-      y1 = 0;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4;
-        // Any pixel with a clear red cast, including the anti-aliased edge of
-        // a glyph: a fringe left showing means a box stopped short. Black
-        // bars, grey text, white paper and the navy row have no such cast.
-        const r = data[i],
-          g = data[i + 1],
-          b = data[i + 2];
-        const hit =
-          cast === "red" ? r - g > 50 && r - b > 50 : b - r > 100 && b - g > 80;
-        if (hit) {
-          n++;
-          if (x < x0) x0 = x;
-          if (y < y0) y0 = y;
-          if (x > x1) x1 = x;
-          if (y > y1) y1 = y;
-        }
-      }
-    }
-    return {
-      n,
-      at: n
-        ? [x0 / w, y0 / h, x1 / w, y1 / h].map((v) => v.toFixed(3)).join(",")
-        : "",
-    };
-  }, [Buffer.from(jpeg).toString("base64"), cast] as const);
 }
 
 test("every match is fully covered, on every kind of page", async ({

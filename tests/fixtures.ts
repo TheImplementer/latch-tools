@@ -67,6 +67,61 @@ export async function makeTextPdf(pages = 2): Promise<Uint8Array> {
   return doc.save();
 }
 
+// ---- Boxes that must survive a bulk copy ---------------------------------
+
+/** What each spot on makeDisplacedPdf's pages says. */
+export const DISPLACED = {
+  name: "Jane Example",
+  header: "Customer 5520 1187",
+  manual: "Door code ZX-4471",
+  control: "Opening hours are nine to five.",
+} as const;
+
+/**
+ * Where those spots are, normalised with a top-left origin. The name sits at a
+ * different height on each page, which is what a box copied to "the same
+ * place" can't cover.
+ */
+export const DISPLACED_RECTS = {
+  header: { x: 0.08, y: 0.03, w: 0.5, h: 0.05 },
+  name1: { x: 0.08, y: 0.18, w: 0.5, h: 0.05 },
+  name2: { x: 0.08, y: 0.48, w: 0.5, h: 0.05 },
+  manual: { x: 0.08, y: 0.68, w: 0.5, h: 0.05 },
+  control: { x: 0.08, y: 0.88, w: 0.6, h: 0.05 },
+} as const;
+
+/**
+ * Pages carrying the same header, the name in red at a different height on page 1
+ * than on the rest, and one more private line from page 2 on. `sizes` gives
+ * each page's size in points; the default is two A4 pages.
+ */
+export async function makeDisplacedPdf(
+  sizes: [number, number][] = [
+    [PAGE_W, PAGE_H],
+    [PAGE_W, PAGE_H],
+  ],
+): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.HelveticaBold);
+  sizes.forEach(([w, h], i) => {
+    const page = doc.addPage([w, h]);
+    const put = (text: string, r: { x: number; y: number; h: number }) =>
+      page.drawText(text, {
+        x: (r.x + 0.02) * w,
+        y: h - (r.y + r.h * 0.7) * h,
+        size: 18,
+        font,
+        color: text === DISPLACED.name ? rgb(0.93, 0.1, 0.1) : rgb(0, 0, 0),
+      });
+    put(DISPLACED.header, DISPLACED_RECTS.header);
+    put(DISPLACED.name, i === 0 ? DISPLACED_RECTS.name1 : DISPLACED_RECTS.name2);
+    if (i > 0) put(DISPLACED.manual, DISPLACED_RECTS.manual);
+    put(DISPLACED.control, DISPLACED_RECTS.control);
+  });
+  return doc.save();
+}
+
 // ---- Encrypted fixture -------------------------------------------------
 //
 // pdf-lib cannot write encrypted PDFs and no qpdf/mutool exists on this

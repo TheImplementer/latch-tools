@@ -43,6 +43,7 @@ import {
   MAX_STAGE,
   THUMB,
   bakeRegions,
+  copyRegions,
   createRegionEditor,
   plural,
   raf,
@@ -899,12 +900,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (active < 0 || !pages[active]) return;
     const src = pages[active].regions;
     if (!src.length) return;
-    pages.forEach((pg, i) => {
-      if (i === active) return;
-      // A copy is the user's box, not a match: it shouldn't vanish when they
-      // remove a found group, or count towards one.
-      pg.regions = src.map(({ found: _found, ...r }) => ({ ...r }));
-    });
+    copyRegions(pages[active], pages);
     renderFindList();
     updateHint(
       `Copied ${pl(src.length, "box", "boxes")} onto all ${pages.length} pages. Check each page, because a box that fits page 1 may not fit page 4.`,
