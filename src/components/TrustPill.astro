@@ -3,14 +3,102 @@ interface Props {
   variant?: 'default' | 'inline' | 'soft';
   lead?: string;
   text?: string;
+  /**
+   * The "How it works" disclosure. It is written in English, so it is left out
+   * wherever a page supplies its own text, unless the page asks for it.
+   */
+  how?: boolean;
 }
-const { variant = 'default', lead, text = 'Your files never leave this device' } = Astro.props;
+const {
+  variant = 'default',
+  lead,
+  text = 'Your files never leave this device',
+  how = Astro.props.text === undefined,
+} = Astro.props;
 const cls = ['trust', variant === 'inline' ? 'trust--inline' : ''].filter(Boolean).join(' ');
+// The links open beside the page: someone may already have a file open in it.
+const links = [
+  { href: '/about/', text: 'Who makes Latch' },
+  { href: '/privacy-policy/', text: 'Privacy policy' },
+  { href: 'https://github.com/TheImplementer/latch-tools#readme', text: 'Source code and tests' },
+];
+const Root = how ? 'details' : 'span';
+const Line = how ? 'summary' : 'span';
 ---
-<span class={cls}>
-  <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9 2l5.5 2v3.8c0 3.6-2.3 6-5.5 7.2-3.2-1.2-5.5-3.6-5.5-7.2V4z"/>
-    <path d="m6.5 9 1.6 1.6 3.4-3.5"/>
-  </svg>
-  <span>{lead && <strong>{lead}{' '}</strong>}{text}</span>
-</span>
+<Root class={cls}>
+  <Line class="trust-line">
+    <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 2l5.5 2v3.8c0 3.6-2.3 6-5.5 7.2-3.2-1.2-5.5-3.6-5.5-7.2V4z"/>
+      <path d="m6.5 9 1.6 1.6 3.4-3.5"/>
+    </svg>
+    <span>{lead && <strong>{lead}{' '}</strong>}{text}{how && <>. <span class="trust-how">How it works</span></>}</span>
+  </Line>
+  {how && (
+    <div class="trust-more">
+      <p>Your browser opens the file and makes the new copy itself. The page may download more of its own code when you choose a file or save a batch, so stay connected until you've finished.</p>
+      <ul>
+        {links.map((l) => <li><a href={l.href} target="_blank" rel="noopener">{l.text}</a></li>)}
+      </ul>
+      <p class="trust-note">Links open in a new tab.</p>
+    </div>
+  )}
+</Root>
+
+<style is:global>
+  /* Global because the tags above are chosen at build time, and every class is
+     this component's own. The box itself is .trust in global.css. */
+  .trust-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  details.trust {
+    display: block;
+    padding: 0;
+  }
+  details.trust > summary {
+    padding: 11px 14px;
+    border-radius: inherit;
+    cursor: pointer;
+    list-style: none;
+  }
+  details.trust > summary::-webkit-details-marker {
+    display: none;
+  }
+  .trust-how {
+    color: var(--accent-text);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .trust .trust-more {
+    max-width: 440px;
+    padding: 0 14px 12px 41px;
+  }
+  .trust .trust-more p {
+    max-width: none;
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .trust .trust-more ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 18px;
+  }
+  .trust .trust-more a {
+    display: inline-block;
+    padding: 6px 0;
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .trust .trust-more .trust-note {
+    margin: 2px 0 0;
+    font-size: 13px;
+  }
+</style>

@@ -26,7 +26,7 @@ import TrustPill from '../components/TrustPill.astro';
           image converters people keep needing. Everything runs in your browser, so no file
           ever touches a server.
         </p>
-        <TrustPill />
+        <TrustPill how={false} />
       </div>
     </section>
 
@@ -40,12 +40,12 @@ import TrustPill from '../components/TrustPill.astro';
             <p>A server that never receives your file can't leak it, sell it, or hand it to anyone. No privacy policy can promise as much.</p>
           </div>
           <div class="step">
-            <h3>Fast by default</h3>
-            <p>With no upload and no queue, processing starts the moment you drop a file and often finishes in under a second. Nothing has to come back from a remote server.</p>
+            <h3>No upload to wait for</h3>
+            <p>There is no upload and no queue. How long a job takes depends on the file and on your device: one photo is usually quick, and a long PDF takes longer.</p>
           </div>
           <div class="step">
-            <h3>Works offline</h3>
-            <p>Once the page loads, Latch has everything it needs. Your files keep converting on a patchy connection, or with no connection at all.</p>
+            <h3>The tools come to you</h3>
+            <p>A page may download more of Latch's own code when you first use a tool, and again when you save a batch as a zip. Your files stay where they are. Stay connected until you've saved your copy.</p>
           </div>
         </div>
       </div>
@@ -60,13 +60,21 @@ import TrustPill from '../components/TrustPill.astro';
           sites that ask you to upload photos, passports, and documents to servers you know
           nothing about. The fix seemed obvious: do the work in the browser instead.
         </p>
-        <p style="color: var(--text-2); font-size: 16px; line-height: 1.7; max-width: 60ch; margin: 0 0 32px;">
+        <p style="color: var(--text-2); font-size: 16px; line-height: 1.7; max-width: 60ch; margin: 0 0 24px;">
           Most of the site is now about redaction: blacking out text in PDFs, flattening PDFs,
           and blacking out, blurring or pixelating parts of photos, with automatic face finding
           when you blur faces. You can also strip photo metadata. The original converters are still
           here for HEIC, WebP, AVIF, JPEG XL, JFIF and SVG files, along with Base64 tools and a
           passport-photo resizer. The code is open source on
           <a href="https://github.com/TheImplementer/latch-tools" rel="noopener" style="color:var(--accent-text);font-weight:600">GitHub</a>.
+        </p>
+        <p id="contact" style="color: var(--text-2); font-size: 16px; line-height: 1.7; max-width: 60ch; margin: 0 0 32px;">
+          Latch is built and maintained by
+          <a href="https://github.com/TheImplementer" rel="noopener" style="color:var(--accent-text);font-weight:600">TheImplementer</a>
+          on GitHub. For a question about privacy, write to
+          <a href="mailto:privacy@latchtools.com" style="color:var(--accent-text);font-weight:600">privacy@latchtools.com</a>.
+          If a tool isn't working, <a href="https://github.com/TheImplementer/latch-tools/issues" rel="noopener" style="color:var(--accent-text);font-weight:600">open an issue</a>,
+          but don't attach a private file, because anyone can read it there.
         </p>
         <a href="/#tools" class="btn btn-primary btn-lg">
           Try the tools
