@@ -41,17 +41,20 @@ import {
 } from "./pdfRaster";
 import {
   MAX_STAGE,
+  ACTION_LABEL,
   THUMB,
   bakeRegions,
   contains,
   copyRegions,
   createRegionEditor,
+  listNumbers,
   plural,
   raf,
   releaseCanvas,
   setFocus,
   type Rect,
 } from "./regions";
+import { createHistory } from "./regionHistory";
 import {
   PATTERN_KINDS,
   findMatches,
@@ -115,6 +118,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const applyAllBtn = q<HTMLButtonElement>('[data-el="apply-all-btn"]');
   const applyBtn = q<HTMLButtonElement>('[data-el="apply-btn"]');
   const applyLabelEl = q('[data-el="apply-label"]');
+  const copyNote = q('[data-el="copy-note"]');
   const editorHint = q('[data-el="editor-hint"]');
   const strip = q('[data-el="filmstrip"]');
   const widgetTitle = q('[data-el="widget-title"]');
@@ -172,6 +176,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   let finding = false;
   let stopFind = false;
   let docGen = 0;
+  // The page on its way to the stage. Until it lands the stage still shows the
+  // last one, so nothing may be drawn on it, and edits wait their turn.
+  let view: Promise<void> = Promise.resolve();
+  let viewGen = 0;
+  let viewLoading = false;
 
   function regions(): Rect[] {
     return active >= 0 && pages[active] ? pages[active].regions : [];
@@ -193,19 +202,68 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const editor = createRegionEditor({
     stage,
     getRegions: regions,
-    getStageImg: () => stageImg,
+    getStageImg: () => (viewLoading ? null : stageImg),
     getEffect: () => "blackout",
     // Blackout ignores strength — the pixels are replaced outright, so there is
     // no "how much" to tune. The control in that slot is output DPI instead.
     getStrength: () => 1,
-    onEdit: (kind) => {
-      updateHint();
-      if (kind === "commit") {
+    onEdit: (kind, action) => {
+      if (kind === "commit" && action) {
+        const box = regions()[editor.selected()]?.id;
+        history.commit(
+          ACTION_LABEL[action] + onPage(),
+          pages[active],
+          action === "nudge" ? `nudge ${box}` : undefined,
+        );
         renderStrip();
         renderFindList();
       }
+      updateHint();
     },
   });
+
+  // ---- History ----
+  const history = createHistory(() => pages);
+
+  /** " on page 2", or nothing in a one-page document. */
+  function onPage(): string {
+    return pages.length > 1 ? ` on page ${active + 1}` : "";
+  }
+
+  /** After any change made outside the editor: store it, then redraw. */
+  function changed(label: string, note?: string) {
+    history.commit(label, pages[active]);
+    refresh(note);
+  }
+
+  function refresh(note?: string) {
+    editor.setSelected(-1);
+    renderStrip();
+    renderFindList();
+    updateHint(note);
+    editor.draw();
+  }
+
+  /**
+   * Run an edit once the right page is on the stage and no drag is in flight.
+   * Changing regions under a drag corrupts the editor's indices.
+   */
+  async function edit(fn: () => void | Promise<void>) {
+    const gen = docGen;
+    await view;
+    if (gen !== docGen || busy || !pages[active] || !editor.isIdle()) return;
+    await fn();
+  }
+
+  async function undo() {
+    const step = history.undo();
+    if (!step) return;
+    // Go back to where it happened, unless what's on screen changed with it.
+    const at = pages.indexOf(step.view);
+    if (at >= 0 && at !== active && !step.before.has(pages[active]))
+      await setActive(at);
+    refresh(`Undid ${step.label}.`);
+  }
 
   // ---- Copy ----
   function updateHint(note?: string) {
@@ -226,10 +284,18 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   function syncControls() {
     const n = regions().length;
-    undoBtn.disabled = n === 0;
+    // Clearing a page or undoing the last step disables the very button that
+    // was pressed, which would drop keyboard focus to the top of the document.
+    const focused = document.activeElement;
+    undoBtn.disabled = !history.canUndo();
     clearBtn.disabled = n === 0;
+    if (focused === clearBtn && clearBtn.disabled) undoBtn.focus();
+    else if (focused === undoBtn && undoBtn.disabled)
+      stage.focus({ preventScroll: true });
     applyAllBtn.disabled = n === 0 || pages.length < 2;
     applyAllBtn.hidden = pages.length < 2;
+    copyNote.hidden = applyAllBtn.disabled;
+    copyNote.textContent = copyNote.hidden ? "" : describeCopy(n);
 
     const total = totalRegions();
     applyBtn.disabled = total === 0 || busy || finding;
@@ -239,6 +305,35 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       pages.length > 1 && marked > 0
         ? `${base} (${marked}/${pages.length})`
         : base;
+  }
+
+  /** What "Copy boxes to all pages" is about to do. */
+  function describeCopy(n: number): string {
+    const others = pages.length - 1;
+    const what =
+      n === 1
+        ? "the box on this page"
+        : `${n === 2 ? "both" : `all ${n}`} boxes on this page${editor.selected() >= 0 ? ", not just the selected one," : ""}`;
+    return `Copies ${what} to the ${others === 1 ? "other page" : `${others} other pages`}. ${mixedPages()}`.trim();
+  }
+
+  /**
+   * Which pages differ from this one in size or shape. A box is copied to the
+   * same relative place, so on those it may not land on the same content.
+   */
+  function mixedPages(): string {
+    const { ptW, ptH } = pages[active];
+    const ns = pages
+      .filter((p) => Math.abs(p.ptW - ptW) > 1 || Math.abs(p.ptH - ptH) > 1)
+      .map((p) => p.n);
+    if (!ns.length) return "";
+    const who =
+      ns.length > 6
+        ? `${ns.length} pages are`
+        : ns.length === 1
+          ? `Page ${ns[0]} is`
+          : `Pages ${listNumbers(ns)} are`;
+    return `${who} a different size or shape, so check where the boxes land.`;
   }
 
   function setTitle() {
@@ -365,6 +460,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       );
       return;
     }
+    history.reset();
     await setActive(0);
     showPanel("editor", true);
   }
@@ -438,14 +534,42 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   /** Put one page on the stage at preview resolution. */
-  async function setActive(i: number) {
+  function setActive(i: number): Promise<void> {
+    view = loadView(i);
+    return view;
+  }
+
+  async function loadView(i: number) {
     const pg = pages[i];
     if (!pg || !opened) return;
     active = i;
     editor.setSelected(-1);
-    const page = await opened.doc.getPage(pg.n);
-    const canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, MAX_STAGE));
-    page.cleanup();
+    const gen = ++viewGen;
+    viewLoading = true;
+    let canvas: HTMLCanvasElement;
+    try {
+      const page = await opened.doc.getPage(pg.n);
+      canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, MAX_STAGE));
+      page.cleanup();
+    } catch (e) {
+      if (gen !== viewGen) return;
+      // The last page is still on the stage. Leaving it there under this
+      // page's number would have people marking the wrong one.
+      console.error("[redact-pdf] page failed to draw", e);
+      stage.getContext("2d")!.clearRect(0, 0, stage.width, stage.height);
+      setTitle();
+      renderStrip();
+      updateHint(
+        `We couldn't show page ${i + 1}. Go to another page and come back to try again.`,
+      );
+      return;
+    }
+    if (gen !== viewGen) {
+      // Someone moved on before this page was ready.
+      releaseCanvas(canvas);
+      return;
+    }
+    viewLoading = false;
     if (stageImg) releaseCanvas(stageImg);
     stage.width = canvas.width;
     stage.height = canvas.height;
@@ -612,9 +736,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   function listPages(ns: number[]): string {
-    if (ns.length === 1) return `page ${ns[0]}`;
-    const head = ns.slice(0, -1).join(", ");
-    return `pages ${head} and ${ns[ns.length - 1]}`;
+    return `${ns.length === 1 ? "page" : "pages"} ${listNumbers(ns)}`;
   }
 
   function nounFor(kind: FindKind, n: number): string {
@@ -672,22 +794,19 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       x.setAttribute("aria-label", `Remove the boxes over ${info.text.replace(/\s+/g, " ")}`);
       x.innerHTML =
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
-      x.addEventListener("click", () => removeFound((k) => k === key));
+      x.addEventListener("click", () =>
+        void edit(() => removeFound((k) => k === key)),
+      );
       li.append(jump, x);
       findList.appendChild(li);
     }
   }
 
   function removeFound(which: (key: string) => boolean) {
-    if (!editor.isIdle()) return;
     for (const pg of pages) {
       pg.regions = pg.regions.filter((r) => !(r.found && which(r.found)));
     }
-    editor.setSelected(-1);
-    renderFindList();
-    renderStrip();
-    updateHint();
-    editor.draw();
+    changed("removing found boxes");
   }
 
   /** Is an image-only page (probably a scan) or a genuinely blank one? */
@@ -786,6 +905,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
     // Mutating a page's regions mid-drag would corrupt the editor's indices.
     while (!editor.isIdle()) await raf();
+    await view;
+    if (gen !== docGen) return;
 
     // Searching again for the same thing re-finds it rather than doubling up.
     // Only on the pages this search got to, or stopping it early would uncover
@@ -808,11 +929,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     finding = false;
     stopFind = false;
     findLabel.textContent = "Find & black out";
-    editor.setSelected(-1);
-    renderStrip();
-    renderFindList();
-    updateHint();
-    editor.draw();
+    changed("the search");
 
     const stoppedEarly = searched < pages.length;
     const what = query && !kinds.length ? `“${query}”` : "anything";
@@ -847,7 +964,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   // ---- Reset ----
   async function releaseDoc() {
     docGen++;
+    viewGen++;
+    viewLoading = false;
     stopFind = true;
+    history.reset();
     textCache = [];
     foundInfo = new Map();
     resetFindUi();
@@ -891,35 +1011,31 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   // ---- Wiring ----
   qualityInput.addEventListener("change", () => syncControls());
 
-  undoBtn.addEventListener("click", () => {
-    regions().pop();
-    editor.setSelected(-1);
-    updateHint();
-    renderStrip();
-    editor.draw();
-  });
-  clearBtn.addEventListener("click", () => {
-    if (active >= 0 && pages[active]) pages[active].regions = [];
-    editor.setSelected(-1);
-    updateHint();
-    renderStrip();
-    editor.draw();
-  });
+  undoBtn.addEventListener("click", () => void edit(undo));
+  clearBtn.addEventListener("click", () =>
+    void edit(() => {
+      pages[active].regions = [];
+      changed(`clearing ${pages.length > 1 ? `page ${active + 1}` : "the page"}`);
+    }),
+  );
 
   // Headers, footers and address blocks sit at the same place on every page of
   // a document, which makes this far more useful here than it is on a batch of
   // photos. Boxes are normalised, so it survives mixed page sizes.
-  applyAllBtn.addEventListener("click", () => {
-    if (active < 0 || !pages[active]) return;
-    const src = pages[active].regions;
-    if (!src.length) return;
-    copyRegions(pages[active], pages);
-    renderFindList();
-    updateHint(
-      `Copied ${pl(src.length, "box", "boxes")} onto all ${pages.length} pages. Check each page, because a box that fits page 1 may not fit page 4.`,
-    );
-    renderStrip();
-  });
+  applyAllBtn.addEventListener("click", () =>
+    void edit(() => {
+      const n = regions().length;
+      if (!n) return;
+      const to = copyRegions(pages[active], pages);
+      const boxes = pl(n, "box", "boxes");
+      changed(
+        `copying ${boxes} to ${plural(to, "page")}`,
+        to
+          ? `Copied ${boxes} to ${plural(to, "other page")}. ${mixedPages() || "Check each page, because the same place can hold something else there."}`
+          : "Every other page already has these boxes, so nothing was added.",
+      );
+    }),
+  );
 
   applyBtn.addEventListener("click", () => void exportPdf());
   findBtn.addEventListener("click", () => void runFind());
@@ -927,7 +1043,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     e.preventDefault();
     if (!finding) void runFind();
   });
-  findClear.addEventListener("click", () => removeFound(() => true));
+  findClear.addEventListener("click", () =>
+    void edit(() => removeFound(() => true)),
+  );
   cancelBtn?.addEventListener("click", () => {
     cancelled = true;
   });

@@ -109,6 +109,12 @@ export function normalise(r: Rect): Rect {
   };
 }
 
+/** "3", "1 and 3", "1, 2 and 3". */
+export function listNumbers(ns: number[]): string {
+  if (ns.length < 2) return ns.join("");
+  return `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]}`;
+}
+
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
@@ -374,11 +380,26 @@ export interface RegionEditorOptions {
    * "commit" — the region set changed; refresh the hint line *and* anything
    *            that counts regions, such as a filmstrip badge.
    *
+   * A commit names what was done. It can still turn out to have changed
+   * nothing (a click on a box is a move of no distance), which is for the
+   * host's history to notice.
+   *
    * The editor repaints the stage itself immediately afterwards, so a host
    * must not call draw() from here.
    */
-  onEdit: (kind: "select" | "commit") => void;
+  onEdit: (kind: "select" | "commit", action?: EditAction) => void;
 }
+
+export type EditAction = "draw" | "move" | "resize" | "nudge" | "delete";
+
+/** Each action, worded to follow "Undid". */
+export const ACTION_LABEL: Record<EditAction, string> = {
+  draw: "drawing a box",
+  move: "moving a box",
+  resize: "resizing a box",
+  nudge: "moving a box",
+  delete: "deleting a box",
+};
 
 export interface RegionEditor {
   /** Repaint the stage: clean pixels, baked-look regions, then UI chrome. */
@@ -404,6 +425,10 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
 
   let selected = -1;
   let mode: Mode = "idle";
+  // The finger or mouse that owns the drag. A second one landing mid-drag used
+  // to start another box and leave the first unfinished, drawn on screen as an
+  // outline but skipped by the export.
+  let pointer: number | null = null;
   let activeCorner: Corner | null = null;
   let dragStart = { x: 0, y: 0 };
   let dragOrigin: Rect = { x: 0, y: 0, w: 0, h: 0 };
@@ -544,8 +569,9 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
 
   // ---- Pointer interaction ----
   function onPointerDown(e: PointerEvent) {
-    if (!getStageImg()) return;
+    if (!getStageImg() || mode !== "idle") return;
     const rs = getRegions();
+    pointer = e.pointerId;
     stage.setPointerCapture(e.pointerId);
     stage.focus();
     const p = stageToNorm(e.clientX, e.clientY);
@@ -586,6 +612,7 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
       updateCursor(p);
       return;
     }
+    if (e.pointerId !== pointer) return;
     const rs = getRegions();
     if (selected < 0 || !rs[selected]) return;
 
@@ -630,7 +657,10 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
   function onPointerUp(e: PointerEvent) {
     if (stage.hasPointerCapture(e.pointerId))
       stage.releasePointerCapture(e.pointerId);
+    if (mode === "idle" || e.pointerId !== pointer) return;
     const rs = getRegions();
+    const action: EditAction =
+      mode === "creating" ? "draw" : mode === "moving" ? "move" : "resize";
     if (mode === "creating" && selected >= 0 && rs[selected]) {
       const rc = normalise(rs[selected]);
       if (rc.w < MIN_REGION || rc.h < MIN_REGION) {
@@ -639,13 +669,14 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
       } else {
         rs[selected] = rc;
       }
-    } else if (mode !== "idle" && selected >= 0 && rs[selected]) {
+    } else if (selected >= 0 && rs[selected]) {
       const rc = normalise(rs[selected]);
       rs[selected] = sameBox(rc, dragOrigin) ? rc : madeOwn(rc);
     }
     mode = "idle";
+    pointer = null;
     activeCorner = null;
-    onEdit("commit");
+    onEdit("commit", action);
     draw();
   }
 
@@ -665,9 +696,10 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
 
   function onKeyDown(e: KeyboardEvent) {
     const rs = getRegions();
-    if (selected < 0 || !rs[selected]) return;
+    if (mode !== "idle" || selected < 0 || !rs[selected]) return;
     const step = e.shiftKey ? 0.05 : 0.01;
     const before = rs[selected];
+    const count = rs.length;
     const rc = { ...before };
     if (e.key === "Delete" || e.key === "Backspace") {
       rs.splice(selected, 1);
@@ -692,7 +724,8 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
     }
     if (rs.includes(before) && !sameBox(rc, before))
       rs[rs.indexOf(before)] = madeOwn(rc);
-    onEdit("commit");
+    if (e.key === "Escape") onEdit("select");
+    else onEdit("commit", rs.length < count ? "delete" : "nudge");
     draw();
   }
 

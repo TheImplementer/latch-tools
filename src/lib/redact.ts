@@ -27,13 +27,16 @@
 import type { DetectKind, Detection } from "./detect";
 import { createDropzone } from "./dropzone";
 
+import { createHistory } from "./regionHistory";
 import {
+  ACTION_LABEL,
   bakeRegions,
   clamp,
   copyRegions,
   createRegionEditor,
   EFFECT_SUFFIX,
   EFFECT_VERB,
+  listNumbers,
   makeCanvas,
   MAX_STAGE,
   MIN_REGION,
@@ -127,6 +130,7 @@ export function initRedactWidget(root: HTMLElement): void {
   const applyAllBtn = q<HTMLButtonElement>('[data-el="apply-all-btn"]');
   const applyBtn = q<HTMLButtonElement>('[data-el="apply-btn"]');
   const applyLabelEl = q('[data-el="apply-label"]');
+  const copyNote = q('[data-el="copy-note"]');
   const editorHint = q('[data-el="editor-hint"]');
   const strip = q('[data-el="filmstrip"]');
   const stripAddBtn = q<HTMLButtonElement>('[data-el="strip-add"]');
@@ -169,6 +173,11 @@ export function initRedactWidget(root: HTMLElement): void {
   // Set when the runtime can't start at all — retrying won't help, so the
   // button goes away rather than offering something that can only fail.
   let detectDead = false;
+  // The image on its way to the stage. Until it lands the stage still shows
+  // the last one, so nothing may be drawn on it, and edits wait their turn.
+  let view: Promise<void> = Promise.resolve();
+  let viewGen = 0;
+  let viewLoading = false;
 
   /** Regions of the item currently on the stage. Empty array when none loaded. */
   function regions(): Rect[] {
@@ -192,14 +201,60 @@ export function initRedactWidget(root: HTMLElement): void {
   const editor = createRegionEditor({
     stage,
     getRegions: regions,
-    getStageImg: () => stageImg,
+    getStageImg: () => (viewLoading ? null : stageImg),
     getEffect: () => effect,
     getStrength: () => strength,
-    onEdit: (kind) => {
+    onEdit: (kind, action) => {
+      if (kind === "commit" && action) {
+        const box = regions()[editor.selected()]?.id;
+        history.commit(
+          ACTION_LABEL[action] + onImage(),
+          items[active],
+          action === "nudge" ? `nudge ${box}` : undefined,
+        );
+        renderStrip();
+      }
       updateHint();
-      if (kind === "commit") renderStrip();
     },
   });
+
+  // ---- History ----
+  const history = createHistory(() => items);
+
+  /** " on image 2", or nothing when there is only one. */
+  function onImage(): string {
+    return items.length > 1 ? ` on image ${active + 1}` : "";
+  }
+
+  /** After any change made outside the editor: store it, then redraw. */
+  function changed(label: string, note?: string) {
+    history.commit(label, items[active]);
+    refresh(note);
+  }
+
+  function refresh(note?: string) {
+    editor.setSelected(-1);
+    renderStrip();
+    updateHint(note);
+    editor.draw();
+  }
+
+  /** Run an edit once the right image is on the stage and no drag is in flight. */
+  async function edit(fn: () => void | Promise<void>) {
+    await view;
+    if (!items[active] || !editor.isIdle()) return;
+    await fn();
+  }
+
+  async function undo() {
+    const step = history.undo();
+    if (!step) return;
+    // Go back to where it happened, unless what's on screen changed with it.
+    const at = items.indexOf(step.view);
+    if (at >= 0 && at !== active && !step.before.has(items[active]))
+      await setActive(at);
+    refresh(`Undid ${step.label}.`);
+  }
 
   // Repaint the hint line and re-derive every button's enabled state.
   //
@@ -229,10 +284,18 @@ export function initRedactWidget(root: HTMLElement): void {
   function syncControls() {
     const n = regions().length;
     const batch = items.length > 1;
-    undoBtn.disabled = n === 0;
+    // Clearing an image or undoing the last step disables the very button that
+    // was pressed, which would drop keyboard focus to the top of the document.
+    const focused = document.activeElement;
+    undoBtn.disabled = !history.canUndo();
     clearBtn.disabled = n === 0;
+    if (focused === clearBtn && clearBtn.disabled) undoBtn.focus();
+    else if (focused === undoBtn && undoBtn.disabled)
+      stage.focus({ preventScroll: true });
     applyAllBtn.disabled = n === 0 || items.length < 2;
     applyAllBtn.hidden = items.length < 2;
+    copyNote.hidden = applyAllBtn.disabled;
+    copyNote.textContent = copyNote.hidden ? "" : describeCopy(n);
 
     if (detectBtn) {
       detectBtn.hidden = !detectKind || detectDead;
@@ -253,6 +316,37 @@ export function initRedactWidget(root: HTMLElement): void {
     const marked = itemsWithRegions().length;
     applyLabelEl.textContent =
       batch && marked > 0 ? `${base} (${marked}/${items.length})` : base;
+  }
+
+  const boxes = (n: number) => `${n} ${n === 1 ? "box" : "boxes"}`;
+
+  /** What "Copy boxes to all" is about to do. */
+  function describeCopy(n: number): string {
+    const others = items.length - 1;
+    const what =
+      n === 1
+        ? "the box on this image"
+        : `${n === 2 ? "both" : `all ${n}`} boxes on this image${editor.selected() >= 0 ? ", not just the selected one," : ""}`;
+    return `Copies ${what} to the ${others === 1 ? "other image" : `${others} other images`}. ${mixedShapes()}`.trim();
+  }
+
+  /**
+   * Which images have a different shape from this one. Resolution alone makes
+   * no difference: a box is copied to the same relative place.
+   */
+  function mixedShapes(): string {
+    const shape = items[active].iw / items[active].ih;
+    const ns = items.flatMap((it, i) =>
+      Math.abs(it.iw / it.ih / shape - 1) > 0.02 ? [i + 1] : [],
+    );
+    if (!ns.length) return "";
+    const who =
+      ns.length > 6
+        ? `${ns.length} images are`
+        : ns.length === 1
+          ? `Image ${ns[0]} is`
+          : `Images ${listNumbers(ns)} are`;
+    return `${who} a different shape, so check where the boxes land.`;
   }
 
   // ---- Filmstrip ----
@@ -315,35 +409,33 @@ export function initRedactWidget(root: HTMLElement): void {
     editor.draw();
   });
 
-  undoBtn.addEventListener("click", () => {
-    regions().pop();
-    editor.setSelected(-1);
-    updateHint();
-    renderStrip();
-    editor.draw();
-  });
-  clearBtn.addEventListener("click", () => {
-    if (active >= 0 && items[active]) items[active].regions = [];
-    editor.setSelected(-1);
-    updateHint();
-    renderStrip();
-    editor.draw();
-  });
+  undoBtn.addEventListener("click", () => void edit(undo));
+  clearBtn.addEventListener("click", () =>
+    void edit(() => {
+      items[active].regions = [];
+      changed(
+        `clearing ${items.length > 1 ? `image ${active + 1}` : "the image"}`,
+      );
+    }),
+  );
 
   // Copy the current image's boxes onto every other image in the batch. The
   // whole point of bulk mode: listing/dashcam photos are framed alike, so one
   // box over the plate usually lands correctly on all of them. Boxes are
   // normalised, so this survives differing pixel dimensions.
-  applyAllBtn.addEventListener("click", () => {
-    if (active < 0 || !items[active]) return;
-    const src = items[active].regions;
-    if (!src.length) return;
-    copyRegions(items[active], items);
-    updateHint(
-      `Copied ${plural(src.length, "box")} onto all ${items.length} images. Click any thumbnail to check and adjust it.`,
-    );
-    renderStrip();
-  });
+  applyAllBtn.addEventListener("click", () =>
+    void edit(() => {
+      const n = regions().length;
+      if (!n) return;
+      const to = copyRegions(items[active], items);
+      changed(
+        `copying ${boxes(n)} to ${plural(to, "image")}`,
+        to
+          ? `Copied ${boxes(n)} to ${plural(to, "other image")}. ${mixedShapes() || "Click any thumbnail to check and adjust it."}`
+          : "Every other image already has these boxes, so nothing was added.",
+      );
+    }),
+  );
 
   // ---- Auto-detection ----
   //
@@ -383,8 +475,7 @@ export function initRedactWidget(root: HTMLElement): void {
   /**
    * Merge detections into one item's regions. Returns how many were added.
    *
-   * Merges, never replaces: hand-drawn boxes are the user's work and there is
-   * no undo deeper than a single pop(). Skipping anything that overlaps an
+   * Merges, never replaces: hand-drawn boxes are the user's work. Skipping anything that overlaps an
    * existing box also makes re-running detect idempotent.
    */
   function addDetections(it: Item, dets: Detection[]): number {
@@ -490,11 +581,14 @@ export function initRedactWidget(root: HTMLElement): void {
         setDetectBusy(true, "Finding…");
         // The active item is already decoded at stage resolution, so a
         // single-image run costs no extra decode.
-        if (stageImg && items[active])
-          added = addDetections(
-            items[active],
-            await detect(detectKind, stageImg),
-          );
+        const it = items[active];
+        if (stageImg && it) {
+          const dets = await detect(detectKind, stageImg);
+          // A drag may have started while the finder was running.
+          while (!editor.isIdle()) await raf();
+          if (items[active] !== it) return;
+          added = addDetections(it, dets);
+        }
         if (added) imagesHit = 1;
         updateHint(foundSummary(added, imagesHit, skipped));
         return;
@@ -562,6 +656,7 @@ export function initRedactWidget(root: HTMLElement): void {
       updateHint(detectMessage(e));
     } finally {
       if (detectCancelRow) detectCancelRow.hidden = true;
+      history.commit(`adding the ${detectNoun} it found`, items[active]);
       widgetTitle.textContent =
         items.length > 1
           ? `Image ${active + 1} of ${items.length}`
@@ -610,14 +705,23 @@ export function initRedactWidget(root: HTMLElement): void {
   }
 
   /** Build the stage canvas for one item. Decodes, draws, releases. */
-  async function setActive(i: number) {
+  function setActive(i: number): Promise<void> {
+    view = loadView(i);
+    return view;
+  }
+
+  async function loadView(i: number) {
     const it = items[i];
     if (!it) return;
     active = i;
     editor.setSelected(-1);
+    const gen = ++viewGen;
+    viewLoading = true;
     let bmp: ImageBitmap | null = null;
     try {
       bmp = await createImageBitmap(it.file);
+      // Someone moved on before this image was ready.
+      if (gen !== viewGen) return;
       const scale = Math.min(1, MAX_STAGE / Math.max(it.iw, it.ih));
       const sw = Math.round(it.iw * scale);
       const sh = Math.round(it.ih * scale);
@@ -627,6 +731,17 @@ export function initRedactWidget(root: HTMLElement): void {
       const si = makeCanvas(sw, sh);
       si.ctx.drawImage(bmp, 0, 0, sw, sh);
       stageImg = si.canvas;
+      viewLoading = false;
+    } catch {
+      if (gen !== viewGen) return;
+      // It opened a moment ago, so the file has moved or changed since. Don't
+      // leave the last image on the stage under this one's number.
+      stage.getContext("2d")!.clearRect(0, 0, stage.width, stage.height);
+      renderStrip();
+      updateHint(
+        `We couldn't open ${it.file.name} again. If it was moved or renamed, start over and choose it from its new place.`,
+      );
+      return;
     } finally {
       bmp?.close();
     }
@@ -723,6 +838,7 @@ export function initRedactWidget(root: HTMLElement): void {
     } else {
       releaseItems();
       items = accepted;
+      history.reset();
     }
 
     if (strengthInput) strengthInput.value = String(strength);
@@ -871,6 +987,9 @@ export function initRedactWidget(root: HTMLElement): void {
   }
   function reset() {
     releaseItems();
+    history.reset();
+    viewGen++;
+    viewLoading = false;
     active = -1;
     stageImg = null;
     editor.setSelected(-1);

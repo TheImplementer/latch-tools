@@ -158,7 +158,7 @@ const noun = isPdf ? 'PDF' : 'images';
               <span data-el="detect-label" data-base={detectLabel}>{detectLabel}</span>
             </button>
           )}
-          <button class="btn-icon-text" type="button" data-el="apply-all-btn" disabled hidden>
+          <button class="btn-icon-text" type="button" data-el="apply-all-btn" aria-describedby="redact-copy-note" disabled hidden>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M4 16V6a2 2 0 0 1 2-2h10"></path></svg>
             {isPdf ? 'Copy boxes to all pages' : 'Copy boxes to all'}
           </button>
@@ -171,6 +171,7 @@ const noun = isPdf ? 'PDF' : 'images';
             Clear
           </button>
         </div>
+        <p class="copy-note" id="redact-copy-note" data-el="copy-note" hidden></p>
       </div>
       {isPdf && (
         <p class="redact-switch">Redacting a photo or a screenshot instead? <a href="/redact-image/">Redact an image</a></p>
@@ -394,6 +395,17 @@ const noun = isPdf ? 'PDF' : 'images';
     box-shadow: 0 0 0 3px var(--ring);
   }
 
+  .copy-note {
+    flex-basis: 100%;
+    margin: -8px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+  .copy-note[hidden] {
+    display: none;
+  }
+
   /* PDF → image cross-link */
   .redact-switch {
     margin: 12px 4px 0;
@@ -541,6 +553,11 @@ const noun = isPdf ? 'PDF' : 'images';
       flex-direction: column;
       align-items: stretch;
       gap: 12px;
+    }
+    .redact-widget.is-focus .copy-note {
+      /* In a column the basis would be a height. */
+      flex-basis: auto;
+      margin-top: 0;
     }
     .redact-widget.is-focus .redact-toolbar .opt {
       justify-content: space-between;
