@@ -152,6 +152,7 @@ const noun = isPdf ? 'PDF' : 'images';
           ))}
         </fieldset>
       )}
+      {!isPdf && <p class="effect-note" data-el="effect-note" aria-live="polite"></p>}
       <div class="redact-toolbar">
         {showStrength && (
           <div class="opt" data-el="strength-row" hidden={strengthHidden}>
@@ -284,7 +285,7 @@ const noun = isPdf ? 'PDF' : 'images';
     </div>
   </div>
 
-  <input type="file" data-el="file-input" accept={isPdf ? 'application/pdf,.pdf' : 'image/*'} multiple={!isPdf} hidden aria-hidden="true" />
+  <input type="file" data-el="file-input" accept={isPdf ? 'application/pdf,.pdf' : 'image/jpeg,image/png,image/webp'} multiple={!isPdf} hidden aria-hidden="true" />
   <EarlyFiles />
 </div>
 
@@ -535,6 +536,12 @@ const noun = isPdf ? 'PDF' : 'images';
   }
   .seg input:focus-visible + span {
     box-shadow: 0 0 0 3px var(--ring);
+  }
+  .effect-note {
+    margin: 8px 4px 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
   }
   .actions .btn[hidden] {
     display: none;
