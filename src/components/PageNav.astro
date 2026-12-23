@@ -1,0 +1,86 @@
+---
+// Previous, page number, Next: the markup for src/lib/pageNav.ts.
+export interface Props {
+  /** data-el of the group, for its controller. */
+  name: string;
+  label: string;
+}
+const { name, label } = Astro.props;
+---
+
+<div class="page-nav" data-el={name} role="group" aria-label={label} hidden>
+  <button class="nav-btn" type="button" data-nav="prev">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    Previous
+  </button>
+  <label class="page-go">
+    Page
+    <input class="page-input" data-nav="page" type="text" inputmode="numeric" autocomplete="off" />
+    of <span data-nav="total"></span>
+  </label>
+  <button class="nav-btn" type="button" data-nav="next">
+    Next
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+  </button>
+</div>
+
+<style>
+  .page-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .page-nav[hidden] {
+    display: none;
+  }
+  .nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-btn:hover:not([aria-disabled='true']) {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .nav-btn[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .page-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .page-input {
+    width: 3.4em;
+    height: 36px;
+    padding: 0 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    text-align: center;
+  }
+  @media (max-width: 640px), (pointer: coarse) {
+    .nav-btn,
+    .page-input {
+      height: 44px;
+    }
+  }
+</style>

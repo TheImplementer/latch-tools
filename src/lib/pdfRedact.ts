@@ -53,7 +53,9 @@ import {
   bakeRegions,
   contains,
   copyRegions,
+  clamp,
   createRegionEditor,
+  isGradual,
   listNumbers,
   plural,
   raf,
@@ -62,6 +64,8 @@ import {
   setFocus,
   type Rect,
 } from "./regions";
+import { createEditorTools, isTouch, toolOf } from "./editorTools";
+import { createPageNav } from "./pageNav";
 import { createPageStrip } from "./pageStrip";
 import { createHistory } from "./regionHistory";
 import {
@@ -130,11 +134,6 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const copyNote = q('[data-el="copy-note"]');
   const editorHint = q('[data-el="editor-hint"]');
   const strip = q('[data-el="filmstrip"]');
-  const pageNav = q('[data-el="page-nav"]');
-  const pagePrev = q<HTMLButtonElement>('[data-el="page-prev"]');
-  const pageNext = q<HTMLButtonElement>('[data-el="page-next"]');
-  const pageInput = q<HTMLInputElement>('[data-el="page-input"]');
-  const pageTotal = q('[data-el="page-total"]');
   const widgetTitle = q('[data-el="widget-title"]');
   const procTitle = q('[data-el="proc-title"]');
   const procSub = q('[data-el="proc-sub"]');
@@ -231,6 +230,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   function showPanel(name: Panel, scroll = false) {
     for (const [k, el] of Object.entries(panels)) el.hidden = k !== name;
     setFocus(root, name === "editor", scroll);
+    if (name === "editor") tools.view.refresh();
   }
   function dpi(): number {
     return qualityInput.value === "high" ? DPI_HIGH : DPI_STANDARD;
@@ -244,19 +244,36 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     // Blackout ignores strength — the pixels are replaced outright, so there is
     // no "how much" to tune. The control in that slot is output DPI instead.
     getStrength: () => 1,
+    getTool: () => toolOf(root),
     onEdit: (kind, action) => {
       if (kind === "commit" && action) {
         const box = regions()[editor.selected()]?.id;
         history.commit(
           ACTION_LABEL[action] + onPage(),
           pages[active],
-          action === "nudge" ? `nudge ${box}` : undefined,
+          isGradual(action) ? `${action} ${box}` : undefined,
         );
         renderStrip();
         renderFindList();
       }
-      updateHint();
+      updateHint(
+        kind === "step"
+          ? `Box ${editor.selected() + 1} of ${regions().length}${onPage()} selected.`
+          : undefined,
+      );
+      if (kind === "step") tools.showSelected();
     },
+  });
+
+  const tools = createEditorTools({
+    root,
+    stage,
+    editor,
+    getRegions: regions,
+    edit,
+    sharpen: () => void sharpen(),
+    onTool: () => updateHint(),
+    noun: "page",
   });
 
   // ---- History ----
@@ -309,11 +326,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     let hint: string;
     if (n === 0) {
       hint =
-        pages.length > 1
-          ? `Drag a box over anything to hide${where}. Each page keeps its own boxes.`
-          : "Drag a box over anything you want to hide. Add as many as you need.";
+        toolOf(root) === "move"
+          ? `Choose ${isTouch() ? "Draw" : "Draw or Add box"}, then cover anything you want to hide${where}.`
+          : pages.length > 1
+            ? `Drag a box over anything to hide${where}. Each page keeps its own boxes.`
+            : "Drag a box over anything you want to hide. Add as many as you need.";
     } else {
-      hint = `${plural(n, "area")}${where} will be blacked out. Drag to add more, or click one to move, resize, or delete it.`;
+      hint = `${plural(n, "area")}${where} will be blacked out. ${toolOf(root) === "move" ? "Choose Draw to add more, or to change one." : "Drag to add more, or click one to move, resize, or delete it."}`;
     }
     editorHint.textContent = note ?? hint;
     syncControls();
@@ -321,6 +340,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   function syncControls() {
     const n = regions().length;
+    tools.sync();
     // Clearing a page or undoing the last step disables the very button that
     // was pressed, which would drop keyboard focus to the top of the document.
     const focused = document.activeElement;
@@ -399,25 +419,12 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   });
   function renderStrip() {
     pageStrip.render(pages, active);
-    pageNav.hidden = pages.length < 2;
-    pageInput.value = String(active + 1);
-    pageTotal.textContent = String(pages.length);
-    // Not `disabled`: that would drop focus from the button someone is
-    // pressing to step through the document, at the moment they reach the end.
-    pagePrev.setAttribute("aria-disabled", String(active <= 0));
-    pageNext.setAttribute("aria-disabled", String(active >= pages.length - 1));
+    pageNav.render(active, pages.length);
   }
-
-  function step(by: number) {
-    const to = active + by;
-    if (pages[to]) void setActive(to);
-  }
-  function goToTyped() {
-    const n = parseInt(pageInput.value, 10);
-    const to = Math.min(Math.max(n, 1), pages.length) - 1;
-    if (Number.isNaN(n) || to === active) pageInput.value = String(active + 1);
-    else void setActive(to);
-  }
+  const pageNav = createPageNav({
+    root: q('[data-el="page-nav"]'),
+    onGo: (i) => void setActive(i),
+  });
 
   // ---- Intake ----
   function isPdf(f: File): boolean {
@@ -588,7 +595,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     let canvas: HTMLCanvasElement;
     try {
       const page = await opened.doc.getPage(pg.n);
-      canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, MAX_STAGE));
+      canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, stageSide()));
       page.cleanup();
     } catch (e) {
       if (gen !== viewGen) return;
@@ -609,15 +616,46 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       return;
     }
     viewLoading = false;
-    if (stageImg) releaseCanvas(stageImg);
-    stage.width = canvas.width;
-    stage.height = canvas.height;
     stage.style.aspectRatio = `${pg.ptW} / ${pg.ptH}`;
-    stageImg = canvas;
+    putOnStage(canvas);
+    tools.view.refresh(true);
     setTitle();
     renderStrip();
     updateHint();
     editor.draw();
+  }
+
+  function putOnStage(canvas: HTMLCanvasElement) {
+    if (stageImg) releaseCanvas(stageImg);
+    stage.width = canvas.width;
+    stage.height = canvas.height;
+    stageImg = canvas;
+  }
+
+  /** How large to draw the page: more once it is zoomed in, up to a limit. */
+  const stageSide = () => clamp(tools.view.pixels(), MAX_STAGE, MAX_STAGE * 2);
+
+  /** Draw the page on the stage again if zooming has outgrown it. */
+  async function sharpen() {
+    await view;
+    const pg = pages[active];
+    if (!pg || !opened || viewLoading || busy) return;
+    const scale = fitScale(pg.ptW, pg.ptH, stageSide());
+    if (Math.max(pg.ptW, pg.ptH) * scale < Math.max(stage.width, stage.height) * 1.1)
+      return;
+    const gen = viewGen;
+    try {
+      const page = await opened.doc.getPage(pg.n);
+      const canvas = await renderPage(page, scale);
+      page.cleanup();
+      while (!editor.isIdle()) await raf();
+      if (gen !== viewGen) return releaseCanvas(canvas);
+      putOnStage(canvas);
+      editor.draw();
+    } catch (e) {
+      // What's there is still right, only softer.
+      console.error("[redact-pdf] could not sharpen the page", e);
+    }
   }
 
   // ---- Export ----
@@ -870,12 +908,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (h.page !== active) await setActive(h.page);
     editor.setSelected(regions().findIndex((r) => r.hit === h.hit));
     renderFindList();
+    tools.showSelected();
     updateHint(
       `${which} for “${foundInfo.get(key)?.text.replace(/\s+/g, " ")}”${onPage()}. Move, resize or delete its box if it's wrong.`,
     );
     editor.draw();
-    // On a phone the list sits below the page it is about.
-    stage.scrollIntoView({ block: "nearest" });
   }
 
   /** Rebuild the results list from the boxes as they are now. */
@@ -1197,6 +1234,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
     strip.hidden = true;
     pageStrip.clear();
+    tools.view.reset();
     widgetTitle.textContent = restingTitle;
     showPanel("drop");
     reveal(root, panels.drop);
@@ -1218,11 +1256,6 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   // ---- Wiring ----
   qualityInput.addEventListener("change", () => syncControls());
-
-  pagePrev.addEventListener("click", () => step(-1));
-  pageNext.addEventListener("click", () => step(1));
-  pageInput.addEventListener("change", goToTyped);
-  pageInput.addEventListener("focus", () => pageInput.select());
 
   undoBtn.addEventListener("click", () => void edit(undo));
   clearBtn.addEventListener("click", () =>

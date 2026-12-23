@@ -7,8 +7,10 @@
 // `image` runs src/lib/redact.ts over a queue of image files; `pdf` runs
 // src/lib/pdfRedact.ts over the pages of one document. Both drive the same
 // [data-el] contract and both delegate the drawing to src/lib/regions.ts.
+import BoxPanel from './BoxPanel.astro';
 import EarlyFiles from './EarlyFiles.astro';
 import FindPanel from './FindPanel.astro';
+import PageNav from './PageNav.astro';
 import type { PatternKind } from '../lib/findPatterns';
 
 export interface Props {
@@ -48,6 +50,7 @@ const EFFECTS = [
 const showStrength = !isPdf;
 const strengthHidden = defaultEffect === 'blackout';
 const noun = isPdf ? 'PDF' : 'images';
+const surface = isPdf ? 'page' : 'image';
 ---
 
 <div class="widget redact-widget" data-mode={mode} data-default-effect={defaultEffect} data-default-strength={defaultStrength} data-detect={detect ?? undefined} data-detect-noun={detect ? detectNoun : undefined} role="region" aria-label={heading}>
@@ -110,26 +113,40 @@ const noun = isPdf ? 'PDF' : 'images';
        picture and the controls side by side; narrow screens just stack them. -->
   <div data-panel="editor" class="widget-state" hidden>
     <div class="redact-main">
-      <div class="redact-stage-wrap">
-        <canvas class="redact-stage" data-el="stage" tabindex="0" role="application" aria-label="Redaction editor. Drag to draw a box over an area to hide. Use arrow keys to nudge the selected box and Delete to remove it."></canvas>
-      </div>
-      {isPdf && (
-        <div class="page-nav" data-el="page-nav" role="group" aria-label="Page navigation" hidden>
-          <button class="btn-icon-text" type="button" data-el="page-prev">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
-            Previous
-          </button>
-          <label class="page-go">
-            Page
-            <input class="page-input" data-el="page-input" type="text" inputmode="numeric" autocomplete="off" />
-            of <span data-el="page-total"></span>
+      <div class="stage-bar">
+        <!-- What a drag does. Radio buttons, so arrow keys and screen readers
+             get the usual behaviour. -->
+        <fieldset class="effect-seg tool-seg" data-el="tool-seg">
+          <legend class="sr-only">Dragging on the {surface}</legend>
+          <label class="seg">
+            <input type="radio" name="redact-tool" value="draw" checked />
+            <span>Draw</span>
           </label>
-          <button class="btn-icon-text" type="button" data-el="page-next">
-            Next
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
-          </button>
+          <label class="seg">
+            <input type="radio" name="redact-tool" value="move" />
+            <span>Move {surface}</span>
+          </label>
+        </fieldset>
+        <div class="bar-group">
+          <button class="btn-icon-text" type="button" data-el="add-btn">Add box</button>
+          <button class="btn-icon-text" type="button" data-el="undo-btn" disabled>Undo</button>
         </div>
-      )}
+        <div class="bar-group" role="group" aria-label="Zoom">
+          <button class="btn-icon-text is-square" type="button" data-el="zoom-out" aria-label="Zoom out">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+          </button>
+          <span class="zoom-level" data-el="zoom-level" role="status">100%</span>
+          <button class="btn-icon-text is-square" type="button" data-el="zoom-in" aria-label="Zoom in">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+          <button class="btn-icon-text zoom-fit" type="button" data-el="zoom-fit">Fit width</button>
+        </div>
+        <button class="btn-icon-text" type="button" data-el="clear-btn" disabled>Clear {surface}</button>
+      </div>
+      <div class="redact-stage-wrap" data-el="stage-wrap">
+        <canvas class="redact-stage" data-el="stage" tabindex="0" role="application" aria-label={isPdf ? 'Page' : 'Image'} aria-describedby="redact-keys"></canvas>
+      </div>
+      {isPdf && <PageNav name="page-nav" label="Page navigation" />}
       <div class="filmstrip" data-el="filmstrip" role="group" aria-label={isPdf ? 'Pages in this document' : 'Images in this batch'} hidden>
         {!isPdf && (
           <button class="strip-add" type="button" data-el="strip-add" aria-label="Add more images">
@@ -140,6 +157,7 @@ const noun = isPdf ? 'PDF' : 'images';
     </div>
     <div class="redact-side">
       <p class="redact-hint" data-el="editor-hint" aria-live="polite"></p>
+      <BoxPanel noun={surface} />
       {isPdf && <FindPanel defaults={findDefaults} />}
       {!isPdf && (
         <fieldset class="effect-seg" data-el="effect-seg">
@@ -180,14 +198,6 @@ const noun = isPdf ? 'PDF' : 'images';
           <button class="btn-icon-text" type="button" data-el="apply-all-btn" aria-describedby="redact-copy-note" disabled hidden>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M4 16V6a2 2 0 0 1 2-2h10"></path></svg>
             {isPdf ? 'Copy boxes to all pages' : 'Copy boxes to all'}
-          </button>
-          <button class="btn-icon-text" type="button" data-el="undo-btn" disabled>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-1"></path></svg>
-            Undo
-          </button>
-          <button class="btn-icon-text" type="button" data-el="clear-btn" disabled>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
-            Clear
           </button>
         </div>
         <p class="copy-note" id="redact-copy-note" data-el="copy-note" hidden></p>
@@ -300,7 +310,6 @@ const noun = isPdf ? 'PDF' : 'images';
     background: var(--surface-2);
     padding: 10px;
     display: flex;
-    justify-content: center;
     /* Checkerboard hints at "canvas" and shows transparency for PNGs. */
     background-image:
       linear-gradient(45deg, var(--surface-3) 25%, transparent 25%),
@@ -326,9 +335,69 @@ const noun = isPdf ? 'PDF' : 'images';
     object-fit: contain;
     border-radius: 8px;
     box-shadow: 0 0 0 1px var(--border-strong);
-    touch-action: none; /* let pointer drags draw instead of scrolling */
-    cursor: crosshair;
     background: var(--surface);
+    /* One finger draws. Two still zoom, so nobody is stuck on the page. */
+    touch-action: pinch-zoom;
+    cursor: crosshair;
+    /* Centres it without cutting off the left side once it is wider than the
+       window, which justify-content: center would. */
+    margin: auto;
+  }
+  [data-tool='move'] .redact-stage {
+    touch-action: auto;
+    cursor: grab;
+  }
+  [data-tool='move'] .redact-stage:active {
+    cursor: grabbing;
+  }
+  /* Enlarged: the frame becomes a window onto the page. createStageView sets
+     the width; these let it. */
+  .redact-stage-wrap.is-zoomed {
+    overflow: auto;
+  }
+  .redact-stage-wrap.is-zoomed .redact-stage {
+    flex: none;
+    max-width: none;
+  }
+
+  /* Tools for the page, above it. */
+  .stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .effect-seg.tool-seg {
+    display: flex;
+    margin: 0;
+  }
+  .tool-seg .seg span {
+    padding-inline: 14px;
+    white-space: nowrap;
+  }
+  .zoom-level {
+    min-width: 3.2em;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--text-2);
+  }
+  .btn-icon-text.is-square {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+    border-color: var(--border-strong);
+  }
+  .zoom-fit {
+    min-width: 6.9em;
+    justify-content: center;
   }
   .redact-stage:focus-visible {
     box-shadow:
@@ -391,7 +460,7 @@ const noun = isPdf ? 'PDF' : 'images';
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 34px;
+    height: 36px;
     padding: 0 12px;
     border-radius: var(--r-sm);
     border: 1px solid transparent;
@@ -405,7 +474,7 @@ const noun = isPdf ? 'PDF' : 'images';
       background 0.15s,
       color 0.15s;
   }
-  .btn-icon-text:hover:not(:disabled) {
+  .btn-icon-text:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--surface-2);
     color: var(--text);
   }
@@ -420,49 +489,6 @@ const noun = isPdf ? 'PDF' : 'images';
   }
   .btn-icon-text:focus-visible {
     box-shadow: 0 0 0 3px var(--ring);
-  }
-
-  /* Previous, page number, Next */
-  .page-nav {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .page-nav[hidden] {
-    display: none;
-  }
-  .page-go {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: var(--text-2);
-    white-space: nowrap;
-  }
-  .page-input {
-    width: 3.4em;
-    height: 34px;
-    padding: 0 4px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-sm);
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    font-size: 16px;
-    text-align: center;
-  }
-  .page-input:focus-visible {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--ring);
-  }
-  @media (max-width: 640px), (pointer: coarse) {
-    .page-nav .btn-icon-text,
-    .page-input {
-      height: 44px;
-    }
   }
 
   .copy-note {
@@ -498,7 +524,7 @@ const noun = isPdf ? 'PDF' : 'images';
     gap: 3px;
     margin: 12px 0 0;
     padding: 3px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: var(--r-md);
     background: var(--surface-2);
     min-width: 0;
@@ -566,8 +592,17 @@ const noun = isPdf ? 'PDF' : 'images';
     width: min(1180px, calc(100vw - 32px));
     margin-inline: calc(50% - min(590px, 50vw - 16px));
   }
+  .redact-widget.is-focus {
+    --stage-max: max(300px, calc(100svh - 300px));
+  }
   .redact-widget.is-focus .redact-stage {
-    max-height: max(300px, calc(100svh - 300px));
+    max-height: var(--stage-max);
+  }
+  .redact-widget.is-focus .is-zoomed {
+    max-height: calc(var(--stage-max) + 22px); /* and its padding and edge */
+  }
+  .redact-widget.is-focus .is-zoomed .redact-stage {
+    max-height: none;
   }
   /* The action bar stays reachable however tall the picture is. */
   .redact-widget.is-focus .redact-actions {
@@ -578,7 +613,37 @@ const noun = isPdf ? 'PDF' : 'images';
     padding: 12px 4px;
     background: var(--surface);
   }
+  @media (max-width: 640px), (pointer: coarse) {
+    .stage-bar .btn-icon-text {
+      height: 44px;
+    }
+    .stage-bar .seg span {
+      height: 36px; /* 44 with the frame round it, which can be tapped too */
+    }
+    .stage-bar .seg input {
+      inset: -4px 0;
+      height: 44px;
+    }
+    .stage-bar .btn-icon-text.is-square {
+      width: 44px;
+    }
+  }
   @media (max-width: 640px) {
+    /* As much of the screen for the page as it will take. */
+    .redact-widget.is-focus {
+      width: calc(100vw - 16px);
+      margin-inline: calc(50% - 50vw + 8px);
+      padding: 12px 10px;
+    }
+    .redact-stage-wrap {
+      padding: 4px;
+    }
+    .stage-bar {
+      gap: 8px 4px;
+    }
+    .stage-bar .btn-icon-text:not(.is-square) {
+      padding-inline: 10px;
+    }
     /* Two 58px stacked buttons would eat a phone screen once pinned. */
     .redact-widget.is-focus .redact-actions {
       flex-direction: row;
@@ -615,8 +680,8 @@ const noun = isPdf ? 'PDF' : 'images';
       gap: 24px;
       align-items: start;
     }
-    .redact-widget.is-focus .redact-stage {
-      max-height: max(360px, calc(100svh - 260px));
+    .redact-widget.is-focus {
+      --stage-max: max(360px, calc(100svh - 300px));
     }
     .redact-widget.is-focus .redact-side {
       position: sticky;
@@ -718,7 +783,7 @@ const noun = isPdf ? 'PDF' : 'images';
     width: 58px;
     height: 58px;
     padding: 0;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: var(--r-sm);
     background: var(--surface-2);
     cursor: pointer;
@@ -752,7 +817,7 @@ const noun = isPdf ? 'PDF' : 'images';
     vector-effect: non-scaling-stroke;
   }
   .filmstrip :global(.strip-item:hover) {
-    border-color: var(--border-strong);
+    border-color: var(--accent);
   }
   .filmstrip :global(.strip-item.is-active) {
     border-color: var(--accent);

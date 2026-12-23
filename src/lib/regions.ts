@@ -70,7 +70,14 @@ export const EFFECT_SUFFIX: Record<Effect, string> = {
 export const MAX_STAGE = 1400; // longest-side backing resolution for the preview
 export const THUMB = 96; // filmstrip thumbnail longest side
 export const HANDLE_CSS = 11; // resize-handle hit size, in CSS pixels
+const TOUCH_HANDLE_CSS = 22; // the same for a finger
 export const MIN_REGION = 0.012; // discard drags smaller than this (normalised)
+const MIN_DRAG_CSS = 6; // or than this on screen, if that is less: zoomed in
+/** The smallest a box can be made, on either side. */
+export const MIN_SIDE = 0.002;
+/** One press of an arrow key. Held down, it repeats at the larger step. */
+const NUDGE = 0.0025;
+const NUDGE_HELD = 0.01;
 const EFFECT_PREVIEW_MAX = 16; // above this, skip the effect pass mid-drag
 const ACCENT = "#55c28b";
 
@@ -351,6 +358,21 @@ export function processRegion(
 }
 
 /**
+ * The whole pixels a box touches. Rounded outwards: rounding to the nearest
+ * could leave the edge of what was covered showing.
+ */
+function pixelRect(rc: Rect, w: number, h: number) {
+  const x = Math.floor(rc.x * w);
+  const y = Math.floor(rc.y * h);
+  return [
+    x,
+    y,
+    Math.min(w, Math.ceil((rc.x + rc.w) * w)) - x,
+    Math.min(h, Math.ceil((rc.y + rc.h) * h)) - y,
+  ] as const;
+}
+
+/**
  * Bake every region into a full-resolution copy of `source`.
  *
  * Two canvases on purpose: regions always sample from the untouched original,
@@ -371,10 +393,7 @@ export function bakeRegions(
   for (const rc of regions) {
     const tile = processRegion(
       base.canvas,
-      Math.round(rc.x * w),
-      Math.round(rc.y * h),
-      Math.round(rc.w * w),
-      Math.round(rc.h * h),
+      ...pixelRect(rc, w, h),
       effect,
       strength,
     );
@@ -396,9 +415,16 @@ export interface RegionEditorOptions {
   getEffect: () => Effect;
   getStrength: () => number;
   /**
+   * "move" leaves the page to be scrolled: a drag changes nothing, and a click
+   * only selects. Everything else goes on working. Defaults to "draw".
+   */
+  getTool?: () => "draw" | "move";
+  /**
    * The host should re-sync its own UI.
    *
    * "select" — only the selection moved; refresh the hint line.
+   * "step" — the same, but by keyboard or button, so nobody has pointed at the
+   *            box: say which one it is and bring it into view.
    * "commit" — the region set changed; refresh the hint line *and* anything
    *            that counts regions, such as a filmstrip badge.
    *
@@ -409,17 +435,29 @@ export interface RegionEditorOptions {
    * The editor repaints the stage itself immediately afterwards, so a host
    * must not call draw() from here.
    */
-  onEdit: (kind: "select" | "commit", action?: EditAction) => void;
+  onEdit: (kind: "select" | "step" | "commit", action?: EditAction) => void;
 }
 
-export type EditAction = "draw" | "move" | "resize" | "nudge" | "delete";
+export type EditAction =
+  | "draw"
+  | "add"
+  | "move"
+  | "resize"
+  | "nudge"
+  | "stretch"
+  | "delete";
+
+/** Small steps that follow each other quickly count as one, for undo. */
+export const isGradual = (a: EditAction) => a === "nudge" || a === "stretch";
 
 /** Each action, worded to follow "Undid". */
 export const ACTION_LABEL: Record<EditAction, string> = {
   draw: "drawing a box",
+  add: "adding a box",
   move: "moving a box",
   resize: "resizing a box",
   nudge: "moving a box",
+  stretch: "resizing a box",
   delete: "deleting a box",
 };
 
@@ -428,6 +466,14 @@ export interface RegionEditor {
   draw(): void;
   selected(): number;
   setSelected(i: number): void;
+  /** Add a box in the middle of `area` (0 to 1) and select it. */
+  add(area?: Rect): void;
+  /** Select the next box on the page, or the previous one, going round. */
+  step(by: 1 | -1): void;
+  /** Put the selected box somewhere else, or change its size. */
+  place(to: Rect): void;
+  /** Delete the selected box. */
+  remove(): void;
   /** False while a drag is in flight — mutating regions then corrupts indices. */
   isIdle(): boolean;
   destroy(): void;
@@ -444,6 +490,7 @@ export interface RegionEditor {
 export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
   const { stage, getRegions, getStageImg, getEffect, getStrength, onEdit } =
     opts;
+  const moving = () => opts.getTool?.() === "move";
 
   let selected = -1;
   let mode: Mode = "idle";
@@ -522,10 +569,7 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
       for (const rc of rs) {
         const tile = processRegion(
           stageImg,
-          Math.round(rc.x * W),
-          Math.round(rc.y * H),
-          Math.round(rc.w * W),
-          Math.round(rc.h * H),
+          ...pixelRect(rc, W, H),
           effect,
           strength,
         );
@@ -550,11 +594,16 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
       ctx.setLineDash([]);
       if (isSel) {
         const pts = cornerPoints({ x, y, w, h });
+        // Smaller on a small box, or they hide the words it is there to cover.
+        const dot = Math.max(
+          handle * 0.27,
+          Math.min(handle * 0.55, Math.min(w, h) * 0.3),
+        );
         ctx.fillStyle = ACCENT;
         for (const key of Object.keys(pts) as Corner[]) {
           const p = pts[key];
           ctx.beginPath();
-          ctx.arc(p.x, p.y, handle * 0.55, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, dot, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = "#fff";
           ctx.lineWidth = ratio;
@@ -565,10 +614,21 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
   }
 
   // ---- Hit testing ----
-  function hitCorner(rc: Rect, p: { x: number; y: number }): Corner | null {
+  function hitCorner(
+    rc: Rect,
+    p: { x: number; y: number },
+    touch = false,
+  ): Corner | null {
     const rect = contentRect();
-    const tolX = HANDLE_CSS / (rect.width || 1);
-    const tolY = HANDLE_CSS / (rect.height || 1);
+    const reach = touch ? TOUCH_HANDLE_CSS : HANDLE_CSS;
+    let tolX = reach / (rect.width || 1);
+    let tolY = reach / (rect.height || 1);
+    // A finger's reach from four corners would leave none of a small box to
+    // move it by, so inside the box it stops a third of the way in.
+    if (touch && insideRect(rc, p)) {
+      tolX = Math.min(tolX, rc.w / 3);
+      tolY = Math.min(tolY, rc.h / 3);
+    }
     const pts = cornerPoints(rc);
     for (const key of Object.keys(pts) as Corner[]) {
       const c = pts[key];
@@ -590,18 +650,39 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
   }
 
   // ---- Pointer interaction ----
+  /** Where a press began while the page was being moved, not drawn on. */
+  let pressed: { x: number; y: number } | null = null;
+
+  /** While moving the page, a click on a box selects it. A drag is a scroll. */
+  function onClick(e: MouseEvent) {
+    const from = pressed;
+    pressed = null;
+    if (!moving() || !getStageImg() || !from) return;
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 5) return;
+    select(regionAt(stageToNorm(e.clientX, e.clientY)));
+  }
+
+  function select(i: number) {
+    selected = i;
+    onEdit("select");
+    draw();
+  }
+
   function onPointerDown(e: PointerEvent) {
+    pressed = { x: e.clientX, y: e.clientY };
+    if (moving()) return;
     if (!getStageImg() || mode !== "idle") return;
     const rs = getRegions();
     pointer = e.pointerId;
     stage.setPointerCapture(e.pointerId);
-    stage.focus();
+    // Zoomed in, focusing would scroll the page under the drag that has begun.
+    stage.focus({ preventScroll: true });
     const p = stageToNorm(e.clientX, e.clientY);
     dragStart = p;
 
     // Resize handle of the selected region takes priority.
     if (selected >= 0 && rs[selected]) {
-      const corner = hitCorner(rs[selected], p);
+      const corner = hitCorner(rs[selected], p, e.pointerType === "touch");
       if (corner) {
         mode = "resizing";
         activeCorner = corner;
@@ -685,7 +766,10 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
       mode === "creating" ? "draw" : mode === "moving" ? "move" : "resize";
     if (mode === "creating" && selected >= 0 && rs[selected]) {
       const rc = normalise(rs[selected]);
-      if (rc.w < MIN_REGION || rc.h < MIN_REGION) {
+      const on = contentRect();
+      const least = (side: number) =>
+        Math.max(MIN_SIDE, Math.min(MIN_REGION, MIN_DRAG_CSS / (side || 1)));
+      if (rc.w < least(on.width) || rc.h < least(on.height)) {
         rs.splice(selected, 1); // too small — treat as a click, discard
         selected = -1;
       } else {
@@ -702,7 +786,30 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
     draw();
   }
 
+  /**
+   * The browser took the drag over, to zoom the page with two fingers or to
+   * scroll it. It wasn't meant as an edit, so leave things as they were.
+   */
+  function onPointerCancel(e: PointerEvent) {
+    pressed = null;
+    if (mode === "idle" || e.pointerId !== pointer) return;
+    const rs = getRegions();
+    if (mode === "creating") {
+      rs.splice(selected, 1);
+      selected = -1;
+    } else if (rs[selected]) rs[selected] = { ...dragOrigin };
+    mode = "idle";
+    pointer = null;
+    activeCorner = null;
+    onEdit("select");
+    draw();
+  }
+
   function updateCursor(p: { x: number; y: number }) {
+    if (moving()) {
+      stage.style.cursor = ""; // the stylesheet's
+      return;
+    }
     const rs = getRegions();
     let cursor = "crosshair";
     if (selected >= 0 && rs[selected]) {
@@ -716,39 +823,90 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
     stage.style.cursor = cursor;
   }
 
-  function onKeyDown(e: KeyboardEvent) {
+  // ---- Editing without a pointer ----
+  function add(area: Rect = { x: 0, y: 0, w: 1, h: 1 }) {
+    if (!getStageImg() || mode !== "idle") return;
     const rs = getRegions();
-    if (mode !== "idle" || selected < 0 || !rs[selected]) return;
-    const step = e.shiftKey ? 0.05 : 0.01;
-    const before = rs[selected];
-    const count = rs.length;
-    const rc = { ...before };
-    if (e.key === "Delete" || e.key === "Backspace") {
-      rs.splice(selected, 1);
-      selected = -1;
-      e.preventDefault();
-    } else if (e.key === "Escape") {
-      selected = -1;
-    } else if (e.key === "ArrowLeft") {
-      rc.x = clamp(rc.x - step, 0, 1 - rc.w);
-      e.preventDefault();
-    } else if (e.key === "ArrowRight") {
-      rc.x = clamp(rc.x + step, 0, 1 - rc.w);
-      e.preventDefault();
-    } else if (e.key === "ArrowUp") {
-      rc.y = clamp(rc.y - step, 0, 1 - rc.h);
-      e.preventDefault();
-    } else if (e.key === "ArrowDown") {
-      rc.y = clamp(rc.y + step, 0, 1 - rc.h);
-      e.preventDefault();
-    } else {
-      return;
-    }
-    if (rs.includes(before) && !sameBox(rc, before))
-      rs[rs.indexOf(before)] = madeOwn(rc);
-    if (e.key === "Escape") onEdit("select");
-    else onEdit("commit", rs.length < count ? "delete" : "nudge");
+    // About a line of text on a page, and in view however far it's zoomed in.
+    const w = Math.max(MIN_SIDE, Math.min(0.3, area.w * 0.6));
+    const h = Math.max(MIN_SIDE, Math.min(0.04, area.h * 0.3));
+    const box = {
+      x: clamp(area.x + (area.w - w) / 2, 0, 1 - w),
+      y: clamp(area.y + (area.h - h) / 2, 0, 1 - h),
+      w,
+      h,
+    };
+    // Don't hide a new box exactly under the last one.
+    while (rs.some((r) => sameBox(r, box)) && box.y + h * 1.5 + h <= 1)
+      box.y += h * 1.5;
+    rs.push(box);
+    selected = rs.length - 1;
+    onEdit("commit", "add");
     draw();
+  }
+
+  function step(by: 1 | -1) {
+    const n = getRegions().length;
+    if (mode !== "idle" || !n) return;
+    selected = selected < 0 ? (by > 0 ? 0 : n - 1) : (selected + by + n) % n;
+    onEdit("step");
+    draw();
+  }
+
+  function place(to: Rect) {
+    const rs = getRegions();
+    const was = rs[selected];
+    if (mode !== "idle" || !was || sameBox(was, to)) return;
+    const stretched = to.w !== was.w || to.h !== was.h;
+    rs[selected] = madeOwn({ ...was, x: to.x, y: to.y, w: to.w, h: to.h });
+    onEdit("commit", stretched ? "stretch" : "nudge");
+    draw();
+  }
+
+  function remove() {
+    const rs = getRegions();
+    if (mode !== "idle" || !rs[selected]) return;
+    rs.splice(selected, 1);
+    selected = -1;
+    onEdit("commit", "delete");
+    draw();
+  }
+
+  const ARROWS: Record<string, [number, number]> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (mode !== "idle" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const box = getRegions()[selected];
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === "n" || key === "p") step(key === "n" ? 1 : -1);
+    else if (!box) return;
+    else if (key === "Delete" || key === "Backspace") remove();
+    else if (key === "Escape") select(-1);
+    else if (key in ARROWS) {
+      const by = e.repeat ? NUDGE_HELD : NUDGE;
+      const [dx, dy] = ARROWS[key].map((d) => d * by);
+      if (e.shiftKey)
+        // The top left corner stays put, as when dragging the bottom right.
+        place({
+          x: box.x,
+          y: box.y,
+          w: clamp(box.w + dx, MIN_SIDE, 1 - box.x),
+          h: clamp(box.h + dy, MIN_SIDE, 1 - box.y),
+        });
+      else
+        place({
+          x: clamp(box.x + dx, 0, 1 - box.w),
+          y: clamp(box.y + dy, 0, 1 - box.h),
+          w: box.w,
+          h: box.h,
+        });
+    } else return;
+    e.preventDefault();
   }
 
   const onResize = () => {
@@ -758,7 +916,8 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
   stage.addEventListener("pointerdown", onPointerDown);
   stage.addEventListener("pointermove", onPointerMove);
   stage.addEventListener("pointerup", onPointerUp);
-  stage.addEventListener("pointercancel", onPointerUp);
+  stage.addEventListener("pointercancel", onPointerCancel);
+  stage.addEventListener("click", onClick);
   stage.addEventListener("keydown", onKeyDown);
   window.addEventListener("resize", onResize);
 
@@ -768,12 +927,17 @@ export function createRegionEditor(opts: RegionEditorOptions): RegionEditor {
     setSelected: (i: number) => {
       selected = i;
     },
+    add,
+    step,
+    place,
+    remove,
     isIdle: () => mode === "idle",
     destroy() {
       stage.removeEventListener("pointerdown", onPointerDown);
       stage.removeEventListener("pointermove", onPointerMove);
       stage.removeEventListener("pointerup", onPointerUp);
-      stage.removeEventListener("pointercancel", onPointerUp);
+      stage.removeEventListener("pointercancel", onPointerCancel);
+      stage.removeEventListener("click", onClick);
       stage.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
     },
