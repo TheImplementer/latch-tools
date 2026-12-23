@@ -43,6 +43,8 @@ The only external URLs referenced in the codebase are `schema.org` and `w3.org` 
 
 **PDF pictures** — [take the images out of a PDF](https://latchtools.com/extract-images-from-pdf/) as JPG or PNG
 
+**Archives** — [RAR to ZIP](https://latchtools.com/rar-to-zip/), including locked and split archives
+
 **Utilities** — resize images · image↔Base64
 
 ## How it works
@@ -103,3 +105,5 @@ Each tool page is self-contained: drop zone, client-side processing, and one-cli
 ## License
 
 [MIT](LICENSE) © 2026 Latch Tools
+
+The RAR to ZIP tool reads archives with UnRAR by Alexander Roshal, which has [its own licence](public/licenses/unrar.txt): free to use for handling RAR files, but not for making a RAR archiver.

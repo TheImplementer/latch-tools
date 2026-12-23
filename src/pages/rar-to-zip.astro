@@ -1,0 +1,244 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import RarWidget from '../components/RarWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// Checked on 23 December 2026:
+// - Windows 11 (24H2) opens RAR but not locked archives:
+//   support.microsoft.com, "Zip and unzip files".
+// - Apple's Mac and iPhone help pages describe opening ZIP and don't mention
+//   RAR. They don't say it can't be opened, so neither does this page.
+// - "About 5% larger" is the middle result of converting about 770 real RAR
+//   files; one in ten grew by 25% or more.
+// - UnRAR's licence forbids making RAR files with it: public/licenses/unrar.txt.
+//   So there is no ZIP to RAR here, and there must not be.
+
+const steps: Step[] = [
+  {
+    name: 'Add your RAR file',
+    text: 'Drag it onto the box above or click Browse. If the archive is split into parts, choose all of them together.',
+  },
+  {
+    name: 'Press Convert to ZIP',
+    text: 'If the archive has a password, you will be asked for it.',
+  },
+  {
+    name: 'Check the list',
+    text: 'You will see every file that went into the ZIP. If something in the RAR was damaged, it is named here.',
+  },
+  {
+    name: 'Download the ZIP',
+    text: 'It keeps the same folders, file names and dates, and has the same name as your RAR.',
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: 'Can I change .rar to .zip by renaming the file?',
+    a: 'No. RAR and ZIP pack files in different ways, and a new name doesn\'t change what is inside. A renamed file gives an error when you open it. The contents have to be unpacked and packed again, which is what this page does.',
+  },
+  {
+    q: 'Do the files inside lose quality?',
+    a: 'No. Both formats are lossless, so every photo, video or document comes out exactly as it went in. Each file is also checked against the checksum stored in the RAR.',
+  },
+  {
+    q: 'Is there a size or daily limit?',
+    a: 'There is no limit on how many archives you convert. One archive can be up to 2 GB, and its contents up to 4 GB once unpacked. A big one needs a computer with enough free memory, so a phone may stop earlier.',
+  },
+  {
+    q: 'Can I convert a RAR with a password?',
+    a: 'Yes, if you know the password. The new ZIP isn\'t locked, so keep that in mind before you pass it on. This page can\'t find or remove a password you don\'t have.',
+  },
+  {
+    q: 'How do I convert a RAR that comes in several parts?',
+    a: 'Select all the parts at once, such as <code>photos.part1.rar</code>, <code>photos.part2.rar</code> and so on, and keep their original names. Older archives use <code>.rar</code>, <code>.r00</code>, <code>.r01</code>. You get one ZIP. If a part is missing, the page tells you which.',
+  },
+  {
+    q: 'Why is the ZIP bigger than the RAR?',
+    a: 'RAR usually packs a little tighter. When we converted about 770 real archives, the ZIP was typically about 5% larger, and one in ten grew by a quarter or more.',
+  },
+  {
+    q: 'Can I convert ZIP to RAR?',
+    a: 'Not here. RAR is a private format, and its owner only allows other programs to open RAR files, not to make them. You need WinRAR, or the RAR program from the same company.',
+  },
+  {
+    q: 'Can I convert a self-extracting EXE?',
+    a: 'Yes, if it was made with WinRAR. Such an <code>.exe</code> is a RAR with a small unpacking program in front. Your browser reads the archive and never runs the program, which makes this a way to get the files on a Mac, too.',
+  },
+  {
+    q: 'What happens with a CBR comic?',
+    a: 'A <code>.cbr</code> is a RAR full of page images. It comes out as a <code>.cbz</code>, the ZIP version of the same thing, which comic readers open too.',
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "RAR to ZIP", "item": "https://latchtools.com/rar-to-zip/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "RAR to ZIP Converter",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Convert a RAR archive to ZIP in your browser, including archives with a password or split into parts. The files inside are not uploaded.",
+      "url": "https://latchtools.com/rar-to-zip/"
+    },
+    howToSchema('How to convert RAR to ZIP', steps),
+    faqSchema(faqs)
+  ]
+};
+
+const related = [
+  { href: '/winmail-dat-opener/', name: 'winmail.dat opener', desc: 'Get the real attachments out of a winmail.dat.' },
+  { href: '/extract-images-from-pdf/', name: 'Extract images from a PDF', desc: 'Save the pictures inside a PDF as JPG or PNG.' },
+  { href: '/remove-exif/', name: 'Remove photo metadata', desc: 'Strip location and camera details before you share photos.' },
+];
+---
+<Layout
+  title="RAR to ZIP Converter, Free with No Upload · Latch Tools"
+  description="Convert a RAR file to ZIP in your browser, with nothing to install. Works with passwords and split archives, and keeps your folders and file names."
+  ogImage="/og/rar-to-zip.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">RAR to ZIP</span>
+        </nav>
+        <h1>RAR to ZIP converter</h1>
+        <p>Turn a <code>.rar</code> into a <code>.zip</code> that opens on almost any computer or phone, with nothing to install.</p>
+        <TrustPill />
+      </div>
+
+      <RarWidget />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:26px">How to convert RAR to ZIP</h2>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Do you need to convert it?</h2>
+      <p>It depends on where the files are going.</p>
+      <ul>
+        <li><strong>On Windows 11,</strong> maybe not. Recent versions open a RAR like a folder, so you can copy the files out. They can't open one with a password.</li>
+        <li><strong>On a Mac, iPhone or iPad,</strong> Apple's instructions for opening archives only cover ZIP. A ZIP is the safer choice, and you can convert here on a Mac without installing an app.</li>
+        <li><strong>For someone else,</strong> send a ZIP. They are less likely to come back asking how to open it, and many upload forms take ZIP but turn RAR away.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What carries over to the ZIP</h2>
+      <div class="table-wrap" role="region" aria-label="What carries over to the ZIP" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">In the RAR</th><th scope="col">In the ZIP</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Files, folders and names</th><td>The same, including names in other alphabets</td></tr>
+            <tr><th scope="row">Dates</th><td>The date each file was last changed</td></tr>
+            <tr><th scope="row">Password</th><td>Not kept. Anyone can open the ZIP</td></tr>
+            <tr><th scope="row">Files with a different password from the rest</th><td>Left out and named</td></tr>
+            <tr><th scope="row">Damaged files</th><td>Left out and named, and the rest are saved</td></tr>
+            <tr><th scope="row">Archive comment and recovery data</th><td>Not kept</td></tr>
+            <tr><th scope="row">Links to other files</th><td>Left out and named</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Both the older RAR format and RAR5 work. Converting doesn't check files for viruses, so take the same care with the ZIP as you would with the RAR.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">When a RAR won't convert</h2>
+      <ul>
+        <li><strong>It says a part is missing.</strong> Look for files with the same name and a different number. You need every one of them, not just the first.</li>
+        <li><strong>It says the archive is damaged.</strong> The download probably stopped early. Compare the file's size with what the website says, then download it again.</li>
+        <li><strong>It isn't really a RAR.</strong> Files get the wrong name surprisingly often. If yours is a ZIP, a 7z or a web page that was saved by mistake, the message says so.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:26px">Questions about RAR and ZIP</h2>
+      </div>
+      <FaqList faqs={faqs} />
+      <p class="credit">RAR files are read with UnRAR by Alexander Roshal, under <a href="/licenses/unrar.txt">its own licence</a>.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:22px">Related tools</h2>
+      </div>
+      <div class="tool-grid">
+        {related.map((t) => (
+          <a href={t.href} class="tool-card">
+            <div class="tool-name">{t.name}</div>
+            <div class="tool-desc">{t.desc}</div>
+            <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li { color: var(--text-2); font-size: 15.5px; line-height: 1.65; }
+  .prose p { margin: 14px 0 0; }
+  .prose ul { margin: 14px 0 0; padding-left: 1.3em; }
+  .prose li + li { margin-top: 8px; }
+  .prose strong { color: var(--text); }
+  .credit { margin: 24px 0 0; font-size: 13.5px; color: var(--text-3); }
+  .credit a { color: var(--accent-text); font-weight: 600; }
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+  th,
+  td { padding: 11px 16px; text-align: left; vertical-align: top; color: var(--text-2); }
+  th { color: var(--text); font-weight: 600; }
+  tbody tr { border-top: 1px solid var(--border); }
+</style>
