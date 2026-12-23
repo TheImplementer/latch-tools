@@ -121,8 +121,8 @@ const structuredData = {
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Redact a Word document</span>
         </nav>
-        <h1>How to <span style="color: var(--accent)">redact</span> in Word</h1>
-        <p class="lead">
+        <h1 class="page-title">How to <span style="color: var(--accent)">redact</span> in Word</h1>
+        <p class="lede">
           Word has no redact button. Most people reach for the black highlighter, which hides the
           words on screen and leaves them in the file. To redact a Word document properly, either
           delete the text, or save it as a PDF and black it out there.
@@ -300,23 +300,6 @@ const structuredData = {
   .narrow {
     max-width: 780px;
   }
-  h1 {
-    font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: -0.035em;
-    line-height: 1.06;
-    font-size: clamp(32px, 5.2vw, 50px);
-    margin: 18px 0 0;
-    text-wrap: balance;
-  }
-  .lead {
-    font-size: clamp(16px, 2.2vw, 18px);
-    color: var(--text-2);
-    max-width: 40em;
-    margin: 20px 0 0;
-    line-height: 1.7;
-    text-wrap: pretty;
-  }
   .sec-title {
     margin-bottom: 16px;
   }
@@ -337,37 +320,12 @@ const structuredData = {
     margin: 16px 0 0;
   }
 
-  .answer {
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-    border-radius: 12px;
-    background: var(--surface-2);
-    padding: 22px 24px;
-  }
   .answer h2 {
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 19px;
     letter-spacing: -0.02em;
     margin: 0 0 14px;
-  }
-  .answer dl {
-    margin: 0;
-  }
-  .answer dt {
-    font-weight: 600;
-    color: var(--text);
-    font-size: 15.5px;
-    line-height: 1.5;
-  }
-  .answer dd {
-    margin: 4px 0 0;
-    color: var(--text-2);
-    font-size: 15.5px;
-    line-height: 1.65;
-  }
-  .answer dd:not(:last-child) {
-    margin-bottom: 14px;
   }
 
   .trap-list {

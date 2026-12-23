@@ -411,7 +411,7 @@ const structuredData = {
     height: 42px;
     padding: 0 12px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--r-xs);
+    border-radius: var(--radius-small);
     background: var(--surface);
     color: var(--text);
     font-size: 14.5px;
@@ -443,7 +443,7 @@ const structuredData = {
     height: 42px;
     padding: 0 10px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--r-xs);
+    border-radius: var(--radius-small);
     background: var(--surface);
     color: var(--text);
     /* 16px stops iOS zooming the page in when the field is tapped. */
@@ -457,7 +457,7 @@ const structuredData = {
   .note {
     margin: 14px 0 0;
     padding: 10px 13px;
-    border-radius: var(--r-xs);
+    border-radius: var(--radius-small);
     background: var(--surface-2);
     color: var(--text-2);
     font-size: 13.5px;
@@ -467,30 +467,6 @@ const structuredData = {
   @media (min-width: 861px) {
     .three :global(.howto) { grid-template-columns: repeat(3, 1fr); }
   }
-
-  .prose p { color: var(--text-2); font-size: 15.5px; line-height: 1.65; margin: 14px 0 0; }
-  .prose .sec-title + p { margin-top: 16px; }
-  .prose h3 {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 17px;
-    letter-spacing: -0.01em;
-    margin: 26px 0 0;
-  }
-  .prose h3 + p { margin-top: 8px; }
-  .prose a { color: var(--accent-text); font-weight: 600; }
-
-  .table-wrap {
-    margin-top: 20px;
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-    background: var(--surface);
-  }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
-  th, td { padding: 11px 16px; text-align: left; vertical-align: top; color: var(--text-2); }
-  th { color: var(--text); font-weight: 600; }
-  tbody tr { border-top: 1px solid var(--border); }
 </style>
 
 <script>
