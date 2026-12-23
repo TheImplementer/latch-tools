@@ -145,6 +145,42 @@ for (const { path, format } of PAGES) {
       }
     });
 
+    test("a size in inches, millimetres or points is the size it says", async ({
+      page,
+    }) => {
+      await openConverter(page, path);
+      for (const [attributes, width, height] of [
+        ['width="2in" height="1in"', 192, 96],
+        ['width="50.8mm" height="2.54cm"', 192, 96],
+        ['width="144pt" height="6pc" viewBox="0 0 192 96"', 192, 96],
+        // Relative to a font size this page can't know, so the viewBox decides.
+        ['width="10em" height="5em" viewBox="0 0 40 20"', 40, 20],
+      ] as const) {
+        await drop(
+          page,
+          svg(attributes, '<rect width="100%" height="100%" fill="#f00"/>'),
+        );
+        await expect(page.locator("#output-val")).toHaveText(
+          `${width} × ${height} px`,
+        );
+        const out = await convert(page);
+        expect(await dimensions(out)).toEqual([width, height]);
+        await page.locator("#convert-another-btn").click();
+      }
+
+      // With no viewBox the whole drawing is there, not its top left corner.
+      await drop(
+        page,
+        svg(
+          'width="2in" height="1in"',
+          '<rect width="192" height="96" fill="#00f"/><rect width="96" height="96" fill="#f00"/>',
+        ),
+      );
+      const out = await convert(page);
+      expect((await pixel(out, 90, 48))[0]).toBeGreaterThan(240);
+      expect((await pixel(out, 102, 48))[2]).toBeGreaterThan(240);
+    });
+
     test("clear areas stay clear in a PNG and are filled in a JPG", async ({
       page,
     }) => {

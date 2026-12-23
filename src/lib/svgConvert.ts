@@ -22,11 +22,24 @@ interface Svg extends Size {
   image: HTMLImageElement;
 }
 
-/** "100", "100px" and so on. 0 for a percentage, which isn't a size by itself. */
+/** CSS pixels in each unit an SVG can give its size in. */
+const UNITS: Record<string, number> = {
+  "": 1,
+  px: 1,
+  in: 96,
+  cm: 96 / 2.54,
+  mm: 96 / 25.4,
+  q: 96 / 101.6,
+  pt: 96 / 72,
+  pc: 16,
+};
+
+/** 0 for a percentage or em, which depend on the page around the SVG. */
 function pixels(value: string | null): number {
-  if (!value || value.trim().endsWith("%")) return 0;
-  const n = parseFloat(value);
-  return Number.isFinite(n) && n > 0 ? n : 0;
+  const [, n, unit] =
+    /^\s*\+?([\d.]+(?:e[+-]?\d+)?)\s*([a-z%]*)\s*$/i.exec(value ?? "") ?? [];
+  const size = Number(n) * UNITS[unit?.toLowerCase()];
+  return Number.isFinite(size) ? size : 0;
 }
 
 /**
