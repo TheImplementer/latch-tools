@@ -19,14 +19,15 @@
 // -----------------------------------------------------------------------
 
 import { createDropzone } from "./dropzone";
+import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import {
   PdfOpenError,
   fitScale,
-  openPdf,
   pageSize,
   renderPage,
   type OpenedPdf,
 } from "./pdf";
+import { openPdf } from "./pdfParts";
 import type { Field, Reading } from "./pdfProperties";
 import { canvasToBlob } from "./pdfRaster";
 import { plural, raf, releaseCanvas } from "./regions";
@@ -230,18 +231,19 @@ export function initViewMetadataWidget(root: HTMLElement): void {
       let readable = bytes;
       if (info?.EncryptFilterName) {
         procSub.textContent = "Unlocking it in your browser…";
-        const { decryptPdf } = await import("./qpdf");
+        const { decryptPdf } = await loadPart(() => import("./qpdf"));
         readable = await decryptPdf(bytes, password ?? "");
         lockPassword = password ?? "";
         restricted = !!perms && !perms.includes(MODIFY_CONTENTS);
       }
       procSub.textContent = "Reading its properties…";
-      const { read } = await import("./pdfProperties");
+      const { read } = await loadPart(() => import("./pdfProperties"));
       reading = await read(readable);
       original = bytes;
       plain = readable;
     } catch (e) {
       console.error("[pdf-metadata-viewer] read failed", e);
+      if (e instanceof PartLoadError) return handleOpenFailure(e);
       showError(
         "We couldn't read that PDF",
         "The file opened, but its structure couldn't be read to find its properties. It may be damaged, or use a kind of protection this tool can't open.",
@@ -257,6 +259,10 @@ export function initViewMetadataWidget(root: HTMLElement): void {
   }
 
   function handleOpenFailure(e: unknown) {
+    if (e instanceof PartLoadError) {
+      showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE);
+      return;
+    }
     const reason = e instanceof PdfOpenError ? e.reason : "load";
     if (reason === "password" || reason === "wrong-password") {
       // Needing a password is an ordinary state of an ordinary file, not an
@@ -456,13 +462,13 @@ export function initViewMetadataWidget(root: HTMLElement): void {
     let out: Uint8Array;
     let lingering: Field[] = [];
     try {
-      const { edit } = await import("./pdfProperties");
+      const { edit } = await loadPart(() => import("./pdfProperties"));
       const res = await edit(plain, edits);
       out = res.bytes;
       lingering = res.lingering;
       if (lockPassword !== null) {
         procSub.textContent = "Locking it the way it was…";
-        const { encryptLike } = await import("./qpdf");
+        const { encryptLike } = await loadPart(() => import("./qpdf"));
         out = await encryptLike(out, original, lockPassword);
         // The locked copy must open with the same password and keep every
         // page, or the user would be handed something nobody can read.
@@ -478,7 +484,9 @@ export function initViewMetadataWidget(root: HTMLElement): void {
       showPanel("options");
       syncControls();
       note(
-        "We couldn't write an edited copy of this PDF, so nothing was saved. If it keeps happening, the file may be damaged or store its properties in a form this tool can't rewrite.",
+        e instanceof PartLoadError
+          ? LOAD_FAILED_MESSAGE
+          : "We couldn't write an edited copy of this PDF, so nothing was saved. If it keeps happening, the file may be damaged or store its properties in a form this tool can't rewrite.",
       );
       return;
     }
@@ -552,6 +560,7 @@ export function initViewMetadataWidget(root: HTMLElement): void {
       `${formatBytes(result.blob.size)} · ${did}${lock}`.trim();
     widgetTitle.textContent = "Ready to download";
     showPanel("done");
+    doneTitle.focus({ preventScroll: true });
   }
 
   function saveBlob(blob: Blob, name: string) {
@@ -606,6 +615,7 @@ export function initViewMetadataWidget(root: HTMLElement): void {
     errMessage.textContent = message;
     widgetTitle.textContent = "Something went wrong";
     showPanel("error");
+    errTitle.focus({ preventScroll: true });
   }
 
   // ---- Wiring ----

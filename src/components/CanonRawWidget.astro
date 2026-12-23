@@ -1,4 +1,5 @@
 ---
+import EarlyFiles from './EarlyFiles.astro';
 // The converter on /cr2-to-jpg/. src/lib/canonRaw.ts copies out the JPG that the
 // camera stored, reading only parts of each file, so there is no worker: the
 // page is never busy for more than a few milliseconds at a time.
@@ -25,7 +26,7 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"></path></svg>
         Browse files
       </button>
-      <p class="dz-hint" id="cw-hint">Accepts .cr2 and .cr3 · up to 200 photos at a time</p>
+      <p class="dz-hint" id="cw-hint">Accepts .cr2 and .cr3 · up to 200 photos, 200 MB each</p>
     </div>
   </div>
 
@@ -108,10 +109,13 @@
   </div>
 
   <input type="file" data-el="file-input" accept=".cr2,.cr3,image/x-canon-cr2,image/x-canon-cr3" multiple hidden aria-hidden="true" />
+  <EarlyFiles />
 </div>
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
+  import { uniqueName } from '../lib/outputNames';
   import { attachThumb } from '../lib/thumbs';
   import type { RawPhoto, RawReason } from '../lib/canonRaw';
 
@@ -119,7 +123,7 @@
   const MAX_MB = 200;
 
   interface Failure {
-    code: RawReason | 'UNSUPPORTED_FILE_TYPE' | 'FILE_TOO_LARGE' | 'TOO_MANY_FILES' | 'UNREADABLE';
+    code: RawReason | 'UNSUPPORTED_FILE_TYPE' | 'FILE_TOO_LARGE' | 'TOO_MANY_FILES' | 'UNREADABLE' | 'LOAD_FAILED';
     message: string;
   }
   interface Item {
@@ -253,7 +257,7 @@
     const mine = session;
     for (const item of [...items]) {
       try {
-        const { openRaw } = await import('../lib/canonRaw');
+        const { openRaw } = await loadPart(() => import('../lib/canonRaw'));
         item.photo = await openRaw(item.file);
       } catch (e) {
         item.failure = explain(e);
@@ -269,6 +273,7 @@
   }
 
   function explain(e: unknown): Failure {
+    if (e instanceof PartLoadError) return { code: 'LOAD_FAILED', message: LOAD_FAILED_MESSAGE };
     const code = (e as { reason?: RawReason }).reason;
     if (code) return { code, message: WHY[code] };
     return {
@@ -358,11 +363,7 @@
 
   function outputName(source: string, taken: Set<string>): string {
     // IMG_0001 comes round again after 9,999 shots, so one batch can hold two.
-    const base = source.replace(/\.cr[23]$/i, '') || 'photo';
-    let name = `${base}.jpg`;
-    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} (${n}).jpg`;
-    taken.add(name.toLowerCase());
-    return name;
+    return uniqueName(`${source.replace(/\.cr[23]$/i, '') || 'photo'}.jpg`, taken);
   }
 
   // ---- Results -----------------------------------------------------------
@@ -428,10 +429,16 @@
   }
 
   function showProblems(problems: Problem[]) {
-    el('err-title').textContent =
-      problems.length === 1 ? "We couldn't convert that file" : "We couldn't convert those files";
-    el('err-list').replaceChildren(...problems.slice(0, 10).map((p) => problemItem(p, false)));
-    if (problems.length > 10) el('err-list').append(node('li', '', `And ${problems.length - 10} more files.`));
+    // When the converter itself is what's missing, the files aren't the problem.
+    const missing = problems.every((p) => p.failure.code === 'LOAD_FAILED');
+    el('err-title').textContent = missing
+      ? LOAD_FAILED_TITLE
+      : problems.length === 1
+        ? "We couldn't convert that file"
+        : "We couldn't convert those files";
+    if (missing) el('err-list').replaceChildren(node('li', '', LOAD_FAILED_MESSAGE));
+    else el('err-list').replaceChildren(...problems.slice(0, 10).map((p) => problemItem(p, false)));
+    if (!missing && problems.length > 10) el('err-list').append(node('li', '', `And ${problems.length - 10} more files.`));
     el('err-code').textContent = [...new Set(problems.map((p) => p.failure.code))].join(', ');
     show('error', 'Something went wrong');
     el('err-title').focus();

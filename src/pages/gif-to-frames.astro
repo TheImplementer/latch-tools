@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import EarlyFiles from '../components/EarlyFiles.astro';
 import HowToSteps from '../components/HowToSteps.astro';
 import FaqList from '../components/FaqList.astro';
 import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
@@ -176,7 +177,7 @@ const related = [
             <div class="proc-row">
               <div class="spinner" aria-hidden="true"></div>
               <div>
-                <div class="pt">Splitting your GIF</div>
+                <div class="pt" role="status">Splitting your GIF</div>
                 <div class="ps" id="proc-status"></div>
               </div>
             </div>
@@ -241,12 +242,12 @@ const related = [
 
         <!-- STATE: error -->
         <div id="state-error" class="widget-state" hidden>
-          <div class="err-head" role="alert">
+          <div class="err-head">
             <span class="err-badge" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
             </span>
             <div>
-              <div class="et" id="err-title"></div>
+              <div class="et" id="err-title" tabindex="-1"></div>
               <div class="es" id="err-message"></div>
             </div>
           </div>
@@ -254,8 +255,9 @@ const related = [
             <button class="btn btn-primary grow" type="button" id="retry-btn">Choose another file</button>
           </div>
         </div>
+        <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
+        <EarlyFiles />
       </div>
-      <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
     </div>
   </section>
 
@@ -387,6 +389,10 @@ const related = [
 </Layout>
 
 <style>
+  #err-title:focus {
+    outline: none;
+    box-shadow: none;
+  }
   .prose p,
   .prose li {
     color: var(--text-2);
@@ -639,13 +645,14 @@ const related = [
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
   import { attachThumb } from '../lib/thumbs';
   import type { FrameFormat, GifSummary, SplitFrame } from '../lib/gifFrames';
   import type { SplitReply, SplitRequest } from '../lib/gifFrames.worker';
 
   // The reader, encoder and worker load once a file has been picked, and jszip
   // when a ZIP is asked for. This script is only the interface.
-  const engine = () => import('../lib/gifFrames');
+  const engine = () => loadPart(() => import('../lib/gifFrames'));
 
   const MAX_BYTES = 100 * 1024 * 1024;
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -733,6 +740,7 @@ const related = [
     $('err-title').textContent = heading;
     $('err-message').textContent = message;
     show('error');
+    $('err-title').focus({ preventScroll: true });
   }
 
   /** What a file that isn't a GIF really is, going by its first bytes. */
@@ -758,8 +766,10 @@ const related = [
     let lib: Awaited<ReturnType<typeof engine>>;
     try {
       [data, lib] = await Promise.all([picked.arrayBuffer().then((b) => new Uint8Array(b)), engine()]);
-    } catch {
-      if (mine === job) fail("We couldn't open that file", 'Your browser could not read it. Check that it is still there and try again.');
+    } catch (err) {
+      if (mine !== job) return;
+      if (err instanceof PartLoadError) fail(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE);
+      else fail("We couldn't open that file", 'Your browser could not read it. Check that it is still there and try again.');
       return;
     }
     if (mine !== job) return;
@@ -1122,7 +1132,7 @@ const related = [
     label.textContent = 'Making the ZIP…';
     $('save-error').hidden = true;
     try {
-      const [{ default: JSZip }, { frameName }] = await Promise.all([import('jszip'), engine()]);
+      const [{ default: JSZip }, { frameName }] = await Promise.all([loadPart(() => import('jszip')), engine()]);
       const zip = new JSZip();
       for (const i of picks) zip.file(frameName(source, i, frames.length, format), frames[i].blob);
       // PNG and JPG are already compressed, so the ZIP only holds them together.
@@ -1134,7 +1144,9 @@ const related = [
       console.error(err);
       if (mine === job) {
         $('save-error').textContent =
-          "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer frames at a time.";
+          err instanceof PartLoadError
+            ? `${LOAD_FAILED_MESSAGE} You can still save frames one at a time.`
+            : "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer frames at a time.";
         $('save-error').hidden = false;
       }
     }
@@ -1153,8 +1165,12 @@ const related = [
   $('split-btn').addEventListener('click', split);
   $('cancel-btn').addEventListener('click', backToReady);
   $('format-btn').addEventListener('click', backToReady);
-  $('remove-btn').addEventListener('click', reset);
-  $('another-btn').addEventListener('click', reset);
+  for (const id of ['remove-btn', 'another-btn']) {
+    $(id).addEventListener('click', () => {
+      reset();
+      $('dropzone').focus({ preventScroll: true });
+    });
+  }
   $('retry-btn').addEventListener('click', () => {
     reset();
     dz.openPicker();

@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import EarlyFiles from '../components/EarlyFiles.astro';
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -49,7 +50,7 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "Are my photos uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Resizing happens entirely in your browser using the Canvas API. Nothing is sent to a server, and the tool keeps working offline once the page has loaded." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Resizing happens entirely in your browser using the Canvas API. Nothing is sent to a server. Once the page has loaded, you can resize images and save them one at a time without a connection. The first ZIP needs one, to download the code that makes it." }
         },
         {
           "@type": "Question",
@@ -130,6 +131,7 @@ const structuredData = {
         <!-- STATE: selected -->
         <div id="state-selected" class="widget-state" hidden>
           <div class="filelist" id="filelist" aria-live="polite" aria-label="Selected files"></div>
+          <p class="help-text" id="left-out" role="status" hidden></p>
           <div class="opts">
             <div class="opt">
               <label for="preset-select">Resize to</label>
@@ -158,6 +160,7 @@ const structuredData = {
               </span>
             </div>
           </div>
+          <p class="help-text" id="dim-error" role="alert" hidden>Enter a width and a height from 1 to 8000 pixels.</p>
           <div class="actions">
             <button class="btn btn-primary grow" type="button" id="convert-btn">
               Resize image
@@ -170,16 +173,16 @@ const structuredData = {
         <div id="state-processing" class="widget-state" hidden>
           <div class="proc">
             <div class="proc-row">
-              <div class="spinner" role="status" aria-label="Resizing"></div>
+              <div class="spinner" aria-hidden="true"></div>
               <div>
                 <div class="pt">Resizing your images</div>
-                <div class="ps" id="proc-status" aria-live="polite"></div>
+                <div class="ps" id="proc-status" role="status"></div>
               </div>
             </div>
             <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
               <i id="progress-fill" style="width:0%"></i>
             </div>
-            <div class="proc-pct">
+            <div class="proc-pct" id="proc-pct-row">
               <span id="proc-pct">0%</span>
               <span>Resizing…</span>
             </div>
@@ -196,11 +199,12 @@ const structuredData = {
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
             </span>
             <div>
-              <div class="rt" id="done-title">All done</div>
+              <div class="rt" id="done-title" tabindex="-1">All done</div>
               <div class="rs" id="done-sub">Resized</div>
             </div>
           </div>
-          <div class="filelist" id="results-list" aria-live="polite" aria-label="Resized files"></div>
+          <div class="filelist" id="results-list" aria-label="Resized files"></div>
+          <p class="help-text" id="save-error" role="alert" hidden></p>
           <div class="actions">
             <button class="btn btn-secondary" type="button" id="convert-another-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"/></svg>
@@ -220,7 +224,7 @@ const structuredData = {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
             </span>
             <div>
-              <div class="et" id="err-title">We couldn't resize that file</div>
+              <div class="et" id="err-title" tabindex="-1">We couldn't resize that file</div>
               <div class="es" id="err-message"></div>
               <p class="help-text">The original file has not been changed.</p>
               <details class="support-details" id="err-support" hidden>
@@ -229,18 +233,18 @@ const structuredData = {
               </details>
             </div>
           </div>
-          <div class="filelist" id="error-list" aria-live="assertive"></div>
           <div class="actions">
-            <button class="btn btn-secondary" type="button" id="remove-continue-btn">Remove &amp; continue</button>
+            <button class="btn btn-secondary" type="button" id="remove-continue-btn"></button>
             <button class="btn btn-primary grow" type="button" id="try-another-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
               Try another file
             </button>
           </div>
         </div>
+        <!-- hidden file input -->
+        <input type="file" id="file-input" accept="image/*" multiple hidden aria-hidden="true" />
+        <EarlyFiles />
       </div>
-      <!-- hidden file input -->
-      <input type="file" id="file-input" accept="image/*" multiple hidden aria-hidden="true" />
     </div>
   </section>
 
@@ -361,7 +365,7 @@ const structuredData = {
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
             </span>
           </summary>
-          <p class="faq-a">No. Resizing happens entirely in your browser using the Canvas API. Nothing is sent to a server, and the tool keeps working offline once the page has loaded.</p>
+          <p class="faq-a">No. Resizing happens entirely in your browser using the Canvas API. Nothing is sent to a server. Once the page has loaded, you can resize images and save them one at a time without a connection. The first ZIP needs one, to download the code that makes it.</p>
         </details>
 
         <details class="faq-item">
@@ -395,6 +399,18 @@ const structuredData = {
 </Layout>
 
 <style>
+  #done-title:focus,
+  #err-title:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  #err-message {
+    overflow-wrap: anywhere;
+  }
+  /* .btn sets a display of its own, which beats [hidden]. */
+  #remove-continue-btn[hidden] {
+    display: none;
+  }
 
   .widget-state[hidden] { display: none; }
 
@@ -512,6 +528,8 @@ const structuredData = {
 </style>
 
 <script>
+  import { LOAD_FAILED_MESSAGE, PartLoadError, loadPart } from '../lib/loadPart';
+  import { uniqueName } from '../lib/outputNames';
   import { attachThumb } from '../lib/thumbs';
   // -----------------------------------------------------------------------
   // Resize Image — client-side widget controller
@@ -526,6 +544,8 @@ const structuredData = {
   const MAX_SIZE_MB = 50;
   const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
   const MAX_FILES = 10;
+  /** The most the two size fields allow. */
+  const MAX_SIDE = 8000;
 
   const PRESETS: Record<string, { w: number; h: number }> = {
     'uk-passport': { w: 600, h: 750 },
@@ -545,6 +565,9 @@ const structuredData = {
     error: $('state-error'),
   };
 
+  /** The picture opened, but the browser couldn't write the new one. */
+  class SaveError extends Error {}
+
   function showState(name: keyof typeof states) {
     for (const [k, el] of Object.entries(states)) {
       (el as HTMLElement).hidden = k !== name;
@@ -554,7 +577,8 @@ const structuredData = {
   let files: FileEntry[] = [];
   let results: ResultEntry[] = [];
   let previewUrls: string[] = [];
-  let cancelled = false;
+  /** Changes with every run and reset, so work left over from an old one stops. */
+  let run = 0;
   let fitMode: FitMode = 'cover';
 
   // Owns the lifetime of preview object URLs (separate from downloadOne's
@@ -619,6 +643,7 @@ const structuredData = {
   presetSelect.addEventListener('change', () => {
     const isCustom = presetSelect.value === 'custom';
     customRow.hidden = !isCustom;
+    $('dim-error').hidden = true;
     updatePillSize();
     updatePreview();
   });
@@ -668,6 +693,7 @@ const structuredData = {
   dropzone.addEventListener('drop', (e) => {
     e.preventDefault();
     dropzone.classList.remove('is-drag');
+    $('dz-title').textContent = 'Drag & drop your image';
     const de = e as DragEvent;
     addFiles(Array.from(de.dataTransfer?.files ?? []));
   });
@@ -707,10 +733,20 @@ const structuredData = {
       return;
     }
 
-    const existingNames = new Set(files.map((e) => e.file.name));
-    const fresh = valid.filter((f) => !existingNames.has(f.name));
-    files = [...files, ...fresh.map((f) => ({ file: f }))].slice(0, MAX_FILES);
-    if (files.length === 0) return;
+    // The same name isn't enough: every folder can have an IMG_0001.jpg.
+    const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+    const fresh = valid.filter((f) => !files.some((e) => same(e.file, f)));
+    const all = [...files, ...fresh.map((f) => ({ file: f }))];
+    files = all.slice(0, MAX_FILES);
+    const wrongType = incoming.length - valid.length;
+    const tooMany = all.length - files.length;
+    const count = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
+    const were = (n: number) => (n === 1 ? "wasn't" : "weren't");
+    const notes: string[] = [];
+    if (tooMany) notes.push(`This tool takes ${MAX_FILES} at a time, so ${count(tooMany)} ${were(tooMany)} added.`);
+    if (wrongType) notes.push(`${count(wrongType)} ${were(wrongType)} added because the type isn't supported.`);
+    $('left-out').textContent = notes.join(' ');
+    $('left-out').hidden = notes.length === 0;
 
     renderFileList();
     widgetTitle.textContent = files.length === 1 ? 'Image ready' : `${files.length} images ready`;
@@ -724,6 +760,7 @@ const structuredData = {
       document.getElementById('input-preview')?.remove();
       widgetTitle.textContent = 'Resize your photo';
       showState('drop');
+      dropzone.focus({ preventScroll: true });
     } else {
       widgetTitle.textContent = files.length === 1 ? 'Image ready' : `${files.length} images ready`;
       renderFileList();
@@ -779,44 +816,48 @@ const structuredData = {
     if (files.length === 0) return;
 
     const { w: targetW, h: targetH } = getTargetDimensions();
-    if (!targetW || !targetH) {
-      showError('Invalid dimensions', 'Please enter valid width and height values greater than zero.', files);
+    const fits = (n: number) => n >= 1 && n <= MAX_SIDE;
+    $('dim-error').hidden = fits(targetW) && fits(targetH);
+    if (!fits(targetW) || !fits(targetH)) {
+      (fits(targetW) ? customH : customW).focus();
       return;
     }
 
-    cancelled = false;
+    const mine = ++run;
     results = [];
+    const taken = new Set<string>();
     revokePreviewUrls();
     closePreviewBitmap();
     widgetTitle.textContent = 'Resizing…';
     showState('processing');
+    cancelBtn.focus({ preventScroll: true });
 
+    // One photo has no part-way point to show.
+    for (const id of ['progress-bar', 'proc-pct-row']) $(id).style.display = files.length === 1 ? 'none' : '';
     for (let i = 0; i < files.length; i++) {
-      if (cancelled) break;
-
       const entry = files[i];
       const pct = Math.round((i / files.length) * 100);
       updateProgress(pct, `${i + 1} of ${files.length} · ${entry.file.name}`);
 
       try {
         const blob = await convertOne(entry.file, targetW, targetH, fitMode);
+        if (mine !== run) return;
         const baseName = entry.file.name.replace(/\.[^.]+$/, '');
-        const name = `${baseName}-${targetW}x${targetH}.jpg`;
+        const name = uniqueName(`${baseName}-${targetW}x${targetH}.jpg`, taken);
         results.push({ name, blob, originalSize: entry.file.size, w: targetW, h: targetH });
       } catch (err) {
-        if (!cancelled) {
-          showError(
-            `Couldn't resize ${entry.file.name}`,
-            `<code>${escHtml(entry.file.name)}</code> looks corrupted or isn't a valid image.`,
-            files.filter((_, j) => j !== i),
-            'PROCESS_FAILED'
-          );
-          return;
+        if (mine !== run) return;
+        const rest = files.filter((_, j) => j !== i);
+        if (err instanceof SaveError) {
+          showError(`Couldn't resize ${entry.file.name}`, `Your browser opened ${entry.file.name} but couldn't save the new copy, most likely because it ran out of memory. Closing other tabs can help.`, rest, 'SAVE_FAILED');
+        } else {
+          showError(`Couldn't resize ${entry.file.name}`, `${entry.file.name} looks corrupted or isn't a valid image.`, rest, 'PROCESS_FAILED');
         }
+        return;
       }
     }
 
-    if (!cancelled) {
+    if (mine === run) {
       updateProgress(100, '');
       showDone(targetW, targetH);
     }
@@ -869,20 +910,10 @@ const structuredData = {
     return new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((blob) => {
         if (blob) resolve(blob);
-        else reject(new Error('Canvas conversion failed'));
+        else reject(new SaveError());
       }, 'image/jpeg', 0.95);
     });
   }
-
-  cancelBtn.addEventListener('click', () => {
-    cancelled = true;
-    files = [];
-    results = [];
-    revokePreviewUrls();
-    closePreviewBitmap();
-    widgetTitle.textContent = 'Resize your photo';
-    showState('drop');
-  });
 
   function showDone(targetW: number, targetH: number) {
     const count = results.length;
@@ -928,7 +959,9 @@ const structuredData = {
     });
     widgetTitle.textContent = 'Ready to download';
     $('download-all-label').textContent = count > 1 ? `Download all (${count})` : 'Download';
+    $('save-error').hidden = true;
     showState('done');
+    doneTitleEl.focus({ preventScroll: true });
   }
 
   function downloadOne(r: ResultEntry) {
@@ -941,71 +974,71 @@ const structuredData = {
 
   async function downloadAll() {
     if (results.length === 1) { downloadOne(results[0]); return; }
-    const { default: JSZip } = await import('jszip');
-    const zip = new JSZip();
-    for (const r of results) zip.file(r.name, r.blob);
-    const zipBlob = await zip.generateAsync({ type: 'blob' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zipBlob);
-    a.download = 'resized-images.zip';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    const mine = run;
+    $('save-error').hidden = true;
+    try {
+      const { default: JSZip } = await loadPart(() => import('jszip'));
+      const zip = new JSZip();
+      for (const r of results) zip.file(r.name, r.blob);
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      if (mine !== run) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = 'resized-images.zip';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch (e) {
+      if (mine !== run) return;
+      $('save-error').textContent =
+        (e instanceof PartLoadError
+          ? LOAD_FAILED_MESSAGE
+          : "The ZIP couldn't be made, most likely because there wasn't enough memory.") +
+        ' You can still save the images one at a time.';
+      $('save-error').hidden = false;
+    }
   }
 
   downloadAllBtn.addEventListener('click', () => downloadAll());
 
-  convertAnotherBtn.addEventListener('click', () => {
+  function reset() {
+    run++;
     files = [];
     results = [];
     revokePreviewUrls();
     closePreviewBitmap();
+    document.getElementById('input-preview')?.remove();
     document.getElementById('result-preview')?.remove();
+    $('left-out').hidden = true;
     widgetTitle.textContent = 'Resize your photo';
     showState('drop');
-  });
+    dropzone.focus({ preventScroll: true });
+  }
+  for (const btn of [cancelBtn, convertAnotherBtn, tryAnotherBtn]) btn.addEventListener('click', reset);
 
-  function showError(title: string, message: string, remainingFiles: FileEntry[], code?: string) {
+  /** `rest` is what's still worth going on with. File names are shown as text. */
+  function showError(title: string, message: string, rest: FileEntry[], code: string) {
+    run++;
     $('err-title').textContent = title;
-    $('err-message').innerHTML = message;
-    const support = $('err-support');
-    if (code) {
-      $('err-code').textContent = code;
-      support.hidden = false;
-    } else {
-      support.hidden = true;
-    }
-    const errorList = $('error-list');
-    errorList.innerHTML = `
-      <div class="filerow" style="border-color:color-mix(in srgb,var(--danger) 35%,var(--border))">
-        <span class="file-thumb" style="background:var(--danger-weak);color:var(--danger)">!</span>
-        <div class="file-meta">
-          <div class="file-name">${title}</div>
-          <div class="file-sub" style="color:var(--danger)">${message.replace(/<[^>]+>/g, '')}</div>
-        </div>
-      </div>
-    `;
+    $('err-message').textContent = message;
+    $('err-code').textContent = code;
+    $('err-support').hidden = false;
+    // Only a photo from the list is being left out. One that was refused never got in.
+    removeAndContinueBtn.textContent = rest.length < files.length ? 'Leave it out and continue' : 'Continue without it';
+    removeAndContinueBtn.hidden = rest.length === 0;
+    files = rest;
     widgetTitle.textContent = 'Something went wrong';
     showState('error');
-
-    const handler = () => {
-      files = remainingFiles;
-      if (files.length === 0) {
-        widgetTitle.textContent = 'Resize your photo';
-        showState('drop');
-      } else {
-        widgetTitle.textContent = `${files.length} image${files.length !== 1 ? 's' : ''} ready`;
-        renderFileList();
-        showState('selected');
-      }
-      removeAndContinueBtn.removeEventListener('click', handler);
-    };
-    removeAndContinueBtn.addEventListener('click', handler);
+    $('err-title').focus({ preventScroll: true });
   }
 
-  tryAnotherBtn.addEventListener('click', () => {
-    files = [];
-    results = [];
-    widgetTitle.textContent = 'Resize your photo';
-    showState('drop');
+  removeAndContinueBtn.addEventListener('click', () => {
+    $('left-out').hidden = true;
+    widgetTitle.textContent = files.length === 1 ? 'Image ready' : `${files.length} images ready`;
+    renderFileList();
+    showState('selected');
+    convertBtn.focus({ preventScroll: true });
   });
+
+
+  $('widget').dataset.ready = 'true';
 </script>

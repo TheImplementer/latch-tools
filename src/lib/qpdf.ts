@@ -21,6 +21,7 @@
 
 import wasmUrl from "@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url";
 import type { QpdfInstance } from "@neslinesli93/qpdf-wasm";
+import { loadPart } from "./loadPart";
 
 /** What went wrong, in terms the UI can act on. */
 export type QpdfFailure = "wrong-password" | "failed";
@@ -49,7 +50,8 @@ interface Runner {
 let runner: Promise<Runner> | null = null;
 
 function load(): Promise<Runner> {
-  runner ??= (async () => {
+  // Covers the wasm too, which create() fetches.
+  runner ??= loadPart(async () => {
     const mod = await import("@neslinesli93/qpdf-wasm");
     // The package is CommonJS; depending on the bundler the factory arrives as
     // the default export or as the module itself.
@@ -65,7 +67,7 @@ function load(): Promise<Runner> {
       printErr: (s: string) => log.push(s),
     });
     return { qpdf, log };
-  })();
+  });
   // A failed load (offline, blocked asset) must not stick for the session.
   runner.catch(() => {
     runner = null;

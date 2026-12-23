@@ -1,4 +1,5 @@
 ---
+import EarlyFiles from './EarlyFiles.astro';
 // The "sign a PDF" widget: drop a PDF, make a signature, drag it onto the pages,
 // download the signed copy.
 //
@@ -164,8 +165,8 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
   <div data-panel="processing" class="widget-state" hidden>
     <div class="proc">
       <div class="proc-row">
-        <div class="spinner" role="status" aria-label="Working"></div>
-        <div>
+        <div class="spinner" aria-hidden="true"></div>
+        <div role="status">
           <div class="pt" data-el="proc-title">Opening your PDF</div>
           <div class="ps" data-el="proc-sub">Reading the pages…</div>
         </div>
@@ -180,7 +181,7 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
       </span>
       <div>
-        <div class="rt" data-el="done-title">All done</div>
+        <div class="rt" data-el="done-title" tabindex="-1">All done</div>
         <div class="rs" data-el="done-sub"></div>
       </div>
     </div>
@@ -205,7 +206,7 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"></path><circle cx="12" cy="16.4" r=".4" fill="currentColor"></circle><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path></svg>
       </span>
       <div>
-        <div class="et" data-el="err-title">Something went wrong</div>
+        <div class="et" data-el="err-title" tabindex="-1">Something went wrong</div>
         <div class="es" data-el="err-message"></div>
         <p class="help-text">Your original PDF has not been changed.</p>
       </div>
@@ -219,6 +220,7 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
   </div>
 
   <input type="file" data-el="file-input" accept="application/pdf,.pdf" hidden aria-hidden="true" />
+  <EarlyFiles />
 
   <!-- Signature maker. A native <dialog>: focus is trapped, Esc closes it and
        focus returns to the button that opened it. -->
@@ -298,6 +300,10 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
 </div>
 
 <style>
+  .rt:focus,
+  .et:focus {
+    outline: none;
+  }
   /* Panel chrome shared with the other PDF widgets (.widget-state[hidden],
      .proc*, .pw-input, .result-*, .err-*, .actions) lives in global.css.
      Everything below mirrors the redaction editor's layout, renamed so the two
@@ -1194,7 +1200,13 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
   // imports still, each behind the first action that needs it.
   function boot() {
     document.querySelectorAll<HTMLElement>('.sign-widget').forEach(async (el) => {
-      (await import('../lib/pdfSign')).initPdfSignWidget(el);
+      try {
+        (await import('../lib/pdfSign')).initPdfSignWidget(el);
+      } catch (e) {
+        console.error('[sign-pdf] did not start', e);
+        el.dataset.failed = 'true'; // EarlyFiles tells the user
+        return;
+      }
       // Listeners are attached now. Tests wait on this: a file set before the
       // lazy import lands would go nowhere.
       el.dataset.ready = 'true';

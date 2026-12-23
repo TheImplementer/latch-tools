@@ -1,4 +1,5 @@
 ---
+import EarlyFiles from './EarlyFiles.astro';
 // The converter on /rar-to-zip/. The work happens in src/lib/rar.worker.ts.
 const accept = [
   '.rar,.cbr,.exe,application/vnd.rar,application/x-rar-compressed,application/x-cbr',
@@ -138,12 +139,15 @@ const accept = [
   </div>
 
   <input type="file" data-el="file-input" accept={accept} multiple hidden aria-hidden="true" />
+  <EarlyFiles />
 </div>
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from '../lib/loadPart';
   import type { Converted } from '../lib/rarToZip';
   import type { Reply, Request } from '../lib/rar.worker';
+  import { workerDidNotLoad } from '../lib/didNotLoad';
 
   const MAX_BYTES = 2 * 1024 ** 3;
   /** A list longer than this helps nobody and slows the page. */
@@ -182,7 +186,9 @@ const accept = [
     el('dropzone').focus();
   };
   function fail(code: string, message: string) {
-    el('err-message').textContent = message;
+    const missing = code === 'LOAD_FAILED';
+    el('err-title').textContent = missing ? LOAD_FAILED_TITLE : "We couldn't convert that file";
+    el('err-message').textContent = missing ? LOAD_FAILED_MESSAGE : message;
     el('err-code').textContent = code;
     show('error', 'Something went wrong');
     el('err-title').focus();
@@ -271,12 +277,12 @@ const accept = [
       else if (data.type === 'failed') fail(data.code, data.message);
       else askPassword(data.wrong);
     };
-    mine.onerror = () => {
+    mine.onerror = (e) => {
       if (worker !== mine) return;
       stop();
       fail(
-        'WORKER_STOPPED',
-        'The converter stopped, most likely because the browser ran out of memory or lost its connection while loading. Reload the page and try again.',
+        workerDidNotLoad(e) ? 'LOAD_FAILED' : 'WORKER_STOPPED',
+        'The converter stopped, most likely because the browser ran out of memory. Reload the page and try again.',
       );
     };
     mine.postMessage({ files, password } satisfies Request);
