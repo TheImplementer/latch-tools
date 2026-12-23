@@ -72,7 +72,14 @@ test("no page tells someone to disconnect, and structured data says what the pag
 
   for (const name of PAGES) {
     await page.goto(`/${name}/`, { waitUntil: "domcontentloaded" });
-    const html = await page.content();
+    // Everything but the code: a script may well call disconnect() on something.
+    const html = await page.evaluate(() => {
+      const copy = document.documentElement.cloneNode(true) as HTMLElement;
+      copy
+        .querySelectorAll('script:not([type="application/ld+json"])')
+        .forEach((script) => script.remove());
+      return copy.outerHTML;
+    });
     expect(html, name).not.toMatch(
       /disconnect|go offline|(switch|turn)(ing)? off your (internet|connection|wi-?fi)/i,
     );

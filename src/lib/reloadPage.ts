@@ -8,9 +8,6 @@
  *
  * Resolves to false, staying on the page, if there is still no connection:
  * better than swapping the tool for the browser's own error page.
- *
- * Copied from reloadPage() in converter.ts on the converters branch. The two
- * should become one.
  */
 export async function reloadPage(): Promise<boolean> {
   const links = document.querySelectorAll<HTMLLinkElement>(

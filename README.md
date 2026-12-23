@@ -17,11 +17,11 @@ grep -rn "FormData"       src/
 grep -rn "sendBeacon"     src/
 grep -rn "WebSocket"      src/
 
-# Three hits, in src/lib/detect.ts, src/lib/rar.worker.ts and src/lib/converter.ts — see below:
+# Three hits, in src/lib/detect.ts, src/lib/rar.worker.ts and src/lib/reloadPage.ts — see below:
 grep -rn "fetch("         src/
 ```
 
-All three `fetch(` calls are a **GET for a static file on this site's own origin**: the face-detection model weights in [`public/models/`](public/models/), the WebAssembly file that reads RAR archives, and the page's own code, downloaded again when part of a converter didn't load. None has a request body.
+All three `fetch(` calls are a **GET for a static file on this site's own origin**: the face-detection model weights in [`public/models/`](public/models/), the WebAssembly file that reads RAR archives, and the page's own code, downloaded again when part of a tool didn't load. None has a request body.
 
 The greps don't show everything the browser downloads. Tools also load code with dynamic `import()`, and start workers, when you first need them: the PDF reader when you open a PDF, a codec when you convert, JSZip when you save a batch. Those are GET requests for this site's own files too.
 

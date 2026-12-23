@@ -73,6 +73,7 @@ import { EncodeError } from "./canvasConvert";
 import { createDropzone } from "./dropzone";
 import { PartLoadError, loadPart } from "./loadPart";
 import { uniqueName } from "./outputNames";
+import { reloadPage } from "./reloadPage";
 import { saveBlob, zipFiles, type NamedBlob } from "./saveFiles";
 import { attachThumb } from "./thumbs";
 
@@ -583,30 +584,9 @@ export function startConverter<Codec = undefined>(
     show("error", text().errorHeading, el("err-title"));
   }
 
-  /**
-   * A plain reload isn't enough in Safari's engine: it remembers that the
-   * <link rel="modulepreload"> Vite adds for a chunk failed, and fails the
-   * import() again without asking the network. Fetching those files past the
-   * cache clears that. Still offline, it stays here instead of swapping the
-   * page for the browser's own error.
-   */
-  async function reloadPage() {
-    const links = document.querySelectorAll<HTMLLinkElement>(
-      'link[rel="modulepreload"]',
-    );
-    const urls = [location.pathname, ...[...links].map((l) => l.href)];
-    try {
-      await Promise.all(
-        urls.map(async (url) => {
-          const response = await fetch(url, { cache: "reload" });
-          await response.arrayBuffer();
-        }),
-      );
-    } catch {
-      say(text().notLoaded);
-      return;
-    }
-    location.reload();
+  /** Still offline, it stays here and says so. */
+  async function reload() {
+    if (!(await reloadPage())) say(text().notLoaded);
   }
 
   // ---- Wiring ----------------------------------------------------------------
@@ -621,7 +601,7 @@ export function startConverter<Codec = undefined>(
     onFiles: addFiles,
   });
   el("convert-btn").addEventListener("click", () => void convertAll());
-  el("reload-btn").addEventListener("click", () => void reloadPage());
+  el("reload-btn").addEventListener("click", () => void reload());
   el("download-all-btn").addEventListener("click", () => void downloadAll());
   el("cancel-btn").addEventListener("click", reset);
   el("convert-another-btn").addEventListener("click", reset);
