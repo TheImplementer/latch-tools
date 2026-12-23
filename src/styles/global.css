@@ -1680,6 +1680,10 @@ details[open] .faq-q .pm {
 .tool-row:last-child {
   border-bottom: 0;
 }
+/* The search hides rows with the attribute, which `display: grid` would beat. */
+.tool-row[hidden] {
+  display: none;
+}
 .tool-row:hover {
   background: var(--surface-soft);
 }
@@ -1709,10 +1713,30 @@ details[open] .faq-q .pm {
   color: var(--accent);
   transform: translateX(2px);
 }
-.no-results {
-  padding: 32px;
-  text-align: center;
+.finder-status {
+  margin: 0 0 14px;
   color: var(--text-soft);
+  font-size: 14px;
+}
+.finder-status:empty {
+  margin: 0;
+}
+.no-results {
+  padding: 8px 0 32px;
+  color: var(--text-soft);
+}
+.no-results p {
+  margin: 0 0 16px;
+}
+.no-results p > a,
+.suggest a {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.suggest {
+  margin: 22px 0 0;
+  color: var(--text-soft);
+  font-size: 14px;
 }
 
 /* ---- 4-column SEO footer ---- */

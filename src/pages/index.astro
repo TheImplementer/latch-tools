@@ -37,107 +37,120 @@ import TrustPill from '../components/TrustPill.astro';
       <div class="finder-top">
         <div>
           <h2 class="sec-title" style="font-size:clamp(24px,3.4vw,30px)">Choose a tool</h2>
-          <p class="sec-desc">Start with what you need to do. Each tool opens on its own focused page.</p>
         </div>
         <div class="search-wrap">
           <label for="tool-search">Search tools</label>
           <input id="tool-search" type="search" placeholder="PDF, blur a face, HEIC…" data-tool-search autocomplete="off" />
         </div>
       </div>
+      <p class="finder-status" role="status" data-search-status></p>
 
       <div class="groups">
         <section class="tool-group" id="redact" data-tool-group>
           <h3>Redact and hide</h3>
           <div class="tool-list">
-            <a class="tool-row" href="/redact-pdf/" data-tool-row><span class="format-label">pdf · redact</span><span class="tool-name">Redact a PDF</span><span class="tool-description">Black out text so it can't be copied back out</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-bank-statement/" data-tool-row><span class="format-label">pdf · statement</span><span class="tool-name">Redact a bank statement</span><span class="tool-description">Hide account details and transactions, keep your income readable</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-tax-return/" data-tool-row><span class="format-label">pdf · tax</span><span class="tool-name">Redact a tax return</span><span class="tool-description">Black out Social Security numbers and bank details before you share it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-outlook-email/" data-tool-row><span class="format-label">pdf · email</span><span class="tool-name">Redact an Outlook email</span><span class="tool-description">Black out names and addresses in an email before sharing</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/subject-access-request-redaction/" data-tool-row><span class="format-label">pdf · sar</span><span class="tool-name">Redact a SAR response</span><span class="tool-description">What to take out of a subject access request response, and how</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/check-pdf-redaction/" data-tool-row><span class="format-label">pdf · check</span><span class="tool-name">Check a redacted PDF</span><span class="tool-description">Find pages where text is still sitting under a black box</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-image/" data-tool-row><span class="format-label">redact</span><span class="tool-name">Redact an image</span><span class="tool-description">Black out details permanently, with nothing left underneath</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/remove-metadata-from-pdf/" data-tool-row><span class="format-label">pdf · metadata</span><span class="tool-name">Remove PDF metadata</span><span class="tool-description">Clear the author, edit history and earlier versions hidden in a PDF</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/pdf-metadata-viewer/" data-tool-row><span class="format-label">pdf · view</span><span class="tool-name">View and edit PDF metadata</span><span class="tool-description">Read a PDF's title, author and dates, and change the ones you want</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/flatten-pdf/" data-tool-row><span class="format-label">pdf · flatten</span><span class="tool-name">Flatten a PDF</span><span class="tool-description">Lock form fields and merge layers so nothing can be edited</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/blur-face/" data-tool-row><span class="format-label">blur</span><span class="tool-name">Blur a face</span><span class="tool-description">Hide someone's identity before sharing a photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/blur-license-plate/" data-tool-row><span class="format-label">blur</span><span class="tool-name">Blur a license plate</span><span class="tool-description">Hide a number plate in a vehicle photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/blur-image/" data-tool-row><span class="format-label">blur</span><span class="tool-name">Blur part of an image</span><span class="tool-description">Blur a face, logo, text or anything else you box over</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/pixelate-image/" data-tool-row><span class="format-label">pixelate</span><span class="tool-name">Pixelate an image</span><span class="tool-description">Censor names and faces with pixel blocks</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/exif-viewer/" data-tool-row><span class="format-label">exif · view</span><span class="tool-name">View photo metadata</span><span class="tool-description">See the location, date and camera details stored in a photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/remove-exif/" data-tool-row><span class="format-label">exif · gps</span><span class="tool-name">Remove image metadata</span><span class="tool-description">Strip location, camera and other hidden details</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/redact-pdf/" data-tool-row data-aliases="hide text cover up black bar censor blackout remove text document contract court legal gdpr"><span class="format-label">pdf · redact</span><span class="tool-name">Redact a PDF</span><span class="tool-description">Black out text so it can't be copied back out</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/redact-bank-statement/" data-tool-row data-aliases="hide text account number sort code iban landlord mortgage rent proof of income transactions"><span class="format-label">pdf · statement</span><span class="tool-name">Redact a bank statement</span><span class="tool-description">Hide account details and transactions, keep your income readable</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/redact-tax-return/" data-tool-row data-aliases="ssn social security number 1040 irs w2 hide"><span class="format-label">pdf · tax</span><span class="tool-name">Redact a tax return</span><span class="tool-description">Black out Social Security numbers and bank details before you share it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/redact-outlook-email/" data-tool-row data-aliases="hide text message msg eml"><span class="format-label">pdf · email</span><span class="tool-name">Redact an Outlook email</span><span class="tool-description">Black out names and addresses in an email before sharing</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/redact-word-document/" data-tool-row data-aliases="docx doc microsoft office hide text guide"><span class="format-label">docx · guide</span><span class="tool-name">Redact in Word</span><span class="tool-description">How to take the text out of a Word document before you share it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/subject-access-request-redaction/" data-tool-row data-aliases="dsar gdpr data protection third party guide"><span class="format-label">pdf · sar</span><span class="tool-name">Redact a SAR response</span><span class="tool-description">What to take out of a subject access request response, and how</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/check-pdf-redaction/" data-tool-row data-aliases="verify test redaction checker black box unredact copy paste"><span class="format-label">pdf · check</span><span class="tool-name">Check a redacted PDF</span><span class="tool-description">Find pages where text is still sitting under a black box</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/redact-image/" data-tool-row data-aliases="hide text cover up black bar censor blackout screenshot photo picture jpg png"><span class="format-label">redact</span><span class="tool-name">Redact an image</span><span class="tool-description">Black out details permanently, with nothing left underneath</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/remove-metadata-from-pdf/" data-tool-row data-aliases="properties hidden data clean strip delete"><span class="format-label">pdf · metadata</span><span class="tool-name">Remove PDF metadata</span><span class="tool-description">Clear the author, edit history and earlier versions hidden in a PDF</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/pdf-metadata-viewer/" data-tool-row data-aliases="properties change title author created date exif"><span class="format-label">pdf · view</span><span class="tool-name">View and edit PDF metadata</span><span class="tool-description">Read a PDF's title, author and dates, and change the ones you want</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/flatten-pdf/" data-tool-row data-aliases="fillable form fields annotations lock print"><span class="format-label">pdf · flatten</span><span class="tool-name">Flatten a PDF</span><span class="tool-description">Lock form fields and merge layers so nothing can be edited</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/blur-face/" data-tool-row data-aliases="people person child faces anonymise anonymize hide photo picture"><span class="format-label">blur</span><span class="tool-name">Blur a face</span><span class="tool-description">Hide someone's identity before sharing a photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/blur-license-plate/" data-tool-row data-aliases="number plate licence car registration reg vrm hide photo picture"><span class="format-label">blur</span><span class="tool-name">Blur a license plate</span><span class="tool-description">Hide a number plate in a vehicle photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/blur-image/" data-tool-row data-aliases="photo picture screenshot background"><span class="format-label">blur</span><span class="tool-name">Blur part of an image</span><span class="tool-description">Blur a face, logo, text or anything else you box over</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/pixelate-image/" data-tool-row data-aliases="mosaic pixelated blur photo picture screenshot"><span class="format-label">pixelate</span><span class="tool-name">Pixelate an image</span><span class="tool-description">Censor names and faces with pixel blocks</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/exif-viewer/" data-tool-row data-aliases="exif gps where was this photo taken picture image"><span class="format-label">exif · view</span><span class="tool-name">View photo metadata</span><span class="tool-description">See the location, date and camera details stored in a photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/remove-exif/" data-tool-row data-aliases="exif gps photo picture geotag clean delete"><span class="format-label">exif · gps</span><span class="tool-name">Remove image metadata</span><span class="tool-description">Strip location, camera and other hidden details</span><span class="tool-arrow" aria-hidden="true">→</span></a>
           </div>
         </section>
 
         <section class="tool-group" data-tool-group>
           <h3>Sign and extract</h3>
           <div class="tool-list">
-            <a class="tool-row" href="/sign-pdf/" data-tool-row><span class="format-label">pdf · sign</span><span class="tool-name">Sign a PDF</span><span class="tool-description">Draw, type or upload a signature and place it on any page</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/extract-images-from-pdf/" data-tool-row><span class="format-label">pdf · images</span><span class="tool-name">Extract images from a PDF</span><span class="tool-description">Save the pictures inside a PDF as JPG or PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/sign-pdf/" data-tool-row data-aliases="signature esign e-signature electronic fill initials contract form"><span class="format-label">pdf · sign</span><span class="tool-name">Sign a PDF</span><span class="tool-description">Draw, type or upload a signature and place it on any page</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/extract-images-from-pdf/" data-tool-row data-aliases="photos pictures save get out"><span class="format-label">pdf · images</span><span class="tool-name">Extract images from a PDF</span><span class="tool-description">Save the pictures inside a PDF as JPG or PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
           </div>
         </section>
 
         <section class="tool-group" data-tool-group>
           <h3>Email files</h3>
           <div class="tool-list">
-            <a class="tool-row" href="/eml-to-pdf/" data-tool-row><span class="format-label">.eml → .pdf</span><span class="tool-name">EML to PDF</span><span class="tool-description">Open an EML file, save its attachments, keep it as a PDF</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/msg-to-pdf/" data-tool-row><span class="format-label">.msg → .pdf</span><span class="tool-name">MSG to PDF</span><span class="tool-description">Open an Outlook MSG file without Outlook</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/winmail-dat-opener/" data-tool-row><span class="format-label">winmail.dat</span><span class="tool-name">winmail.dat opener</span><span class="tool-description">Get the real attachments out of a winmail.dat</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/rpmsg-file/" data-tool-row><span class="format-label">.rpmsg</span><span class="tool-name">RPMSG files</span><span class="tool-description">How to read a message.rpmsg you can't open</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/eml-to-pdf/" data-tool-row data-aliases="email message mail open viewer convert attachments apple mail thunderbird"><span class="format-label">.eml → .pdf</span><span class="tool-name">EML to PDF</span><span class="tool-description">Open an EML file, save its attachments, keep it as a PDF</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/msg-to-pdf/" data-tool-row data-aliases="email message mail open viewer convert attachments"><span class="format-label">.msg → .pdf</span><span class="tool-name">MSG to PDF</span><span class="tool-description">Open an Outlook MSG file without Outlook</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/winmail-dat-opener/" data-tool-row data-aliases="email mail attachment outlook tnef open"><span class="format-label">winmail.dat</span><span class="tool-name">winmail.dat opener</span><span class="tool-description">Get the real attachments out of a winmail.dat</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/rpmsg-file/" data-tool-row data-aliases="email mail outlook protected encrypted message guide open"><span class="format-label">.rpmsg</span><span class="tool-name">RPMSG files</span><span class="tool-description">How to read a message.rpmsg you can't open</span><span class="tool-arrow" aria-hidden="true">→</span></a>
           </div>
         </section>
 
         <section class="tool-group" data-tool-group>
           <h3>GIFs</h3>
           <div class="tool-list">
-            <a class="tool-row" href="/gif-speed-changer/" data-tool-row><span class="format-label">gif · speed</span><span class="tool-name">GIF speed changer</span><span class="tool-description">Speed up or slow down a GIF without losing quality</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/gif-compressor/" data-tool-row><span class="format-label">gif · smaller</span><span class="tool-name">GIF compressor</span><span class="tool-description">Make a GIF smaller when it is too big to send</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/gif-to-frames/" data-tool-row><span class="format-label">gif · frames</span><span class="tool-name">GIF to frames</span><span class="tool-description">Save the frames of a GIF as PNG or JPG pictures</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/gif-to-mp4/" data-tool-row><span class="format-label">.gif → .mp4</span><span class="tool-name">GIF to MP4</span><span class="tool-description">Turn an animated GIF into a video, timing intact</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/gif-speed-changer/" data-tool-row data-aliases="faster slower animation slow motion"><span class="format-label">gif · speed</span><span class="tool-name">GIF speed changer</span><span class="tool-description">Speed up or slow down a GIF without losing quality</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/gif-compressor/" data-tool-row data-aliases="compress reduce size shrink optimise optimize animation discord"><span class="format-label">gif · smaller</span><span class="tool-name">GIF compressor</span><span class="tool-description">Make a GIF smaller when it is too big to send</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/gif-to-frames/" data-tool-row data-aliases="split extract images animation"><span class="format-label">gif · frames</span><span class="tool-name">GIF to frames</span><span class="tool-description">Save the frames of a GIF as PNG or JPG pictures</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/gif-to-mp4/" data-tool-row data-aliases="video convert animation movie convert converter"><span class="format-label">.gif → .mp4</span><span class="tool-name">GIF to MP4</span><span class="tool-description">Turn an animated GIF into a video, timing intact</span><span class="tool-arrow" aria-hidden="true">→</span></a>
           </div>
         </section>
 
         <section class="tool-group" data-tool-group>
           <h3>Archives, resizing and encoding</h3>
           <div class="tool-list">
-            <a class="tool-row" href="/resize-image/" data-tool-row><span class="format-label">resize</span><span class="tool-name">Resize for passport &amp; visa</span><span class="tool-description">Crop to passport, visa and LinkedIn presets</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/image-to-base64/" data-tool-row><span class="format-label">base64</span><span class="tool-name">Image to Base64</span><span class="tool-description">Encode an image to a Base64 data URI</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/base64-to-image/" data-tool-row><span class="format-label">base64</span><span class="tool-name">Base64 to Image</span><span class="tool-description">Decode a Base64 string back into an image</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/rar-to-zip/" data-tool-row><span class="format-label">.rar → .zip</span><span class="tool-name">RAR to ZIP</span><span class="tool-description">Open a RAR anywhere, even a locked or split one</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="mailto:hello@latchtools.com?subject=Tool%20suggestion" data-tool-row><span class="format-label">suggest</span><span class="tool-name">Need another tool?</span><span class="tool-description">Tell us what to build next, and we'll ship the most-asked first</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/resize-image/" data-tool-row data-aliases="photo picture size crop dimensions linkedin headshot id"><span class="format-label">resize</span><span class="tool-name">Resize for passport &amp; visa</span><span class="tool-description">Crop to passport, visa and LinkedIn presets</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/image-to-base64/" data-tool-row data-aliases="data url css embed photo picture encoder"><span class="format-label">base64</span><span class="tool-name">Image to Base64</span><span class="tool-description">Encode an image to a Base64 data URI</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/base64-to-image/" data-tool-row data-aliases="data url decode decoder photo picture"><span class="format-label">base64</span><span class="tool-name">Base64 to Image</span><span class="tool-description">Decode a Base64 string back into an image</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/rar-to-zip/" data-tool-row data-aliases="unrar extract unzip archive winrar 7zip open password"><span class="format-label">.rar → .zip</span><span class="tool-name">RAR to ZIP</span><span class="tool-description">Open a RAR anywhere, even a locked or split one</span><span class="tool-arrow" aria-hidden="true">→</span></a>
           </div>
         </section>
         <section class="tool-group" data-tool-group>
           <h3>Convert images</h3>
           <div class="tool-list">
-            <a class="tool-row" href="/heic-to-jpg/" data-tool-row><span class="format-label">.heic → .jpg</span><span class="tool-name">HEIC to JPG</span><span class="tool-description">Make iPhone photos easy to open and share</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/heic-to-png/" data-tool-row><span class="format-label">.heic → .png</span><span class="tool-name">HEIC to PNG</span><span class="tool-description">iPhone photos to lossless PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/png-to-jpg/" data-tool-row><span class="format-label">.png → .jpg</span><span class="tool-name">PNG to JPG</span><span class="tool-description">Smaller JPGs from PNGs, with quality control</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/webp-to-png/" data-tool-row><span class="format-label">.webp → .png</span><span class="tool-name">WebP to PNG</span><span class="tool-description">Turn WebP back into a universal PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/webp-to-jpg/" data-tool-row><span class="format-label">.webp → .jpg</span><span class="tool-name">WebP to JPG</span><span class="tool-description">Turn WebP into a compact, shareable JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/png-to-webp/" data-tool-row><span class="format-label">.png → .webp</span><span class="tool-name">PNG to WebP</span><span class="tool-description">Smaller PNGs for the web, transparency kept</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jpg-to-webp/" data-tool-row><span class="format-label">.jpg → .webp</span><span class="tool-name">JPG to WebP</span><span class="tool-description">Shrink JPG photos to lighter WebP files</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/avif-to-jpg/" data-tool-row><span class="format-label">.avif → .jpg</span><span class="tool-name">AVIF to JPG</span><span class="tool-description">Open AVIF images anywhere as a JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/avif-to-png/" data-tool-row><span class="format-label">.avif → .png</span><span class="tool-name">AVIF to PNG</span><span class="tool-description">AVIF to lossless PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/png-to-avif/" data-tool-row><span class="format-label">.png → .avif</span><span class="tool-name">PNG to AVIF</span><span class="tool-description">Much smaller PNGs with the modern AVIF codec</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jpg-to-avif/" data-tool-row><span class="format-label">.jpg → .avif</span><span class="tool-name">JPG to AVIF</span><span class="tool-description">Shrink JPGs to AVIF at the same quality</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/avif-to-webp/" data-tool-row><span class="format-label">.avif → .webp</span><span class="tool-name">AVIF to WebP</span><span class="tool-description">AVIF to widely-supported WebP</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/webp-to-avif/" data-tool-row><span class="format-label">.webp → .avif</span><span class="tool-name">WebP to AVIF</span><span class="tool-description">Compress WebP further with the AV1 codec</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jxl-to-jpg/" data-tool-row><span class="format-label">.jxl → .jpg</span><span class="tool-name">JXL to JPG</span><span class="tool-description">Open JPEG XL files as a universal JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jxl-to-png/" data-tool-row><span class="format-label">.jxl → .png</span><span class="tool-name">JXL to PNG</span><span class="tool-description">JPEG XL to lossless PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/png-to-jxl/" data-tool-row><span class="format-label">.png → .jxl</span><span class="tool-name">PNG to JXL</span><span class="tool-description">Smaller PNGs as JPEG XL, transparency kept</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jpg-to-jxl/" data-tool-row><span class="format-label">.jpg → .jxl</span><span class="tool-name">JPG to JXL</span><span class="tool-description">Encode JPG photos to modern JPEG XL</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jfif-to-jpg/" data-tool-row><span class="format-label">.jfif → .jpg</span><span class="tool-name">JFIF to JPG</span><span class="tool-description">Fix a .jfif so any app can open it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jfif-to-png/" data-tool-row><span class="format-label">.jfif → .png</span><span class="tool-name">JFIF to PNG</span><span class="tool-description">Turn a .jfif into a lossless PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jfif-to-webp/" data-tool-row><span class="format-label">.jfif → .webp</span><span class="tool-name">JFIF to WebP</span><span class="tool-description">Turn a .jfif into a WebP for the web</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/cr2-to-jpg/" data-tool-row><span class="format-label">.cr2 → .jpg</span><span class="tool-name">CR2 to JPG</span><span class="tool-description">Canon RAW photos to JPG, CR3 included, up to 200 at once</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/tiff-to-jpg/" data-tool-row><span class="format-label">.tiff → .jpg</span><span class="tool-name">TIFF to JPG</span><span class="tool-description">Turn TIFF scans and photos into JPGs, every page included</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/tiff-to-png/" data-tool-row><span class="format-label">.tiff → .png</span><span class="tool-name">TIFF to PNG</span><span class="tool-description">Lossless copies of TIFF scans, faxes and line art</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/svg-to-jpg/" data-tool-row><span class="format-label">.svg → .jpg</span><span class="tool-name">SVG to JPG</span><span class="tool-description">Rasterise vector SVGs to a JPG at any size</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/svg-to-png/" data-tool-row><span class="format-label">.svg → .png</span><span class="tool-name">SVG to PNG</span><span class="tool-description">Rasterise vector SVGs to PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/heic-to-jpg/" data-tool-row data-aliases="convert converter jpeg heif apple"><span class="format-label">.heic → .jpg</span><span class="tool-name">HEIC to JPG</span><span class="tool-description">Make iPhone photos easy to open and share</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/heic-to-png/" data-tool-row data-aliases="convert converter heif apple"><span class="format-label">.heic → .png</span><span class="tool-name">HEIC to PNG</span><span class="tool-description">iPhone photos to lossless PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/png-to-jpg/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.png → .jpg</span><span class="tool-name">PNG to JPG</span><span class="tool-description">Smaller JPGs from PNGs, with quality control</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/webp-to-png/" data-tool-row data-aliases="convert converter"><span class="format-label">.webp → .png</span><span class="tool-name">WebP to PNG</span><span class="tool-description">Turn WebP back into a universal PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/webp-to-jpg/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.webp → .jpg</span><span class="tool-name">WebP to JPG</span><span class="tool-description">Turn WebP into a compact, shareable JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/png-to-webp/" data-tool-row data-aliases="convert converter"><span class="format-label">.png → .webp</span><span class="tool-name">PNG to WebP</span><span class="tool-description">Smaller PNGs for the web, transparency kept</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/jpg-to-webp/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.jpg → .webp</span><span class="tool-name">JPG to WebP</span><span class="tool-description">Shrink JPG photos to lighter WebP files</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/avif-to-jpg/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.avif → .jpg</span><span class="tool-name">AVIF to JPG</span><span class="tool-description">Open AVIF images anywhere as a JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/avif-to-png/" data-tool-row data-aliases="convert converter"><span class="format-label">.avif → .png</span><span class="tool-name">AVIF to PNG</span><span class="tool-description">AVIF to lossless PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/png-to-avif/" data-tool-row data-aliases="convert converter"><span class="format-label">.png → .avif</span><span class="tool-name">PNG to AVIF</span><span class="tool-description">Much smaller PNGs with the modern AVIF codec</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/jpg-to-avif/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.jpg → .avif</span><span class="tool-name">JPG to AVIF</span><span class="tool-description">Shrink JPGs to AVIF at the same quality</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/avif-to-webp/" data-tool-row data-aliases="convert converter"><span class="format-label">.avif → .webp</span><span class="tool-name">AVIF to WebP</span><span class="tool-description">AVIF to widely-supported WebP</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/webp-to-avif/" data-tool-row data-aliases="convert converter"><span class="format-label">.webp → .avif</span><span class="tool-name">WebP to AVIF</span><span class="tool-description">Compress WebP further with the AV1 codec</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/jxl-to-jpg/" data-tool-row data-aliases="convert converter jpeg jpeg xl jpegxl"><span class="format-label">.jxl → .jpg</span><span class="tool-name">JXL to JPG</span><span class="tool-description">Open JPEG XL files as a universal JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/jxl-to-png/" data-tool-row data-aliases="convert converter jpeg xl jpegxl"><span class="format-label">.jxl → .png</span><span class="tool-name">JXL to PNG</span><span class="tool-description">JPEG XL to lossless PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/png-to-jxl/" data-tool-row data-aliases="convert converter jpeg xl jpegxl"><span class="format-label">.png → .jxl</span><span class="tool-name">PNG to JXL</span><span class="tool-description">Smaller PNGs as JPEG XL, transparency kept</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/jpg-to-jxl/" data-tool-row data-aliases="convert converter jpeg jpeg xl jpegxl"><span class="format-label">.jpg → .jxl</span><span class="tool-name">JPG to JXL</span><span class="tool-description">Encode JPG photos to modern JPEG XL</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/jfif-to-jpg/" data-tool-row data-aliases="convert converter jpeg jif"><span class="format-label">.jfif → .jpg</span><span class="tool-name">JFIF to JPG</span><span class="tool-description">Fix a .jfif so any app can open it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/jfif-to-png/" data-tool-row data-aliases="convert converter jif"><span class="format-label">.jfif → .png</span><span class="tool-name">JFIF to PNG</span><span class="tool-description">Turn a .jfif into a lossless PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/jfif-to-webp/" data-tool-row data-aliases="convert converter jif"><span class="format-label">.jfif → .webp</span><span class="tool-name">JFIF to WebP</span><span class="tool-description">Turn a .jfif into a WebP for the web</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/cr2-to-jpg/" data-tool-row data-aliases="camera cr3 eos convert converter jpeg"><span class="format-label">.cr2 → .jpg</span><span class="tool-name">CR2 to JPG</span><span class="tool-description">Canon RAW photos to JPG, CR3 included, up to 200 at once</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/tiff-to-jpg/" data-tool-row data-aliases="convert converter jpeg tif scan"><span class="format-label">.tiff → .jpg</span><span class="tool-name">TIFF to JPG</span><span class="tool-description">Turn TIFF scans and photos into JPGs, every page included</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/tiff-to-png/" data-tool-row data-aliases="convert converter tif scan"><span class="format-label">.tiff → .png</span><span class="tool-name">TIFF to PNG</span><span class="tool-description">Lossless copies of TIFF scans, faxes and line art</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/svg-to-jpg/" data-tool-row data-aliases="convert converter jpeg vector logo"><span class="format-label">.svg → .jpg</span><span class="tool-name">SVG to JPG</span><span class="tool-description">Rasterise vector SVGs to a JPG at any size</span><span class="tool-arrow" aria-hidden="true">→</span></a>
+            <a class="tool-row" href="/svg-to-png/" data-tool-row data-aliases="convert converter vector logo"><span class="format-label">.svg → .png</span><span class="tool-name">SVG to PNG</span><span class="tool-description">Rasterise vector SVGs to PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
           </div>
         </section>
       </div>
-      <p class="no-results" data-no-results hidden>No tools match that search.</p>
+
+      <div class="no-results" data-no-results hidden>
+        <p>
+          <button class="btn btn-secondary" type="button" data-clear-search>Clear search</button>
+        </p>
+        <p>
+          Or go straight to <a href="/redact-pdf/">Redact a PDF</a>, <a href="/redact-image/">Redact an image</a>
+          or <a href="/redact-word-document/">Redact in Word</a>.
+        </p>
+      </div>
+
+      <p class="suggest">
+        Need another tool? <a href="mailto:hello@latchtools.com?subject=Tool%20suggestion">Tell us what to build next</a>, and we'll ship the most-asked first.
+      </p>
     </div>
   </section>
 
@@ -193,23 +206,92 @@ import TrustPill from '../components/TrustPill.astro';
 </Layout>
 
 <script>
-  // Homepage tool search: filter rows by text, hide empty groups, toggle the empty state.
+  // Homepage tool search. Every word typed has to start a word in the row: its
+  // name, format, description or aliases. With no match, one spelling fix is
+  // tried and said out loud; after that, the empty state offers a way on.
   const search = document.querySelector<HTMLInputElement>('[data-tool-search]');
-  const rows = [...document.querySelectorAll<HTMLElement>('[data-tool-row]')];
-  const groups = [...document.querySelectorAll<HTMLElement>('[data-tool-group]')];
+  const status = document.querySelector<HTMLElement>('[data-search-status]');
   const empty = document.querySelector<HTMLElement>('[data-no-results]');
-  search?.addEventListener('input', () => {
-    const query = search.value.trim().toLowerCase();
-    let visible = 0;
-    rows.forEach((row) => {
-      const match = row.textContent!.toLowerCase().includes(query);
-      row.hidden = !match;
-      if (match) visible++;
-    });
+  const groups = [...document.querySelectorAll<HTMLElement>('[data-tool-group]')];
+
+  const words = (text: string) =>
+    text
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f'’]/g, '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean);
+  // Words people type around the ones that matter ("convert a heic to jpg").
+  const FILLER = new Set('a an the to into in on of from for and or my your with how do i can file files tool'.split(' '));
+  const stem = (word: string) => (word.length > 3 ? word.replace(/s$/, '') : word);
+
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-tool-row]')].map((el) => ({
+    el,
+    // Cell by cell: textContent runs one into the next ("PNGiPhone").
+    words: [...new Set(words([...el.children].map((c) => c.textContent).concat(el.dataset.aliases ?? '').join(' ')))],
+  }));
+  const vocabulary = [...new Set(rows.flatMap((row) => row.words))];
+
+  const matching = (query: string[]) =>
+    rows.filter((row) => query.every((q) => row.words.some((w) => w.startsWith(stem(q)))));
+
+  /** Edits between two words, counting two swapped letters as one. */
+  function distance(a: string, b: string): number {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return d[a.length][b.length];
+  }
+
+  /** The nearest word the directory knows, or the word itself. */
+  function correct(word: string): string {
+    if (word.length < 4 || vocabulary.some((v) => v.startsWith(stem(word)))) return word;
+    let best = word;
+    let least = word.length > 6 ? 3 : 2;
+    for (const v of vocabulary) {
+      if (v.length < 3) continue;
+      const n = distance(word, v);
+      if (n < least) [best, least] = [v, n];
+    }
+    return best;
+  }
+
+  function update() {
+    const typed = search!.value.trim();
+    const all = words(typed);
+    const wanted = all.filter((w) => !FILLER.has(w));
+    const query = wanted.length ? wanted : all;
+    let found = typed && !query.length ? [] : matching(query);
+    let message = found.length === 1 ? '1 tool or guide matches' : `${found.length} tools and guides match`;
+
+    if (typed && !found.length) {
+      const fixed = query.map(correct);
+      found = fixed.join() === query.join() ? [] : matching(fixed);
+      message = `Nothing matches “${typed}”.`;
+      if (found.length) message += ` Showing ${found.length} for “${fixed.join(' ')}”.`;
+    }
+
+    const shown = new Set(found.map((row) => row.el));
+    rows.forEach(({ el }) => (el.hidden = !shown.has(el)));
     groups.forEach((group) => {
       group.hidden = !group.querySelector('[data-tool-row]:not([hidden])');
     });
-    if (empty) empty.hidden = visible > 0;
+    if (empty) empty.hidden = found.length > 0;
+    if (status) status.textContent = typed ? message : '';
+  }
+
+  search?.addEventListener('input', update);
+  document.querySelector('[data-clear-search]')?.addEventListener('click', () => {
+    search!.value = '';
+    update();
+    search!.focus();
   });
 </script>
 
