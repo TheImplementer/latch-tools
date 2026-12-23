@@ -337,7 +337,7 @@ test("the visible FAQ and steps say what the structured data says", async ({
   );
 
   const steps = graph.find((g) => g["@type"] === "HowTo")!.step;
-  expect((await read(".howto-step h4")).map(squash)).toEqual(steps.map((s: any) => s.name));
+  expect((await read(".howto-step h3")).map(squash)).toEqual(steps.map((s: any) => s.name));
   expect((await read(".howto-step p")).map(squash)).toEqual(steps.map((s: any) => s.text));
 
   // The guide's own jumps have somewhere to land.

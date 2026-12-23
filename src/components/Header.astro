@@ -64,6 +64,6 @@ const { enUrl, esUrl, hasMain = false } = Astro.props;
     hdr.addEventListener("focusout", (e) => {
       if (e.relatedTarget && !hdr.contains(e.relatedTarget as Node)) setOpen(false);
     });
-    matchMedia("(min-width: 761px)").addEventListener("change", (e) => e.matches && setOpen(false));
+    matchMedia("(min-width: 761px)").addEventListener("change", () => setOpen(false));
   }
 </script>

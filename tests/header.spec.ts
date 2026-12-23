@@ -51,6 +51,8 @@ test.describe("phone menu", () => {
     await page.setViewportSize({ width: 900, height: 844 });
     await expect(toggle(page)).toBeHidden();
     await expect(link(page, "Redact PDF")).toBeVisible();
+    // Closed by the resize itself, so it isn't still open on the way back.
+    await expect(page.locator(".hdr")).not.toHaveClass(/is-open/);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(link(page, "Redact PDF")).toBeHidden();
   });
