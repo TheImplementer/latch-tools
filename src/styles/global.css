@@ -1347,6 +1347,7 @@ h1.hero-h {
 .result-badge {
   width: 40px;
   height: 40px;
+  flex: 0 0 auto;
   border-radius: var(--r-pill);
   background: var(--success-weak);
   color: var(--success);

@@ -11,7 +11,7 @@ import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
 const steps: Step[] = [
   {
     name: "Add your HEIC files",
-    text: "Drag photos onto the box above, or click Browse to pick them from your device.",
+    text: "Drop photos on the box above, or click Browse.",
   },
   {
     name: "Check the quality",
@@ -30,7 +30,7 @@ const faqs: Faq[] = [
   },
   {
     q: "Does converting reduce the quality?",
-    a: "JPG is a lossy format, so there is a tiny change, but at the default 92% quality the result is visually identical to the original. Lower the slider if you need a smaller file.",
+    a: "Slightly. JPG always loses a little detail, but at the default 92% quality it is very hard to see. Lower the slider if you need a smaller file.",
   },
   {
     q: "Is there a limit on size or number of files?",
@@ -179,10 +179,6 @@ const structuredData = {
 
   <Footer />
 </Layout>
-
-<style>
-  /* FAQ: hide the answer before details is open, show + → × on open */
-</style>
 
 <script>
   import { EncodeError } from '../lib/canvasConvert';
