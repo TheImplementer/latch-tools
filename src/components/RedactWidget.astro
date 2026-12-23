@@ -197,7 +197,9 @@ const noun = isPdf ? 'PDF' : 'images';
         <button class="btn btn-ghost" type="button" data-el="try-another-btn">Start over</button>
         <button class="btn btn-primary grow" type="button" data-el="apply-btn" disabled>
           <span data-el="apply-label" data-base={applyLabel}>{applyLabel}</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+          {!isPdf && (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+          )}
         </button>
       </div>
     </div>
@@ -209,7 +211,7 @@ const noun = isPdf ? 'PDF' : 'images';
       <div class="proc-row">
         <div class="spinner" role="status" aria-label="Working"></div>
         <div>
-          <div class="pt" data-el="proc-title">Rendering your image</div>
+          <div class="pt" data-el="proc-title" tabindex="-1">Rendering your image</div>
           <div class="ps" data-el="proc-sub">Baking the effect in at full resolution</div>
         </div>
       </div>
@@ -240,12 +242,13 @@ const noun = isPdf ? 'PDF' : 'images';
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
       </span>
       <div>
-        <div class="rt" data-el="done-title">All done</div>
+        <h2 class="rt" data-el="done-title" tabindex="-1">All done</h2>
         <div class="rs" data-el="done-sub"></div>
+        <div class="rs done-file" data-el="done-file"></div>
       </div>
     </div>
-    <figure class="result-preview" data-el="done-preview"></figure>
-    <div class="actions">
+    <!-- Above the preview, which can be taller than the screen. -->
+    <div class="actions done-actions" data-el="done-actions">
       <button class="btn btn-secondary" type="button" data-el="another-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"></path></svg>
         Do another
@@ -255,6 +258,8 @@ const noun = isPdf ? 'PDF' : 'images';
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
       </button>
     </div>
+    <p class="done-status" data-el="done-status" role="status"></p>
+    <figure class="result-preview" data-el="done-preview"></figure>
   </div>
 
   <!-- STATE: error -->
@@ -547,7 +552,6 @@ const noun = isPdf ? 'PDF' : 'images';
     max-width: none;
     width: min(1180px, calc(100vw - 32px));
     margin-inline: calc(50% - min(590px, 50vw - 16px));
-    scroll-margin-top: 76px; /* clear the sticky header */
   }
   .redact-widget.is-focus .redact-stage {
     max-height: max(300px, calc(100svh - 300px));
@@ -639,6 +643,46 @@ const noun = isPdf ? 'PDF' : 'images';
       flex: 0 0 auto;
       width: 100%;
     }
+  }
+
+  /* ---- Done ---- */
+  h2.rt {
+    margin: 0;
+    line-height: 1.3;
+  }
+  /* Focus is moved here for screen readers. Nothing to operate, so no ring. */
+  h2.rt:focus,
+  .pt:focus {
+    outline: none;
+  }
+  /* The text beside it is now long enough to squeeze it. */
+  .result-badge {
+    flex: 0 0 auto;
+  }
+  .done-file {
+    overflow-wrap: anywhere;
+  }
+  .done-actions {
+    margin-top: 0;
+  }
+  .done-status {
+    margin: 10px 4px 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .done-actions ~ .result-preview {
+    margin: 18px 0 0;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .result-preview[hidden] {
+    display: none;
+  }
+  .result-preview :global(figcaption) {
+    font-size: 13px;
+    color: var(--text-2);
   }
 
   /* Batch filmstrip — only rendered when more than one image is queued. */

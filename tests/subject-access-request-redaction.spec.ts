@@ -47,7 +47,7 @@ test("a document redacted on the SAR page loses the covered text", async ({
 
   await dragBox(page, page.locator('[data-el="stage"]'), SECRET_RECT);
   await expect(page.locator('[data-el="apply-label"]')).toHaveText(
-    "Redact document & download",
+    "Create redacted PDF",
   );
   await page.locator('[data-el="apply-btn"]').click();
   await expect(page.locator('[data-panel="done"]')).toBeVisible();

@@ -242,6 +242,23 @@ export function setFocus(root: HTMLElement, on: boolean, scroll = false): void {
   if (on && scroll) root.scrollIntoView({ block: "start" });
 }
 
+/**
+ * Bring the widget back into view, if it isn't already, as far down as
+ * `until`. Leaving the editor makes the page shorter by a screen or more, so
+ * whatever replaces it can end up above the window.
+ */
+export function reveal(root: HTMLElement, until: HTMLElement): void {
+  // What the sticky header covers, as the stylesheet has it.
+  const top =
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) ||
+    0;
+  if (
+    root.getBoundingClientRect().top < top ||
+    until.getBoundingClientRect().bottom > window.innerHeight
+  )
+    root.scrollIntoView({ block: "start", behavior: "instant" });
+}
+
 // ---- Effect maths (resolution-independent: scaled to region size) ----
 function blurRadius(minSidePx: number, strength: number): number {
   const frac = 0.045 * strength + 0.035; // strength 1 → 0.08 … 5 → 0.26 of the shorter side

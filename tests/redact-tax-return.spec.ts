@@ -54,7 +54,7 @@ for (const flatten of [false, true]) {
     }
 
     await expect(page.locator('[data-el="apply-label"]')).toHaveText(
-      "Redact return & download",
+      "Create redacted PDF",
     );
     await page.locator('[data-el="apply-btn"]').click();
     await expect(page.locator('[data-panel="done"]')).toBeVisible();

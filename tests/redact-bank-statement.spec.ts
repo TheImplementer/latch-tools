@@ -46,9 +46,9 @@ test("a statement redacted on its own page loses the covered text", async ({
 
   await dragBox(page, page.locator('[data-el="stage"]'), SECRET_RECT);
   await expect(page.locator('[data-el="apply-btn"]')).toBeEnabled();
-  // The button carries this page's own label.
+  // Making the copy and downloading it are separate steps.
   await expect(page.locator('[data-el="apply-label"]')).toHaveText(
-    "Redact statement & download",
+    "Create redacted PDF",
   );
 
   await page.locator('[data-el="apply-btn"]').click();

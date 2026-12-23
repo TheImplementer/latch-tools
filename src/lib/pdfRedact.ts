@@ -51,6 +51,7 @@ import {
   plural,
   raf,
   releaseCanvas,
+  reveal,
   setFocus,
   type Rect,
 } from "./regions";
@@ -143,7 +144,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const donePreview = q('[data-el="done-preview"]');
   const doneTitle = q('[data-el="done-title"]');
   const doneSub = q('[data-el="done-sub"]');
+  const doneFile = q('[data-el="done-file"]');
+  const doneActions = q('[data-el="done-actions"]');
+  const doneStatus = q('[data-el="done-status"]');
   const downloadBtn = q('[data-el="download-btn"]');
+  const downloadLabelEl = q('[data-el="download-label"]');
   const anotherBtn = q('[data-el="another-btn"]');
   const errTitle = q('[data-el="err-title"]');
   const errMessage = q('[data-el="err-message"]');
@@ -164,13 +169,16 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     root.querySelectorAll<HTMLInputElement>("[data-find-kind]"),
   );
 
+  /** The page's own heading for the widget, to go back to on reset. */
+  const restingTitle = widgetTitle.textContent;
+
   // ---- State ----
   let opened: OpenedPdf | null = null;
   let sourceFile: File | null = null;
   let pages: Page[] = [];
   let active = -1;
   let stageImg: HTMLCanvasElement | null = null;
-  let result: { blob: Blob; name: string; bars: number } | null = null;
+  let result: { blob: Blob; name: string } | null = null;
   let doneUrl: string | null = null;
   let cancelled = false;
   let busy = false;
@@ -611,12 +619,20 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (cancelRow) cancelRow.hidden = false;
     setProgress(0, total, `0 of ${total}`);
     widgetTitle.textContent = "Redacting…";
+    const scrolled = window.scrollY;
     showPanel("processing");
+    reveal(root, panels.processing);
+    // The button that was pressed is gone; say what is happening instead.
+    procTitle.focus({ preventScroll: true });
     await raf();
 
+    // Why nothing was exported, if nothing was.
+    let stopped = "";
+    const marked = pages.findIndex((p) => p.regions.length > 0);
     try {
       const out = await rasterisePdf(opened!.doc, {
         dpi: dpi(),
+        previewPage: marked,
         // The bars are composited into the page's own pixels here, at export
         // resolution. bakeRegions always returns a new canvas; pdfRaster
         // releases whichever of the two it ends up encoding.
@@ -641,66 +657,74 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       });
 
       if (!out.ok) {
-        showPanel("editor");
-        updateHint(
-          "Stopped. Nothing was exported, and your boxes are still here.",
-        );
-        return;
+        stopped =
+          "Stopped. Nothing was exported, and your boxes are still here.";
+      } else {
+        const stem = (sourceFile?.name ?? "document").replace(/\.pdf$/i, "");
+        result = {
+          blob: new Blob([out.bytes as BlobPart], { type: "application/pdf" }),
+          name: `${stem}-redacted.pdf`,
+        };
+        showDone(out.preview, marked);
       }
-
-      const stem = (sourceFile?.name ?? "document").replace(/\.pdf$/i, "");
-      result = {
-        blob: new Blob([out.bytes as BlobPart], { type: "application/pdf" }),
-        name: `${stem}-redacted.pdf`,
-        bars: totalRegions(),
-      };
-      // Stays inside the try: the finally below decides whether to restore the
-      // editor's chrome by checking whether the done panel is showing, so
-      // showDone() has to have run by then.
-      showDone(out.firstPage);
     } catch (e) {
       // The user gets plain language; a developer gets the cause. Swallowing it
       // entirely makes an export failure impossible to diagnose from a bug
       // report, and there is nothing sensitive in a canvas or pdf-lib error.
       console.error("[redact-pdf] export failed", e);
-      // Back to the editor, never showError: its only exit is reset(), which
-      // would throw away every box the user drew. Nothing partial is emitted.
-      showPanel("editor");
-      updateHint(
-        "We couldn't finish redacting that document, so nothing was exported. Your boxes are still here. Try the Standard quality setting, which uses less memory.",
-      );
+      stopped =
+        "We couldn't finish redacting that document, so nothing was exported. Your boxes are still here. Try the Standard quality setting, which uses less memory.";
     } finally {
       busy = false;
       if (cancelRow) cancelRow.hidden = true;
-      syncControls();
-      // Only restore the editor's chrome if we actually came back to it. On
-      // success we are sitting on the done panel, whose heading showDone() owns
-      // — resetting it here would overwrite "Ready to download" with the page
-      // counter a moment after the user sees it.
-      if (panels.done.hidden) {
-        setTitle();
-        renderStrip();
-        editor.draw();
-      }
     }
+    if (!stopped) return;
+
+    // Back to the editor, never showError: its only exit is reset(), which
+    // would throw away every box the user drew. Same page, same scroll
+    // position, with focus on the button that starts it again.
+    showPanel("editor");
+    setTitle();
+    refresh();
+    window.scrollTo({ top: scrolled, behavior: "instant" });
+    applyBtn.focus({ preventScroll: true });
+    // A live region only speaks about changes made while it is showing.
+    await raf();
+    updateHint(stopped);
   }
 
-  function showDone(preview: Blob | null) {
+  function showDone(preview: Blob | null, previewPage: number) {
     if (!result) return;
     if (doneUrl) URL.revokeObjectURL(doneUrl);
-    donePreview.innerHTML = "";
+    donePreview.replaceChildren();
+    donePreview.hidden = !preview;
     if (preview) {
       doneUrl = URL.createObjectURL(preview);
       const img = document.createElement("img");
       img.src = doneUrl;
-      img.alt = `The first page of your redacted PDF`;
+      img.alt = `Page ${previewPage + 1} of your redacted PDF`;
       img.decoding = "async";
       donePreview.appendChild(img);
+      if (pages.length > 1) {
+        const caption = document.createElement("figcaption");
+        caption.textContent = `Page ${previewPage + 1} of ${pages.length}, the first one with a box`;
+        donePreview.appendChild(caption);
+      }
     }
-    doneTitle.textContent = `Done: ${plural(result.bars, "area")} blacked out across ${plural(pages.length, "page")}`;
-    doneSub.textContent = `${formatBytes(result.blob.size)} · the text under the bars has been removed`;
+    doneTitle.textContent = "Your redacted PDF is ready";
+    doneSub.textContent =
+      `${pl(totalRegions(), "box", "boxes")} on ` +
+      (pages.length > 1
+        ? `${markedPages()} of ${pages.length} pages`
+        : "1 page") +
+      ". What was under them isn't in this copy, and your original is unchanged.";
+    doneFile.textContent = `${result.name} · ${formatBytes(result.blob.size)}`;
+    doneStatus.textContent = "";
+    downloadLabelEl.textContent = "Download redacted PDF";
     widgetTitle.textContent = "Ready to download";
     showPanel("done");
+    doneTitle.focus({ preventScroll: true });
+    reveal(root, doneActions);
   }
 
   function saveBlob(blob: Blob, name: string) {
@@ -1153,8 +1177,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
     strip.hidden = true;
     pageStrip.clear();
-    widgetTitle.textContent = "Black out anything private";
+    widgetTitle.textContent = restingTitle;
     showPanel("drop");
+    reveal(root, panels.drop);
+    browseBtn.focus({ preventScroll: true });
   }
 
   function showError(title: string, message: string) {
@@ -1212,7 +1238,12 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     cancelled = true;
   });
   downloadBtn.addEventListener("click", () => {
-    if (result) saveBlob(result.blob, result.name);
+    if (!result) return;
+    saveBlob(result.blob, result.name);
+    // All the page can know is that it asked. The browser may still prompt,
+    // block it, or be told to cancel.
+    doneStatus.textContent = `Download started: ${result.name}. If it doesn't appear in your downloads, press Download again.`;
+    downloadLabelEl.textContent = "Download again";
   });
   anotherBtn.addEventListener("click", () => void reset());
   tryAnotherBtns.forEach((b) => b.addEventListener("click", () => void reset()));
