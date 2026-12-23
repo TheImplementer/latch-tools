@@ -59,7 +59,7 @@ const structuredData = {
         {
           "@type": "Question",
           "name": "What quality setting should I use?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Start with 92%. It looks almost identical to the original and keeps the file size manageable. Because the source is already a JPEG, very high settings avoid adding further compression, while lower settings shrink the file at some cost to sharpness." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Start with 92%. The picture is saved again as a JPEG at the quality you pick, so a little detail is lost every time, even at 100%. At 92% that is very hard to see. Lower settings make a smaller file and lose more. If you only need the .jpg ending, renaming the file keeps the picture exactly as it was." }
         },
         {
           "@type": "Question",
@@ -152,7 +152,7 @@ const structuredData = {
         The trouble starts with the software that saved it. Some browsers and email clients (most famously older versions of Windows and Edge) give downloaded JPEGs a <code>.jfif</code> extension. Apps that only recognise <code>.jpg</code> then refuse to open the file, even though the image is valid.
       </p>
       <p style="color:var(--text-2);line-height:1.7">
-        This tool decodes the JFIF and re-encodes it as a standard <code>.jpg</code>, giving it an extension that any app on any device will open. Your browser does the work, and the image is not uploaded.
+        This tool decodes the JFIF and saves it again as a standard <code>.jpg</code> at the quality you choose, with an extension that any app on any device will open. Your browser does the work, and the image is not uploaded.
       </p>
     </div>
   </section>
@@ -213,7 +213,7 @@ const structuredData = {
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
             </span>
           </summary>
-          <p class="faq-a">Start with 92%. It looks almost identical to the original and keeps the file size manageable. Because the source is already a JPEG, higher settings avoid adding further compression, while lower settings shrink the file at some cost to sharpness.</p>
+          <p class="faq-a">Start with 92%. The picture is saved again as a JPEG at the quality you pick, so a little detail is lost every time, even at 100%. At 92% that is very hard to see. Lower settings make a smaller file and lose more. If you only need the <code>.jpg</code> ending, renaming the file keeps the picture exactly as it was.</p>
         </details>
 
         <details class="faq-item">
