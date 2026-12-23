@@ -50,14 +50,14 @@ const Line = how ? 'summary' : 'span';
   .trust-line {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
   }
   details.trust {
     display: block;
     padding: 0;
   }
   details.trust > summary {
-    padding: 11px 14px;
+    padding: 8px 12px;
     border-radius: inherit;
     cursor: pointer;
     list-style: none;
@@ -74,7 +74,7 @@ const Line = how ? 'summary' : 'span';
   }
   .trust .trust-more {
     max-width: 440px;
-    padding: 0 14px 12px 41px;
+    padding: 0 12px 10px 37px;
   }
   .trust .trust-more p {
     max-width: none;
@@ -100,5 +100,14 @@ const Line = how ? 'summary' : 'span';
   .trust .trust-more .trust-note {
     margin: 2px 0 0;
     font-size: 13px;
+  }
+  /* On one line at 390px, so the file chooser stays near the top of the page. */
+  @media (max-width: 480px) {
+    .trust-line {
+      gap: 6px;
+    }
+    details.trust > summary {
+      padding-inline: 8px;
+    }
   }
 </style>
