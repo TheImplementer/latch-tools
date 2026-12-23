@@ -15,11 +15,11 @@ import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from 
 import {
   PdfOpenError,
   fitScale,
+  openPdf,
   pageSize,
   renderPage,
   type OpenedPdf,
 } from "./pdf";
-import { openPdf } from "./pdfParts";
 import type { ExtractedImage, Found, ImageFormat } from "./pdfImages";
 import { canvasToBlob } from "./pdfRaster";
 import { plural, raf, releaseCanvas } from "./regions";

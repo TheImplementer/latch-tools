@@ -38,12 +38,12 @@ import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from 
 import {
   PdfOpenError,
   fitScale,
+  openPdf,
   pageSize,
   renderPage,
   type OpenedPdf,
   type PdfDoc,
 } from "./pdf";
-import { openPdf } from "./pdfParts";
 import {
   MIN_W,
   createPlacementLayer,

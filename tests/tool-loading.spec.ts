@@ -119,7 +119,7 @@ test("GIF to MP4 offline: a failed download isn't blamed on the file", async ({ 
 
 test("the pdf.js worker alone failing is reported the same way", async ({ page }) => {
   await page.route(/pdf\.worker/, (r) => r.abort());
-  for (const path of ["/sign-pdf/", "/extract-images-from-pdf/"]) {
+  for (const path of ["/sign-pdf/", "/flatten-pdf/", "/remove-metadata-from-pdf/", "/pdf-metadata-viewer/", "/extract-images-from-pdf/"]) {
     await openTool(page, path);
     await input(page).setInputFiles(await pdf());
     await expect(errTitle(page)).toHaveText(TITLE);
