@@ -11,7 +11,8 @@ export interface CompressRequest {
 export type CompressReply =
   | { type: "progress"; fraction: number }
   | { type: "done"; result: CompressResult }
-  | { type: "error" };
+  /** `memory`: there wasn't enough of it, so a smaller size may work. */
+  | { type: "error"; memory: boolean };
 
 const reply = (message: CompressReply, transfer: Transferable[] = []) =>
   (self as unknown as Worker).postMessage(message, transfer);
@@ -28,6 +29,7 @@ self.onmessage = (event: MessageEvent<CompressRequest>) => {
     reply({ type: "done", result }, [result.bytes.buffer]);
   } catch (error) {
     console.error(error);
-    reply({ type: "error" });
+    // Asking for more memory than there is arrives as a RangeError.
+    reply({ type: "error", memory: error instanceof RangeError });
   }
 };

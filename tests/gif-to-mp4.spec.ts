@@ -505,3 +505,23 @@ test("works in installed Chrome", async ({ browserName, baseURL }) => {
     await chrome!.close();
   }
 });
+
+test("says so when only the first of several files is used", async ({ page }) => {
+  await openTool(page, PAGE);
+  if (!(await canConvert(page))) return;
+  const files = ["a.gif", "b.gif"].map((name) => ({ name, mimeType: "image/gif", buffer: threeColourGif() }));
+  await page.locator("#dropzone").evaluate(
+    (zone, list) => {
+      const data = new DataTransfer();
+      for (const { name, b64 } of list)
+        data.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], name, { type: "image/gif" }));
+      zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }));
+    },
+    files.map((f) => ({ name: f.name, b64: f.buffer.toString("base64") })),
+  );
+  await expect(page.locator("#file-name")).toHaveText("a.gif");
+  await expect(page.locator("#ready-note")).toContainText("only the first file was opened");
+  await pick(page, threeColourGif());
+  await expect(page.locator("#file-name")).toHaveText("cat.gif");
+  await expect(page.locator("#ready-note")).not.toContainText("only the first");
+});
