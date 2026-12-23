@@ -13,6 +13,11 @@ export interface ConverterCase {
   saves: string;
   /** What sharp calls the output format. */
   format: "jpeg" | "png" | "webp" | "avif";
+  /**
+   * For output sharp can't open: check it is what the page says, and give back
+   * the same picture in a format sharp can. `format` then describes that one.
+   */
+  read?: (saved: Buffer) => Promise<Buffer>;
   zipName: string;
   /** Extension for made-up inputs, with the dot. */
   ext: string;
@@ -59,6 +64,12 @@ export async function holdDecoding(page: Page) {
       await gate;
       return bitmap(...a);
     }) as typeof window.createImageBitmap;
+    // The JPEG XL decoder runs on the page itself, once it has the file's bytes.
+    const bytes = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = async function () {
+      await gate;
+      return bytes.call(this);
+    };
     const RealWorker = window.Worker;
     window.Worker = class extends RealWorker {
       postMessage(...a: unknown[]) {
@@ -167,7 +178,8 @@ export function describeConverter(c: ConverterCase) {
 
       const download = await save(page, "#download-all-btn");
       expect(download.suggestedFilename()).toBe(c.saves);
-      const out = Buffer.from(await downloadBytes(download));
+      const saved = Buffer.from(await downloadBytes(download));
+      const out = c.read ? await c.read(saved) : saved;
       const meta = await sharp(out).metadata();
       expect(meta.format).toBe(c.format === "avif" ? "heif" : c.format);
       expect([meta.width, meta.height]).toEqual([96, 64]);
