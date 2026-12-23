@@ -63,6 +63,36 @@ test("focus is a solid outline set off from the control", async ({ page }) => {
   await expect(browse).toHaveCSS("outline-offset", "2px");
 });
 
+for (const path of ["/base64-to-image/", "/image-to-base64/"]) {
+  test(`${path}: the text box shows that it has focus`, async ({ page }) => {
+    await page.goto(path);
+    const box = page.locator(".b64-area");
+    // The output box is on the finished screen.
+    await box.evaluate((el) =>
+      el.closest(".widget-state")!.removeAttribute("hidden"),
+    );
+    await expect(box).toHaveCSS("box-shadow", "none");
+    await box.focus();
+    await expect(box).not.toHaveCSS("box-shadow", "none");
+  });
+}
+
+test("a long result title doesn't squash the badge beside it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/base64-to-image/");
+  await page.locator("#state-done").evaluate((el) => {
+    el.removeAttribute("hidden");
+    el.querySelector("#done-title")!.textContent =
+      "A longer sentence about what was made, and what to do next. ".repeat(3);
+  });
+  const badge = (await page
+    .locator("#state-done .result-badge")
+    .boundingBox())!;
+  expect(badge.width).toBe(40);
+});
+
 test("forced colours keep a focus outline on a widget that draws its own", async ({
   page,
   browserName,

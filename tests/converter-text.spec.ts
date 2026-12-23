@@ -38,7 +38,7 @@ for (const [name, native] of Object.entries(PAGES)) {
     expect(answers).toEqual(faq.map((q: any) => q.acceptedAnswer.text));
     expect(await read(".faq-q")).toEqual(faq.map((q: any) => q.name));
     const steps = part("HowTo").step;
-    expect(await read(".howto-step h4")).toEqual(steps.map((s: any) => s.name));
+    expect(await read(".howto-step h3")).toEqual(steps.map((s: any) => s.name));
     expect(await read(".howto-step p")).toEqual(steps.map((s: any) => s.text));
 
     const text = (await read("body")).join(" ");

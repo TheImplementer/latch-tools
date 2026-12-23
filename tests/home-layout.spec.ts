@@ -62,23 +62,51 @@ for (const path of ["/", "/redact-pdf/", "/webp-a-png/", "/about/", "/nope/"]) {
   });
 }
 
-test("headings don't skip a level, in the page or the footer", async ({
-  page,
-}) => {
-  // eml-to-pdf stands for the pages built from HowToSteps. The older ones carry
-  // their own copy of that markup, with an h4 in it.
-  for (const path of ["/", "/eml-to-pdf/", "/no-such-page/"]) {
+for (const path of ["/redact-pdf/", "/webp-a-png/"]) {
+  test(`${path}: the breadcrumb opens the tool directory`, async ({ page }) => {
     await page.goto(path);
+    await page.locator(".crumb a").click();
+    await expect(page).toHaveURL(/\/#tools$/);
+    const header = (await page.locator(".hdr").boundingBox())!;
+    await expect
+      .poll(async () => (await page.locator("#tools").boundingBox())!.y)
+      .toBeGreaterThanOrEqual(header.y + header.height);
+    await expect(page.locator("#tools-title")).toBeInViewport();
+  });
+}
+
+test("every page has one main for the skip link, and no heading skips a level", async ({
+  page,
+  request,
+}) => {
+  const sitemap = await (await request.get("/sitemap-0.xml")).text();
+  const paths = [...sitemap.matchAll(/<loc>[^<]*?\.com([^<]*)<\/loc>/g)].map(
+    (m) => m[1],
+  );
+  expect(paths.length).toBeGreaterThan(50);
+
+  for (const path of [...paths, "/no-such-page/"]) {
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#main-content"), path).toHaveCount(1);
+    await expect(page.locator("main"), path).toHaveCount(1);
+    await expect(
+      page.locator('main#main-content[tabindex="-1"]'),
+      path,
+    ).toHaveCount(1);
+    // Only what is on show: panels that open later aren't in the outline yet.
     const levels = await page
       .locator("h1, h2, h3, h4, h5, h6")
-      .evaluateAll((els) => els.map((el) => Number(el.tagName[1])));
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.getClientRects().length > 0)
+          .map((el) => Number(el.tagName[1])),
+      );
     levels.forEach((level, i) => {
-      if (i) {
+      if (i)
         expect(
           level - levels[i - 1],
           `${path}: ${levels.join(" ")}`,
         ).toBeLessThanOrEqual(1);
-      }
     });
   }
 });

@@ -103,11 +103,12 @@ const related = [
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">GIF to frames</span>
         </nav>
@@ -384,6 +385,7 @@ const related = [
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
@@ -393,16 +395,6 @@ const related = [
     outline: none;
     box-shadow: none;
   }
-  .prose p,
-  .prose li {
-    color: var(--text-2);
-    font-size: 15.5px;
-    line-height: 1.65;
-  }
-  .prose p { margin: 14px 0 0; }
-  .prose ul { margin: 14px 0 0; padding-left: 1.3em; }
-  .prose li + li { margin-top: 8px; }
-  .prose strong { color: var(--text); }
   kbd {
     font-family: var(--font-mono);
     font-size: 0.85em;
@@ -477,7 +469,7 @@ const related = [
     height: 34px;
     padding: 3px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--r-xs);
+    border-radius: var(--radius-small);
     background: var(--surface);
     cursor: pointer;
   }

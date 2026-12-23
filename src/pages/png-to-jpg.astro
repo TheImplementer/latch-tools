@@ -4,6 +4,47 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import ConverterWidget from '../components/ConverterWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your PNG or JPG files",
+    text: "Drag images onto the box above, or click Browse. Drop PNGs to get JPGs, or JPGs to get PNGs. The tool detects the direction automatically from the files you add.",
+  },
+  {
+    name: "Set quality and background",
+    text: "When converting to JPG, choose a quality level (default 92%) and pick a background colour to fill any transparent areas.",
+  },
+  {
+    name: "Download your results",
+    text: "Download each one on its own, or all of them in a single zip.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "Are my images uploaded anywhere?",
+    a: "No. Conversion happens entirely in your browser using the Canvas API. Your images are not sent to a server. Once the page has loaded, converting works without a connection. Saving a batch as a ZIP doesn't, because the code for that is only downloaded when you ask for it.",
+  },
+  {
+    q: "What happens to transparent areas when converting PNG to JPG?",
+    a: "JPG has no transparency, so those areas need a background colour. White is the default, and you can pick any other solid colour with the colour picker.",
+  },
+  {
+    q: "Can I also convert JPG to PNG?",
+    a: "Yes. Drop JPG files and the tool automatically switches to JPG → PNG mode. PNG is lossless, so saving it loses nothing more, but it can't bring back detail the JPG had already lost. The PNG is usually the larger file.",
+  },
+  {
+    q: "What quality setting should I use?",
+    a: "JPG always loses a little detail. At the default of 92% that is very hard to see, and a photo comes out much smaller. A logo or screenshot with few colours can come out larger than the PNG. For print, use 95–100%. For web thumbnails, where file size matters more than sharpness, 70–80% is enough.",
+  },
+  {
+    q: "Is there a file size or count limit?",
+    a: "You can convert up to 10 images at once, each up to 50 MB.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,45 +65,8 @@ const structuredData = {
       "description": "Convert PNG images to JPG, or JPG to PNG, in the browser without uploading anything.",
       "url": "https://latchtools.com/png-to-jpg/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert PNG to JPG",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your PNG or JPG files", "text": "Drag images onto the box above, or click Browse. Drop PNGs to get JPGs, or JPGs to get PNGs. The tool detects the direction automatically from the files you add." },
-        { "@type": "HowToStep", "name": "Set quality and background", "text": "When converting to JPG, choose a quality level (default 92%) and pick a background colour to fill any transparent areas." },
-        { "@type": "HowToStep", "name": "Download your results", "text": "Download each one on its own, or all of them in a single zip." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Are my images uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Conversion happens entirely in your browser using the Canvas API. Your images are not sent to a server. Once the page has loaded, converting works without a connection. Saving a batch as a ZIP doesn't, because the code for that is only downloaded when you ask for it." }
-        },
-        {
-          "@type": "Question",
-          "name": "What happens to transparent areas when converting PNG to JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "JPG has no transparency, so those areas need a background colour. White is the default, and you can pick any other solid colour with the colour picker." }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I also convert JPG to PNG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Drop JPG files and the tool automatically switches to JPG → PNG mode. PNG is lossless, so saving it loses nothing more, but it can't bring back detail the JPG had already lost. The PNG is usually the larger file." }
-        },
-        {
-          "@type": "Question",
-          "name": "What quality setting should I use?",
-          "acceptedAnswer": { "@type": "Answer", "text": "JPG always loses a little detail. At the default of 92% that is very hard to see, and a photo comes out much smaller. A logo or screenshot with few colours can come out larger than the PNG. For print, use 95–100%. For web thumbnails, where file size matters more than sharpness, 70–80% is enough." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is there a file size or count limit?",
-          "acceptedAnswer": { "@type": "Answer", "text": "You can convert up to 10 images at once, each up to 50 MB." }
-        }
-      ]
-    }
+    howToSchema("How to convert PNG to JPG", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -77,12 +81,13 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">PNG to JPG</span>
         </nav>
@@ -126,23 +131,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to convert PNG to JPG</h2>
         </div>
       </div>
-      <div class="howto" style="grid-template-columns:repeat(3,1fr)">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h4>Add your PNG or JPG files</h4>
-          <p>Drag images onto the box above, or click Browse. Drop PNGs to get JPGs, or JPGs to get PNGs. The tool detects the direction automatically from the files you add.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h4>Set quality and background</h4>
-          <p>When converting to JPG, choose a quality level (default 92%) and pick a background colour to fill any transparent areas.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h4>Download your results</h4>
-          <p>Download each one on its own, or all of them in a single zip.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -154,57 +143,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            Are my images uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Conversion happens entirely in your browser using the Canvas API. Your images are not sent to a server. Once the page has loaded, converting works without a connection. Saving a batch as a ZIP doesn't, because the code for that is only downloaded when you ask for it.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What happens to transparent areas when converting PNG to JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">JPG has no transparency, so those areas need a background colour. White is the default, and you can pick any other solid colour with the colour picker.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can I also convert JPG to PNG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes. Drop JPG files and the tool automatically switches to JPG → PNG mode. PNG is lossless, so saving it loses nothing more, but it can't bring back detail the JPG had already lost. The PNG is usually the larger file.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What quality setting should I use?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">JPG always loses a little detail. At the default of 92% that is very hard to see, and a photo comes out much smaller. A logo or screenshot with few colours can come out larger than the PNG. For print, use 95–100%. For web thumbnails, where file size matters more than sharpness, 70–80% is enough.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is there a file size or count limit?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">You can convert up to 10 images at once, each up to 50 MB.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -246,21 +185,16 @@ const structuredData = {
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="10" rx="2.2"/><circle cx="6.8" cy="7.8" r="1.2"/><path d="M3.6 12.4l3.1-3 2.3 2.1L12 8.2l4 3.8"/><path d="M14.5 19.5h6m0 0l-2.4-2.4m2.4 2.4l-2.4 2.4"/></svg>
           </div>
           <div class="tool-name">SVG to JPG</div>
-          <div class="tool-desc">Rasterise SVG vector graphics to JPG at any resolution.</div>
+          <div class="tool-desc">Rasterise SVG vector graphics to JPG at the size you choose.</div>
           <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
         </a>
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
-
-<style>
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
-</style>
 
 <script>
   import { drawFile, encodeCanvas } from '../lib/canvasConvert';

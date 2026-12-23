@@ -4,6 +4,47 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import ConverterWidget from '../components/ConverterWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your JPG files",
+    text: "Drop images on the box above, or click Browse.",
+  },
+  {
+    name: "Set the quality",
+    text: "Choose a JPEG XL quality level. Higher keeps more detail, and lower makes smaller files. The default suits most photos.",
+  },
+  {
+    name: "Download your JXL files",
+    text: "Download each one on its own, or all of them in a single zip.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "How much smaller is JPEG XL than JPG?",
+    a: "At the same visual quality JPEG XL is typically smaller than JPG, because it uses a far more efficient codec than the decades-old JPEG format. The exact saving depends on the image and the quality setting you pick.",
+  },
+  {
+    q: "Will a .jxl file open everywhere?",
+    a: `No. This is the format's biggest weakness right now. Current versions of Safari, Chrome and Firefox open a .jxl, but <a href="/jpeg-xl/">Microsoft Edge, older browsers and many apps can't</a>. JPEG XL is best for storage and archiving. If you need a file that opens anywhere, keep the original JPG or try <a href="/jpg-to-avif/">JPG to AVIF</a> instead.`,
+  },
+  {
+    q: "Will converting JPG to JPEG XL reduce quality?",
+    a: "This tool re-encodes the decoded image, so like JPG it's lossy. At the default quality the difference is very hard to see, and the file is smaller. Raise the quality slider to preserve more detail. Detail already lost when the original JPG was saved can't be recovered.",
+  },
+  {
+    q: "Can I convert multiple JPG files to JPEG XL at once?",
+    a: "Yes. Drop up to 10 JPG files at once and they'll all convert in one go. Then download them one by one, or all together as a zip.",
+  },
+  {
+    q: "Are my images uploaded anywhere?",
+    a: "No. Every JPG is encoded to JPEG XL by your own browser. No image is sent to a server. The first conversion downloads the JPEG XL encoder from this site, so stay connected until it has finished.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,45 +65,8 @@ const structuredData = {
       "description": "Convert JPG images to JPEG XL (.jxl) in your browser for smaller files at the same visual quality. Files never leave your device.",
       "url": "https://latchtools.com/jpg-to-jxl/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert JPG to JXL",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your JPG files", "text": "Drag images onto the drop zone, or click Browse to pick them from your device." },
-        { "@type": "HowToStep", "name": "Set the quality", "text": "Choose a JPEG XL quality level. Higher keeps more detail, and lower makes smaller files. The default suits most photos." },
-        { "@type": "HowToStep", "name": "Download your JXL files", "text": "Download each one on its own, or all of them in a single zip." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "How much smaller is JPEG XL than JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "At the same visual quality JPEG XL is typically smaller than JPG, because it uses a far more efficient codec than the decades-old JPEG format. The exact saving depends on the image and the quality setting you pick." }
-        },
-        {
-          "@type": "Question",
-          "name": "Will a .jxl file open everywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. This is the format's biggest weakness right now. Current versions of Safari, Chrome and Firefox open a .jxl, but Microsoft Edge, older browsers and many apps can't. JPEG XL is best for storage and archiving. If you need a file that opens anywhere, keep the original JPG or try JPG to AVIF instead." }
-        },
-        {
-          "@type": "Question",
-          "name": "Will converting JPG to JPEG XL reduce quality?",
-          "acceptedAnswer": { "@type": "Answer", "text": "This tool re-encodes the decoded image, so like JPG it's lossy. At the default quality the difference is very hard to see, and the file is smaller. Raise the quality slider to preserve more detail. Detail already lost when the original JPG was saved can't be recovered." }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I convert multiple JPG files to JPEG XL at once?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Drop up to 10 JPG files at once and they'll all convert in one go. Then download them one by one, or all together as a zip." }
-        },
-        {
-          "@type": "Question",
-          "name": "Are my images uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Every JPG is encoded to JPEG XL by your own browser. No image is sent to a server. The first conversion downloads the JPEG XL encoder from this site, so stay connected until it has finished." }
-        }
-      ]
-    }
+    howToSchema("How to convert JPG to JXL", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -77,12 +81,13 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">JPG to JXL</span>
         </nav>
@@ -115,23 +120,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to convert JPG to JXL</h2>
         </div>
       </div>
-      <div class="howto" style="grid-template-columns:repeat(3,1fr)">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h4>Add your JPG files</h4>
-          <p>Drag images onto the drop zone, or click Browse to pick them from your device.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h4>Set the quality</h4>
-          <p>Choose a JPEG XL quality level. Higher keeps more detail, and lower makes smaller files. The default suits most photos.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h4>Download your JXL files</h4>
-          <p>Download each one on its own, or all of them in a single zip.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -163,57 +152,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            How much smaller is JPEG XL than JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">At the same visual quality JPEG XL is typically smaller than JPG, because it uses a far more efficient codec than the decades-old JPEG format. The exact saving depends on the image and the quality setting you pick.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Will a .jxl file open everywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. This is the format's biggest weakness right now. Current versions of Safari, Chrome and Firefox open a .jxl, but <a href="/jpeg-xl/" style="color:var(--accent)">Microsoft Edge, older browsers and many apps can't</a>. JPEG XL is best for storage and archiving. If you need a file that opens anywhere, keep the original JPG or try <a href="/jpg-to-avif/" style="color:var(--accent)">JPG to AVIF</a> instead.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Will converting JPG to JPEG XL reduce quality?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">This tool re-encodes the decoded image, so like JPG it's lossy. At the default quality the difference is very hard to see, and the file is smaller. Raise the quality slider to preserve more detail. Detail already lost when the original JPG was saved can't be recovered.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can I convert multiple JPG files to JPEG XL at once?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes. Drop up to 10 JPG files at once and they'll all convert in one go. Then download them one by one, or all together as a zip.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Are my images uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Every JPG is encoded to JPEG XL by your own browser. No image is sent to a server. The first conversion downloads the JPEG XL encoder from this site, so stay connected until it has finished.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -253,16 +192,10 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
-
-<style>
-  /* FAQ: hide the answer before details is open, show + → × on open */
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
-</style>
 
 <script>
   import { drawFile } from '../lib/canvasConvert';

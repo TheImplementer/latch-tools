@@ -5,10 +5,8 @@ import LangSwitcher from './LangSwitcher.astro';
 interface Props {
   enUrl?: string;
   esUrl?: string;
-  /** The page has its own <main id="main-content"> for the skip link to reach. */
-  hasMain?: boolean;
 }
-const { enUrl, esUrl, hasMain = false } = Astro.props;
+const { enUrl, esUrl } = Astro.props;
 ---
 <header class="hdr">
   <div class="wrap hdr-in">
@@ -35,8 +33,6 @@ const { enUrl, esUrl, hasMain = false } = Astro.props;
     </nav>
   </div>
 </header>
-{/* Where Layout's skip link lands until every page has a main of its own. */}
-{!hasMain && <div id="main-content" tabindex="-1"></div>}
 
 <script>
   // Phone-width disclosure for the primary links. Above 760px the toggle is

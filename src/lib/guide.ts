@@ -22,10 +22,11 @@ const plain = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-export function howToSchema(name: string, steps: Step[]) {
+export function howToSchema(name: string, steps: Step[], description?: string) {
   return {
     "@type": "HowTo",
     name,
+    ...(description && { description }),
     step: steps.map((s) => ({ "@type": "HowToStep", name: s.name, text: plain(s.text) })),
   };
 }

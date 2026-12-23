@@ -4,6 +4,51 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import SvgConverterWidget from '../components/SvgConverterWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your SVG files",
+    text: "Drop SVG files on the box above, or click Browse.",
+  },
+  {
+    name: "Choose size and look",
+    text: "Pick an output resolution (1×, 2×, 4×, or a custom width), a JPG quality level, and a background colour.",
+  },
+  {
+    name: "Download your JPGs",
+    text: "Download each one on its own, or all of them in a single zip.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "What is an SVG file, and why convert it to JPG?",
+    a: "SVG (Scalable Vector Graphics) is an XML-based vector format. It describes shapes and paths rather than a grid of pixels, so it stays sharp at any size. You'll mostly see it used for logos, icons, and illustrations. Many apps and upload forms only accept raster formats, so converting to JPG gives you a fixed-resolution image that opens virtually anywhere.",
+  },
+  {
+    q: "Should I convert SVG to JPG or PNG?",
+    a: `JPG can't store transparency, so clear areas are filled with the background colour you pick, and its compression loses a little detail. <a href="/svg-to-png/">SVG to PNG</a> keeps transparency and hard edges, which suits logos and flat graphics better, and for those it often makes the smaller file too. JPG suits detailed, photo-like artwork, or a form that only takes JPG.`,
+  },
+  {
+    q: "What output size or resolution should I choose?",
+    a: "An SVG is a vector image with no inherent pixel size, so the size is up to you. 1× uses the size declared in the SVG. 2× and 4× multiply it for crisp results on high-resolution screens or in print. You can also set a custom width, and the height follows the aspect ratio automatically. Larger sizes look sharper but produce bigger files. The output can be up to 16,384 pixels on its longest side.",
+  },
+  {
+    q: "What quality setting should I use?",
+    a: 'The slider starts at 92%, where the loss is hard to see and the file stays a manageable size. Go up to 95–100% for print, or down to 70–80% for small web images. Flat-colour graphics such as logos can pick up JPG artefacts around hard edges, which <a href="/svg-to-png/">SVG to PNG</a> avoids entirely.',
+  },
+  {
+    q: "Why does my JPG have a solid background colour?",
+    a: `JPG has no transparency channel, so the parts of the SVG canvas that would otherwise be transparent have to be filled with a solid colour. It's white unless you pick another one. If you need to keep transparency, <a href="/svg-to-png/">convert SVG to PNG</a> instead.`,
+  },
+  {
+    q: "Can I convert multiple SVGs at once, and are they uploaded?",
+    a: "Yes. Drop in up to 10 SVG files and they convert in one go, ready to download individually or as a single zip. None of them are uploaded: your own browser renders and saves every file. Once the page has loaded, that works without a connection too. Making a zip of several files downloads a little more code the first time. An image or font that your SVG only links to isn't fetched, so it won't appear in the JPG. Embed it in the SVG first.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,50 +69,8 @@ const structuredData = {
       "description": "Rasterise SVG vector graphics to JPG, directly in your browser. Choose the output size, quality, and background colour. There's nothing to upload, so files never leave your device.",
       "url": "https://latchtools.com/svg-to-jpg/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert SVG to JPG",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your SVG files", "text": "Drop SVG files on the box above, or click Browse." },
-        { "@type": "HowToStep", "name": "Choose size and look", "text": "Pick an output resolution (1×, 2×, 4×, or a custom width), a JPG quality level, and a background colour." },
-        { "@type": "HowToStep", "name": "Download your JPGs", "text": "Download each one on its own, or all of them in a single zip." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is an SVG file, and why convert it to JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "SVG (Scalable Vector Graphics) is an XML-based vector format. It describes shapes and paths rather than a grid of pixels, so it stays sharp at any size. You'll mostly see it used for logos, icons, and illustrations. Many apps and upload forms only accept raster formats, so converting to JPG gives you a fixed-resolution image that opens virtually anywhere." }
-        },
-        {
-          "@type": "Question",
-          "name": "Should I convert SVG to JPG or PNG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "JPG can't store transparency, so clear areas are filled with the background colour you pick, and its compression loses a little detail. SVG to PNG keeps transparency and hard edges, which suits logos and flat graphics better, and for those it often makes the smaller file too. JPG suits detailed, photo-like artwork, or a form that only takes JPG." }
-        },
-        {
-          "@type": "Question",
-          "name": "What output size or resolution should I choose?",
-          "acceptedAnswer": { "@type": "Answer", "text": "An SVG is a vector image with no inherent pixel size, so the size is up to you. 1× uses the size declared in the SVG. 2× and 4× multiply it for crisp results on high-resolution screens or in print. You can also set a custom width, and the height follows the aspect ratio automatically. Larger sizes look sharper but produce bigger files. The output can be up to 16,384 pixels on its longest side." }
-        },
-        {
-          "@type": "Question",
-          "name": "What quality setting should I use?",
-          "acceptedAnswer": { "@type": "Answer", "text": "The slider starts at 92%, where the loss is hard to see and the file stays a manageable size. Go up to 95–100% for print, or down to 70–80% for small web images. Flat-colour graphics such as logos can pick up JPG artefacts around hard edges, which SVG to PNG avoids entirely." }
-        },
-        {
-          "@type": "Question",
-          "name": "Why does my JPG have a solid background colour?",
-          "acceptedAnswer": { "@type": "Answer", "text": "JPG has no transparency channel, so the parts of the SVG canvas that would otherwise be transparent have to be filled with a solid colour. It's white unless you pick another one. If you need to keep transparency, convert SVG to PNG instead." }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I convert multiple SVGs at once, and are they uploaded?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Drop in up to 10 SVG files and they convert in one go, ready to download individually or as a single zip. None of them are uploaded: your own browser renders and saves every file. Once the page has loaded, that works without a connection too. Making a zip of several files downloads a little more code the first time. An image or font that your SVG only links to isn't fetched, so it won't appear in the JPG. Embed it in the SVG first." }
-        }
-      ]
-    }
+    howToSchema("How to convert SVG to JPG", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -82,12 +85,13 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">SVG to JPG</span>
         </nav>
@@ -108,23 +112,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to convert SVG to JPG</h2>
         </div>
       </div>
-      <div class="howto" style="grid-template-columns:repeat(3,1fr)">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h4>Add your SVG files</h4>
-          <p>Drop SVG files on the box above, or click Browse.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h4>Choose size and look</h4>
-          <p>Pick an output resolution (1×, 2×, 4×, or a custom width), a JPG quality level, and a background colour.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h4>Download your JPGs</h4>
-          <p>Download each one on its own, or all of them in a single zip.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -153,67 +141,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            What is an SVG file, and why convert it to JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">SVG (Scalable Vector Graphics) is an XML-based vector format. It describes shapes and paths rather than a grid of pixels, so it stays sharp at any size. You'll mostly see it used for logos, icons, and illustrations. Many apps and upload forms only accept raster formats, so converting to JPG gives you a fixed-resolution image that opens virtually anywhere.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Should I convert SVG to JPG or PNG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">JPG can't store transparency, so clear areas are filled with the background colour you pick, and its compression loses a little detail. <a href="/svg-to-png/" style="color:var(--accent)">SVG to PNG</a> keeps transparency and hard edges, which suits logos and flat graphics better, and for those it often makes the smaller file too. JPG suits detailed, photo-like artwork, or a form that only takes JPG.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What output size or resolution should I choose?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">An SVG is a vector image with no inherent pixel size, so the size is up to you. 1× uses the size declared in the SVG. 2× and 4× multiply it for crisp results on high-resolution screens or in print. You can also set a custom width, and the height follows the aspect ratio automatically. Larger sizes look sharper but produce bigger files. The output can be up to 16,384 pixels on its longest side.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What quality setting should I use?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">The slider starts at 92%, where the loss is hard to see and the file stays a manageable size. Go up to 95–100% for print, or down to 70–80% for small web images. Flat-colour graphics such as logos can pick up JPG artefacts around hard edges, which <a href="/svg-to-png/" style="color:var(--accent)">SVG to PNG</a> avoids entirely.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Why does my JPG have a solid background colour?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">JPG has no transparency channel, so the parts of the SVG canvas that would otherwise be transparent have to be filled with a solid colour. It's white unless you pick another one. If you need to keep transparency, <a href="/svg-to-png/" style="color:var(--accent)">convert SVG to PNG</a> instead.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can I convert multiple SVGs at once, and are they uploaded?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes. Drop in up to 10 SVG files and they convert in one go, ready to download individually or as a single zip. None of them are uploaded: your own browser renders and saves every file. Once the page has loaded, that works without a connection too. Making a zip of several files downloads a little more code the first time. An image or font that your SVG only links to isn't fetched, so it won't appear in the JPG. Embed it in the SVG first.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -253,15 +181,10 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
-
-<style>
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
-</style>
 
 <script>
   import { startSvgConverter } from '../lib/svgConvert';

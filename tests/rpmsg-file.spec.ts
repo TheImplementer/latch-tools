@@ -19,7 +19,7 @@ test("the page loads, its links work, and it stays on this origin", async ({ pag
   for (const href of ["/winmail-dat-opener/", "/msg-to-pdf/", "/eml-to-pdf/"])
     expect(hrefs).toContain(href);
   for (const href of new Set(hrefs)) {
-    expect(href).toMatch(/\/$/);
+    expect(href.split("#")[0]).toMatch(/\/$/);
     expect((await page.request.get(href)).status(), href).toBe(200);
   }
   origins.assertNoneOffOrigin();
