@@ -1,5 +1,10 @@
 ---
+// Every page links to every tool from here, from the same records as the
+// homepage directory. Redaction is listed; the rest is folded by group.
 import BrandMark from './BrandMark.astro';
+import { groups, inGroup, type Tool } from '../data/tools';
+
+const [lead, ...others] = groups;
 ---
 <footer class="ftr">
   <div class="wrap">
@@ -12,83 +17,41 @@ import BrandMark from './BrandMark.astro';
         <p>Redaction and file tools that run in your browser. The <a href="https://github.com/TheImplementer/latch-tools" rel="noopener">source code is on GitHub</a>, so you can check what they do.</p>
       </div>
 
-      <div class="footer-column footer-column--tools">
-        <h5>Convert</h5>
-        <nav aria-label="Conversion tools">
-          <a href="/heic-to-jpg/">HEIC to JPG</a>
-          <a href="/heic-to-png/">HEIC to PNG</a>
-          <a href="/png-to-jpg/">PNG to JPG</a>
-          <a href="/webp-to-png/">WebP to PNG</a>
-          <a href="/webp-to-jpg/">WebP to JPG</a>
-          <a href="/png-to-webp/">PNG to WebP</a>
-          <a href="/jpg-to-webp/">JPG to WebP</a>
-          <a href="/avif-to-jpg/">AVIF to JPG</a>
-          <a href="/avif-to-png/">AVIF to PNG</a>
-          <a href="/png-to-avif/">PNG to AVIF</a>
-          <a href="/jpg-to-avif/">JPG to AVIF</a>
-          <a href="/avif-to-webp/">AVIF to WebP</a>
-          <a href="/webp-to-avif/">WebP to AVIF</a>
-          <a href="/jxl-to-jpg/">JXL to JPG</a>
-          <a href="/jxl-to-png/">JXL to PNG</a>
-          <a href="/png-to-jxl/">PNG to JXL</a>
-          <a href="/jpg-to-jxl/">JPG to JXL</a>
-          <a href="/jfif-to-jpg/">JFIF to JPG</a>
-          <a href="/jfif-to-png/">JFIF to PNG</a>
-          <a href="/jfif-to-webp/">JFIF to WebP</a>
-          <a href="/cr2-to-jpg/">CR2 to JPG</a>
-          <a href="/tiff-to-jpg/">TIFF to JPG</a>
-          <a href="/tiff-to-png/">TIFF to PNG</a>
-          <a href="/gif-to-mp4/">GIF to MP4</a>
-          <a href="/gif-to-frames/">GIF to frames</a>
-          <a href="/eml-to-pdf/">EML to PDF</a>
-          <a href="/msg-to-pdf/">MSG to PDF</a>
-          <a href="/winmail-dat-opener/">winmail.dat opener</a>
-          <a href="/rar-to-zip/">RAR to ZIP</a>
-          <a href="/svg-to-jpg/">SVG to JPG</a>
-          <a href="/svg-to-png/">SVG to PNG</a>
-        </nav>
-      </div>
+      {(() => {
+        const link = (t: Tool) => (
+          <a href={t.href} lang={t.locale === 'en' ? undefined : t.locale} hreflang={t.locale === 'en' ? undefined : t.locale}>{t.name}</a>
+        );
+        return (
+          <Fragment>
+            <div class="footer-column">
+              <h2>Redact</h2>
+              <nav aria-label="Redaction tools">{inGroup(lead.id).map(link)}</nav>
+            </div>
+
+            <div class="footer-column footer-column--more">
+              <h2>More tools</h2>
+              <nav aria-label="More tools">
+                {others.map((group) => (
+                  <details>
+                    <summary>
+                      {group.name}
+                      <svg class="tool-chevron" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 7 4.5 4.5L13.5 7"/></svg>
+                    </summary>
+                    <div class="footer-links">{inGroup(group.id).map(link)}</div>
+                  </details>
+                ))}
+              </nav>
+            </div>
+          </Fragment>
+        );
+      })()}
 
       <div class="footer-column">
-        <h5>Protect &amp; edit</h5>
-        <nav aria-label="Privacy and editing tools">
-          <a href="/exif-viewer/">View photo metadata</a>
-          <a href="/remove-exif/">Remove photo metadata</a>
-          <a href="/pdf-metadata-viewer/">View PDF metadata</a>
-          <a href="/remove-metadata-from-pdf/">Remove PDF metadata</a>
-          <a href="/blur-image/">Blur image</a>
-          <a href="/blur-face/">Blur face</a>
-          <a href="/blur-license-plate/">Blur license plate</a>
-          <a href="/pixelate-image/">Pixelate image</a>
-          <a href="/redact-image/">Redact image</a>
-          <a href="/redact-pdf/">Redact PDF</a>
-          <a href="/redact-bank-statement/">Redact bank statement</a>
-          <a href="/redact-tax-return/">Redact tax return</a>
-          <a href="/redact-word-document/">Redact in Word</a>
-          <a href="/redact-outlook-email/">Redact an Outlook email</a>
-          <a href="/subject-access-request-redaction/">Redact a SAR response</a>
-          <a href="/check-pdf-redaction/">Check a redacted PDF</a>
-          <a href="/flatten-pdf/">Flatten PDF</a>
-          <a href="/sign-pdf/">Sign PDF</a>
-          <a href="/extract-images-from-pdf/">Extract images from PDF</a>
-          <a href="/resize-image/">Resize photo</a>
-          <a href="/gif-speed-changer/">GIF speed changer</a>
-          <a href="/gif-compressor/">GIF compressor</a>
-          <a href="/image-to-base64/">Image to Base64</a>
-          <a href="/base64-to-image/">Base64 to Image</a>
-        </nav>
-      </div>
-
-      <div class="footer-column">
-        <h5>Latch</h5>
+        <h2>Latch</h2>
         <nav aria-label="About Latch">
-          <a href="/#how">How it works</a>
+          <a href="/#tools">All tools</a>
           <a href="/#redact">Redaction tools</a>
-          <a href="/jpeg-xl/">JPEG XL</a>
-          <a href="/jfif-file/">What is JFIF?</a>
-          <a href="/rpmsg-file/">Open an RPMSG file</a>
-          <a href="/unredact-pdf/">Can redaction be undone?</a>
-          <a href="/unblur-license-plate/">Can blur be undone?</a>
+          <a href="/#how">How it works</a>
           <a href="/about/">About</a>
           <a href="/privacy-policy/">Privacy policy</a>
         </nav>
@@ -97,10 +60,6 @@ import BrandMark from './BrandMark.astro';
 
     <div class="footer-bottom">
       <span>© 2026 Latch Tools</span>
-      <nav class="footer-nav" aria-label="Legal">
-        <a href="/privacy-policy/">Privacy policy</a>
-        <a href="/about/">About</a>
-      </nav>
     </div>
   </div>
 </footer>

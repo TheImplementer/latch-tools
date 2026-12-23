@@ -153,6 +153,25 @@ button {
   border-radius: var(--r-xs);
 }
 
+/* First in the tab order on every page; on screen only while it has focus. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 40;
+  padding: 12px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--accent-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
 /* ---- Layout ---- */
 .wrap {
   max-width: var(--maxw);
@@ -1428,7 +1447,7 @@ h1.hero-h {
   font-weight: 600;
   margin-bottom: 6px;
 }
-.howto-step h4 {
+.howto-step :is(h3, h4) {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 15.5px;
@@ -1628,106 +1647,130 @@ details[open] .faq-q .pm {
    converter refinements (quality/error/done/batch), format hub
    ============================================================ */
 
-/* ---- Homepage tool directory (grouped rows) ---- */
+/* ---- Homepage tool directory (grouped rows, from src/data/tools.ts) ---- */
 .tool-finder {
-  padding: 8px 0 24px;
+  padding-block: 8px 48px;
 }
 .finder-top {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 22px;
-}
-.finder-top h2 {
-  margin: 0 0 5px;
-  font-size: 23px;
-  letter-spacing: -0.02em;
-}
-.finder-top p {
-  margin: 0;
-  color: var(--text-soft);
+  margin-bottom: 20px;
 }
 .search-wrap {
   width: min(100%, 330px);
 }
 .search-wrap label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   color: var(--text-soft);
-  font-size: 13px;
+  font-size: 14px;
 }
 .search-wrap input {
   width: 100%;
-  height: 43px;
-  padding: 0 13px;
+  height: 48px;
+  padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-small);
   background: var(--surface);
   color: var(--text);
+  font: 16px var(--sans);
 }
 .groups {
   display: grid;
-  gap: 26px;
+  gap: 12px;
 }
 .tool-group h3 {
-  margin: 0 0 9px;
-  color: var(--text-soft);
-  font-size: 14px;
-  font-weight: 670;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+section.tool-group {
+  margin-bottom: 12px;
+}
+section.tool-group > h3 {
+  margin-bottom: 8px;
 }
 .tool-list {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow-small);
 }
 .tool-row {
   display: grid;
-  grid-template-columns: 132px minmax(170px, 220px) 1fr auto;
-  gap: 18px;
+  grid-template-columns: 136px minmax(170px, 230px) 1fr auto;
+  gap: 16px;
   align-items: center;
-  min-height: 66px;
-  padding: 12px 17px;
-  border-bottom: 1px solid var(--border);
+  min-height: 56px;
+  padding: 8px 16px;
   text-decoration: none;
 }
-.tool-row:last-child {
-  border-bottom: 0;
+.tool-row + .tool-row,
+.tool-row + .tool-more,
+.tool-more > summary + .tool-row {
+  border-top: 1px solid var(--border);
 }
-/* The search hides rows with the attribute, which `display: grid` would beat. */
-.tool-row[hidden] {
+/* The search hides these with the attribute, which `display: grid` would beat. */
+.tool-row[hidden],
+.tool-group[hidden],
+.tool-more[hidden] {
   display: none;
 }
-.tool-row:hover {
+.tool-row:hover,
+.tool-more > summary:hover {
   background: var(--surface-soft);
 }
 .format-label {
-  font: 600 11px/1.2 var(--mono);
-  color: var(--accent);
+  color: var(--text-soft);
+  font: 13px/1.3 var(--mono);
   white-space: nowrap;
 }
-.tool-row .tool-name {
+.tool-row .tool-name,
+.tool-more .tool-name {
   font-family: var(--sans);
-  font-weight: 680;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 0;
 }
-.tool-description {
+.tool-description,
+.tool-hint {
   color: var(--text-soft);
   font-size: 14px;
 }
 .tool-row .tool-arrow {
   position: static;
-  top: auto;
-  right: auto;
   color: var(--text-faint);
   font-size: 20px;
 }
 .tool-row:hover .tool-arrow {
   color: var(--accent);
   transform: translateX(2px);
+}
+.tool-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 56px;
+  padding: 8px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.tool-more > summary::-webkit-details-marker {
+  display: none;
+}
+/* Their list clips what overflows, focus outlines included. */
+.tool-row:focus-visible,
+.tool-more > summary:focus-visible {
+  outline-offset: -3px;
+}
+.tool-chevron {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--text-faint);
+}
+details[open] > summary > .tool-chevron {
+  transform: rotate(180deg);
 }
 .finder-status {
   margin: 0 0 14px;
@@ -1755,34 +1798,21 @@ details[open] .faq-q .pm {
   font-size: 14px;
 }
 
-/* ---- 4-column SEO footer ---- */
+/* ---- Footer columns: redaction listed, the rest folded by group ---- */
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.1fr 1.9fr 1.1fr 1.1fr;
-  gap: 36px;
-  padding-bottom: 30px;
+  grid-template-columns: 1.3fr 1fr 1.2fr 0.8fr;
+  gap: 32px;
+  padding-bottom: 32px;
 }
 .footer-grid--es {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-}
-/* The converter list flows into two balanced sub-columns to stay compact.
-   (Multi-column needs a block container; double the class to outrank the
-   later `.footer-column nav { display: grid }` rule.) */
-.footer-column.footer-column--tools nav {
-  display: block;
-  columns: 2;
-  column-gap: 30px;
-}
-.footer-column.footer-column--tools nav a {
-  display: block;
-  margin-bottom: 8px;
-  break-inside: avoid;
 }
 .footer-brand {
   max-width: 270px;
 }
 .footer-brand .brand {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .footer-brand p {
   margin: 0;
@@ -1798,48 +1828,51 @@ details[open] .faq-q .pm {
 .footer-brand p a:hover {
   color: var(--text);
 }
-.footer-column h5 {
-  margin: 2px 0 10px;
+.footer-column h2 {
+  margin: 0 0 8px;
   color: var(--text);
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 680;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: 14px;
+  font-weight: 600;
 }
-.footer-column nav {
+.footer-column nav,
+.footer-links {
   display: grid;
-  gap: 8px;
+}
+.footer-column a,
+.footer-column summary {
+  padding: 4px 0;
+  color: var(--text-soft);
+  font-size: 14px;
 }
 .footer-column a {
   width: fit-content;
-  color: var(--text-soft);
-  font-size: 13px;
-  text-decoration: none;
 }
 .footer-column a:hover {
   color: var(--text);
   text-decoration: underline;
 }
-.footer-bottom {
+.footer-column summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 18px;
+  gap: 8px;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+.footer-column summary::-webkit-details-marker {
+  display: none;
+}
+.footer-column summary:hover {
+  color: var(--text);
+}
+.footer-links {
+  padding: 0 0 8px 12px;
+}
+.footer-bottom {
+  padding-top: 16px;
   border-top: 1px solid var(--border);
   color: var(--text-faint);
-  font-size: 13px;
-}
-.footer-bottom .footer-nav {
-  display: flex;
-  gap: 18px;
-}
-.footer-bottom a {
-  color: var(--text-soft);
-}
-.footer-bottom a:hover {
-  color: var(--text);
+  font-size: 14px;
 }
 
 /* ---- Quality control (labelled slider) ---- */
@@ -1985,25 +2018,51 @@ details[open] .faq-q .pm {
   }
   .search-wrap {
     width: 100%;
-    margin-top: 14px;
+    margin-top: 12px;
   }
+  /* The name says the format, so a phone row is a name and one line under it. */
   .tool-row {
-    grid-template-columns: 105px 1fr auto;
-    gap: 8px 12px;
-    padding: 14px;
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+  }
+  .tool-row .format-label {
+    display: none;
   }
   .tool-row .tool-description {
-    grid-column: 1 / -1;
+    grid-column: 1;
+  }
+  .tool-row .tool-arrow {
+    grid-area: 1 / 2 / span 2;
+  }
+  .tool-more > summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .tool-more > summary .tool-hint {
+    grid-column: 1;
+  }
+  .tool-more > summary .tool-chevron {
+    grid-area: 1 / 2 / span 2;
   }
   .footer-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 30px 22px;
+    gap: 24px 20px;
   }
   .footer-brand {
     grid-column: 1 / -1;
+    max-width: none;
   }
-  .footer-column--tools {
+  .footer-column--more {
     grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .footer-column a,
+  .footer-column summary {
+    padding: 8px 0;
+  }
+  .footer-column summary {
+    width: auto;
+    justify-content: space-between;
   }
   .file-list {
     max-height: 380px;
@@ -2011,19 +2070,5 @@ details[open] .faq-q .pm {
   .hub-grid,
   .hub-explainer {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 480px) {
-  .footer-grid {
-    grid-template-columns: 1fr;
-  }
-  .footer-brand {
-    grid-column: auto;
-  }
-  .footer-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
   }
 }

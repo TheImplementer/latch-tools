@@ -55,8 +55,11 @@ test("everyday words find the right tool", async ({ page }) => {
     ["faces", ["Blur a face"]],
     ["black out", ["Redact a PDF", "Redact an image"]],
     ["e-signature", ["Sign a PDF"]],
-    ["gps location", ["Remove image metadata", "View photo metadata"]],
+    ["gps location", ["Remove photo metadata", "View photo metadata"]],
     ["winmail.dat", ["winmail.dat opener"]],
+    ["unblur", ["Can blur be undone?"]],
+    ["español", ["WebP a PNG"]],
+    ["jpeg xl", ["What is JPEG XL?", "JXL to PNG"]],
     ["SSN", ["Redact a tax return"]],
   ];
   for (const [query, expected] of cases) {
@@ -73,6 +76,31 @@ test("everyday words find the right tool", async ({ page }) => {
         : `${shown.length} tools and guides match`,
     );
   }
+});
+
+test("closed groups open for a match and go back afterwards", async ({
+  page,
+}) => {
+  const email = page.locator("#email");
+  const more = page.locator("#convert details");
+  await page.locator("#gif > summary").click();
+  await expect(page.locator("#gif")).toHaveAttribute("open");
+  await expect(email).not.toHaveAttribute("open");
+
+  await search(page).fill("msg");
+  await expect(email).toHaveAttribute("open");
+  await expect(email.getByRole("link", { name: "MSG to PDF" })).toBeVisible();
+  await expect(page.locator("#gif")).toBeHidden();
+
+  await search(page).fill("avif to jpg");
+  await expect(more.getByRole("link", { name: "AVIF to JPG" })).toBeVisible();
+
+  // Only what was open before the search is open after it.
+  await search(page).fill("");
+  await expect(page.locator("#gif")).toHaveAttribute("open");
+  await expect(email).not.toHaveAttribute("open");
+  await expect(more).not.toHaveAttribute("open");
+  await expect(email.locator("summary")).toBeVisible();
 });
 
 test("a typo is corrected out loud", async ({ page }) => {
@@ -111,7 +139,9 @@ test("an unmatched search offers a way on, by keyboard", async ({
   }
 
   await search(page).press(tab);
-  await expect(empty.getByRole("button", { name: "Clear search" })).toBeFocused();
+  await expect(
+    empty.getByRole("button", { name: "Clear search" }),
+  ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(search(page)).toBeFocused();
   await expect(search(page)).toHaveValue("");

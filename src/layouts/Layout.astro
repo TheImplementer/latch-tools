@@ -13,6 +13,7 @@ const { title, description, canonicalUrl, ogImage, lang = 'en', noindex = false 
 const canonical = canonicalUrl ?? Astro.url.href;
 const twitterCard = ogImage ? 'summary_large_image' : 'summary';
 const ogLocale = lang === 'es' ? 'es_ES' : 'en_US';
+const skip = lang === 'es' ? 'Saltar al contenido' : 'Skip to content';
 const noScript =
   lang === 'es'
     ? 'JavaScript está desactivado, así que la herramienta no puede funcionar. Puedes leer la página y seguir sus enlaces.'
@@ -51,6 +52,7 @@ const noScript =
   </noscript>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">{skip}</a>
   {/* Styled in global.css: shown on tool pages and the directory, not on guides. */}
   <noscript><p class="noscript">{noScript}</p></noscript>
   <slot />

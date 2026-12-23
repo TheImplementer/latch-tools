@@ -33,7 +33,9 @@ test("the header links are there on a phone without the menu button", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/redact-pdf/");
   await expect(page.locator(".nav-toggle")).toBeHidden();
-  await expect(page.getByRole("link", { name: "All tools" })).toBeVisible();
+  await expect(
+    page.locator(".hdr").getByRole("link", { name: "All tools" }),
+  ).toBeVisible();
   // In the flow, not over the page.
   const header = (await page.locator(".hdr").boundingBox())!;
   const h1 = (await page.locator("h1").boundingBox())!;
@@ -47,4 +49,9 @@ test("the directory works as plain links, without a dead search box", async ({
   await expect(page.getByLabel("Search tools")).toBeHidden();
   await page.locator('.tool-finder a[href="/redact-pdf/"]').first().click();
   await expect(page).toHaveURL(/\/redact-pdf\/$/);
+  // Closed groups are native disclosures, so they open without a script.
+  await page.goto("/");
+  await page.locator("#guides > summary").click();
+  await page.locator('#guides a[href="/jpeg-xl/"]').click();
+  await expect(page).toHaveURL(/\/jpeg-xl\/$/);
 });

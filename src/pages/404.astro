@@ -12,24 +12,19 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { tool } from '../data/tools';
 
 const link = 'color:var(--accent-text);font-weight:600';
-const tools = [
-  { href: '/redact-pdf/', name: 'Redact a PDF' },
-  { href: '/sign-pdf/', name: 'Sign a PDF' },
-  { href: '/remove-metadata-from-pdf/', name: 'Remove PDF metadata' },
-  { href: '/redact-image/', name: 'Redact an image' },
-  { href: '/blur-face/', name: 'Blur a face' },
-];
+const shortcuts = ['redact-pdf', 'sign-pdf', 'remove-metadata-from-pdf', 'redact-image', 'blur-face'].map(tool);
 ---
 <Layout
   title="Page not found · Latch Tools"
   description="This page doesn't exist. Find the tool you were looking for."
   noindex
 >
-  <Header />
+  <Header hasMain />
 
-  <section class="section">
+  <main id="main-content" tabindex="-1" class="section" style="outline:none">
     <div class="wrap" style="max-width:640px;text-align:center">
       <p class="muted" style="font-family:var(--font-mono);font-size:13px;letter-spacing:.04em">404</p>
       <h1 style="margin-top:8px">Page not found</h1>
@@ -41,7 +36,7 @@ const tools = [
       </p>
       <p class="muted" style="font-size:14px;margin-top:30px;line-height:1.9">
         Or go straight to one:
-        {tools.map((t, i) => (
+        {shortcuts.map((t, i) => (
           <>
             {i > 0 && ' · '}
             <a href={t.href} style={link}>{t.name}</a>
@@ -49,7 +44,7 @@ const tools = [
         ))}
       </p>
     </div>
-  </section>
+  </main>
 
   <Footer />
 </Layout>

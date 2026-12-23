@@ -3,17 +3,24 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import { groups, inGroup, type Tool } from '../data/tools';
+
+const directory = groups.map((group) => {
+  const all = inGroup(group.id);
+  const shown = group.visible ?? all.length;
+  return { ...group, shown: all.slice(0, shown), rest: all.slice(shown) };
+});
 ---
 <Layout
   title="Latch Tools — Redact PDFs and photos for good"
   description="Black out names, account numbers, faces and plates in PDFs and photos. The bars are burned into the pixels, so nothing can be copied back out."
   ogImage="/og/home.png"
 >
-  <Header />
+  <Header hasMain />
 
-  <!-- HERO -->
-  <section>
-    <div class="wrap" style="text-align:center;display:flex;flex-direction:column;align-items:center;padding:72px 28px 40px">
+  <main id="main-content" tabindex="-1" style="outline:none">
+    <!-- HERO -->
+    <section class="wrap home-hero">
       <span class="eyebrow">PDF and photo redaction</span>
       <h1 class="hero-h">Redact it so it<br>stays redacted.</h1>
       <p class="hero-sub">
@@ -25,19 +32,47 @@ import TrustPill from '../components/TrustPill.astro';
           Redact a PDF
           <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"/></svg>
         </a>
-        <a class="btn btn-ghost btn-lg" href="/redact-image/">Redact an image</a>
+        <a class="btn btn-secondary btn-lg" href="/redact-image/">Redact an image</a>
       </div>
+      <p class="hero-jump">Converting a file, or something else? <a href="#tools">See all tools</a></p>
       <TrustPill />
-    </div>
-  </section>
+    </section>
 
-  <!-- TOOLS DIRECTORY -->
-  <section class="tool-finder" id="tools">
-    <div class="wrap">
-      <div class="finder-top">
-        <div>
-          <h2 class="sec-title" style="font-size:clamp(24px,3.4vw,30px)">Choose a tool</h2>
+    <!-- HOW IT WORKS: one made-up statement, and what each kind of copy gives away -->
+    <section class="wrap how" id="how" aria-labelledby="how-title">
+      <h2 class="sec-title" id="how-title">How it works</h2>
+      <p class="sec-desc">Open a tool, cover each detail and download the copy. A box drawn in a PDF editor can look the same, but the text is still under it.</p>
+
+      <figure class="cmp">
+        <div class="cmp-doc" role="img" aria-label="A statement of account with the account holder, sort code and account number covered by black bars.">
+          <p class="cmp-head">Statement of account</p>
+          <p>Account holder: <span class="cmp-bar" style="width:7.2em"></span></p>
+          <p>Sort code: <span class="cmp-bar" style="width:4.6em"></span></p>
+          <p>Account no.: <span class="cmp-bar" style="width:5.2em"></span></p>
         </div>
+        <div class="cmp-out">
+          <h3>Boxes drawn in a PDF editor</h3>
+          <p>Copying the text gives:</p>
+          <code>Account holder: Jane Example<br>Sort code: 12-34-56<br>Account no.: 87654321</code>
+        </div>
+        <div class="cmp-out cmp-out--ok">
+          <h3>Redacted here</h3>
+          <p>Copying the text gives nothing. Every page is now an image, with the bars burned into its pixels.</p>
+        </div>
+        <figcaption>An illustration, with made-up details.</figcaption>
+      </figure>
+
+      <p class="cmp-more">
+        Not sure about a file you already have?
+        <a href="/check-pdf-redaction/">Check a redacted PDF</a>, or read about
+        <a href="/unredact-pdf/">real cases where the text was recovered</a>.
+      </p>
+    </section>
+
+    <!-- TOOLS DIRECTORY: src/data/tools.ts -->
+    <section class="wrap tool-finder" id="tools" aria-labelledby="tools-title">
+      <div class="finder-top">
+        <h2 class="sec-title" id="tools-title">Choose a tool</h2>
         <div class="search-wrap">
           <label for="tool-search">Search tools</label>
           <input id="tool-search" type="search" placeholder="PDF, blur a face, HEIC…" data-tool-search autocomplete="off" />
@@ -46,96 +81,40 @@ import TrustPill from '../components/TrustPill.astro';
       <p class="finder-status" role="status" data-search-status></p>
 
       <div class="groups">
-        <section class="tool-group" id="redact" data-tool-group>
-          <h3>Redact and hide</h3>
-          <div class="tool-list">
-            <a class="tool-row" href="/redact-pdf/" data-tool-row data-aliases="hide text cover up black bar censor blackout remove text document contract court legal gdpr"><span class="format-label">pdf · redact</span><span class="tool-name">Redact a PDF</span><span class="tool-description">Black out details and remove the text underneath</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-bank-statement/" data-tool-row data-aliases="hide text account number sort code iban landlord mortgage rent proof of income transactions"><span class="format-label">pdf · statement</span><span class="tool-name">Redact a bank statement</span><span class="tool-description">Hide account details and transactions, keep your income readable</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-tax-return/" data-tool-row data-aliases="ssn social security number 1040 irs w2 hide"><span class="format-label">pdf · tax</span><span class="tool-name">Redact a tax return</span><span class="tool-description">Black out Social Security numbers and bank details before you share it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-outlook-email/" data-tool-row data-aliases="hide text message msg eml"><span class="format-label">pdf · email</span><span class="tool-name">Redact an Outlook email</span><span class="tool-description">Black out names and addresses in an email before sharing</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-word-document/" data-tool-row data-aliases="docx doc microsoft office hide text guide"><span class="format-label">docx · guide</span><span class="tool-name">Redact in Word</span><span class="tool-description">How to take the text out of a Word document before you share it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/subject-access-request-redaction/" data-tool-row data-aliases="dsar gdpr data protection third party guide"><span class="format-label">pdf · sar</span><span class="tool-name">Redact a SAR response</span><span class="tool-description">What to take out of a subject access request response, and how</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/check-pdf-redaction/" data-tool-row data-aliases="verify test redaction checker black box unredact copy paste"><span class="format-label">pdf · check</span><span class="tool-name">Check a redacted PDF</span><span class="tool-description">Find pages where text is still sitting under a black box</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/redact-image/" data-tool-row data-aliases="hide text cover up black bar censor blackout screenshot photo picture jpg png"><span class="format-label">redact</span><span class="tool-name">Redact an image</span><span class="tool-description">Black out details permanently, with nothing left underneath</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/remove-metadata-from-pdf/" data-tool-row data-aliases="properties hidden data clean strip delete"><span class="format-label">pdf · metadata</span><span class="tool-name">Remove PDF metadata</span><span class="tool-description">Clear the author, edit history and earlier versions hidden in a PDF</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/pdf-metadata-viewer/" data-tool-row data-aliases="properties change title author created date exif"><span class="format-label">pdf · view</span><span class="tool-name">View and edit PDF metadata</span><span class="tool-description">Read a PDF's title, author and dates, and change the ones you want</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/flatten-pdf/" data-tool-row data-aliases="fillable form fields annotations lock print"><span class="format-label">pdf · flatten</span><span class="tool-name">Flatten a PDF</span><span class="tool-description">Fix form fields and layers in place. It keeps the content; redact to remove it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/blur-face/" data-tool-row data-aliases="people person child faces anonymise anonymize hide photo picture"><span class="format-label">blur</span><span class="tool-name">Blur a face</span><span class="tool-description">Hide someone's identity before sharing a photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/blur-license-plate/" data-tool-row data-aliases="number plate licence car registration reg vrm hide photo picture"><span class="format-label">blur</span><span class="tool-name">Blur a license plate</span><span class="tool-description">Hide a number plate in a vehicle photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/blur-image/" data-tool-row data-aliases="photo picture screenshot background"><span class="format-label">blur</span><span class="tool-name">Blur part of an image</span><span class="tool-description">Blur a face, logo, text or anything else you box over</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/pixelate-image/" data-tool-row data-aliases="mosaic pixelated blur photo picture screenshot"><span class="format-label">pixelate</span><span class="tool-name">Pixelate an image</span><span class="tool-description">Censor names and faces with pixel blocks</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/exif-viewer/" data-tool-row data-aliases="exif gps where was this photo taken picture image"><span class="format-label">exif · view</span><span class="tool-name">View photo metadata</span><span class="tool-description">See the location, date and camera details stored in a photo</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/remove-exif/" data-tool-row data-aliases="exif gps photo picture geotag clean delete"><span class="format-label">exif · gps</span><span class="tool-name">Remove image metadata</span><span class="tool-description">Strip location, camera and other hidden details</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-          </div>
-        </section>
-
-        <section class="tool-group" data-tool-group>
-          <h3>Sign and extract</h3>
-          <div class="tool-list">
-            <a class="tool-row" href="/sign-pdf/" data-tool-row data-aliases="signature esign e-signature electronic fill initials contract form"><span class="format-label">pdf · sign</span><span class="tool-name">Sign a PDF</span><span class="tool-description">Draw, type or upload a signature and place it on any page</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/extract-images-from-pdf/" data-tool-row data-aliases="photos pictures save get out"><span class="format-label">pdf · images</span><span class="tool-name">Extract images from a PDF</span><span class="tool-description">Save the pictures inside a PDF as JPG or PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-          </div>
-        </section>
-
-        <section class="tool-group" data-tool-group>
-          <h3>Email files</h3>
-          <div class="tool-list">
-            <a class="tool-row" href="/eml-to-pdf/" data-tool-row data-aliases="email message mail open viewer convert attachments apple mail thunderbird"><span class="format-label">.eml → .pdf</span><span class="tool-name">EML to PDF</span><span class="tool-description">Open an EML file, save its attachments, keep it as a PDF</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/msg-to-pdf/" data-tool-row data-aliases="email message mail open viewer convert attachments"><span class="format-label">.msg → .pdf</span><span class="tool-name">MSG to PDF</span><span class="tool-description">Open an Outlook MSG file without Outlook</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/winmail-dat-opener/" data-tool-row data-aliases="email mail attachment outlook tnef open"><span class="format-label">winmail.dat</span><span class="tool-name">winmail.dat opener</span><span class="tool-description">Get the real attachments out of a winmail.dat</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/rpmsg-file/" data-tool-row data-aliases="email mail outlook protected encrypted message guide open"><span class="format-label">.rpmsg</span><span class="tool-name">RPMSG files</span><span class="tool-description">How to read a message.rpmsg you can't open</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-          </div>
-        </section>
-
-        <section class="tool-group" data-tool-group>
-          <h3>GIFs</h3>
-          <div class="tool-list">
-            <a class="tool-row" href="/gif-speed-changer/" data-tool-row data-aliases="faster slower animation slow motion"><span class="format-label">gif · speed</span><span class="tool-name">GIF speed changer</span><span class="tool-description">Speed up or slow down a GIF without losing quality</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/gif-compressor/" data-tool-row data-aliases="compress reduce size shrink optimise optimize animation discord"><span class="format-label">gif · smaller</span><span class="tool-name">GIF compressor</span><span class="tool-description">Make a GIF smaller when it is too big to send</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/gif-to-frames/" data-tool-row data-aliases="split extract images animation"><span class="format-label">gif · frames</span><span class="tool-name">GIF to frames</span><span class="tool-description">Save the frames of a GIF as PNG or JPG pictures</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/gif-to-mp4/" data-tool-row data-aliases="video convert animation movie convert converter"><span class="format-label">.gif → .mp4</span><span class="tool-name">GIF to MP4</span><span class="tool-description">Turn an animated GIF into a video, timing intact</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-          </div>
-        </section>
-
-        <section class="tool-group" data-tool-group>
-          <h3>Archives, resizing and encoding</h3>
-          <div class="tool-list">
-            <a class="tool-row" href="/resize-image/" data-tool-row data-aliases="photo picture size crop dimensions linkedin headshot id"><span class="format-label">resize</span><span class="tool-name">Resize for passport &amp; visa</span><span class="tool-description">Crop to passport, visa and LinkedIn presets</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/image-to-base64/" data-tool-row data-aliases="data url css embed photo picture encoder"><span class="format-label">base64</span><span class="tool-name">Image to Base64</span><span class="tool-description">Encode an image to a Base64 data URI</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/base64-to-image/" data-tool-row data-aliases="data url decode decoder photo picture"><span class="format-label">base64</span><span class="tool-name">Base64 to Image</span><span class="tool-description">Decode a Base64 string back into an image</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/rar-to-zip/" data-tool-row data-aliases="unrar extract unzip archive winrar 7zip open password"><span class="format-label">.rar → .zip</span><span class="tool-name">RAR to ZIP</span><span class="tool-description">Open a RAR anywhere, even a locked or split one</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-          </div>
-        </section>
-        <section class="tool-group" data-tool-group>
-          <h3>Convert images</h3>
-          <div class="tool-list">
-            <a class="tool-row" href="/heic-to-jpg/" data-tool-row data-aliases="convert converter jpeg heif apple"><span class="format-label">.heic → .jpg</span><span class="tool-name">HEIC to JPG</span><span class="tool-description">Make iPhone photos easy to open and share</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/heic-to-png/" data-tool-row data-aliases="convert converter heif apple"><span class="format-label">.heic → .png</span><span class="tool-name">HEIC to PNG</span><span class="tool-description">iPhone photos to lossless PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/png-to-jpg/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.png → .jpg</span><span class="tool-name">PNG to JPG</span><span class="tool-description">Smaller JPGs from PNGs, with quality control</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/webp-to-png/" data-tool-row data-aliases="convert converter"><span class="format-label">.webp → .png</span><span class="tool-name">WebP to PNG</span><span class="tool-description">Turn WebP back into a universal PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/webp-to-jpg/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.webp → .jpg</span><span class="tool-name">WebP to JPG</span><span class="tool-description">Turn WebP into a compact, shareable JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/png-to-webp/" data-tool-row data-aliases="convert converter"><span class="format-label">.png → .webp</span><span class="tool-name">PNG to WebP</span><span class="tool-description">Smaller PNGs for the web, transparency kept</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jpg-to-webp/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.jpg → .webp</span><span class="tool-name">JPG to WebP</span><span class="tool-description">Shrink JPG photos to lighter WebP files</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/avif-to-jpg/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.avif → .jpg</span><span class="tool-name">AVIF to JPG</span><span class="tool-description">Open AVIF images anywhere as a JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/avif-to-png/" data-tool-row data-aliases="convert converter"><span class="format-label">.avif → .png</span><span class="tool-name">AVIF to PNG</span><span class="tool-description">AVIF to lossless PNG with transparency</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/png-to-avif/" data-tool-row data-aliases="convert converter"><span class="format-label">.png → .avif</span><span class="tool-name">PNG to AVIF</span><span class="tool-description">Much smaller PNGs with the modern AVIF codec</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jpg-to-avif/" data-tool-row data-aliases="convert converter jpeg"><span class="format-label">.jpg → .avif</span><span class="tool-name">JPG to AVIF</span><span class="tool-description">Shrink JPGs to AVIF at the same quality</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/avif-to-webp/" data-tool-row data-aliases="convert converter"><span class="format-label">.avif → .webp</span><span class="tool-name">AVIF to WebP</span><span class="tool-description">AVIF to widely-supported WebP</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/webp-to-avif/" data-tool-row data-aliases="convert converter"><span class="format-label">.webp → .avif</span><span class="tool-name">WebP to AVIF</span><span class="tool-description">Compress WebP further with the AV1 codec</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jxl-to-jpg/" data-tool-row data-aliases="convert converter jpeg jpeg xl jpegxl"><span class="format-label">.jxl → .jpg</span><span class="tool-name">JXL to JPG</span><span class="tool-description">Open JPEG XL files as a universal JPG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jxl-to-png/" data-tool-row data-aliases="convert converter jpeg xl jpegxl"><span class="format-label">.jxl → .png</span><span class="tool-name">JXL to PNG</span><span class="tool-description">JPEG XL to lossless PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/png-to-jxl/" data-tool-row data-aliases="convert converter jpeg xl jpegxl"><span class="format-label">.png → .jxl</span><span class="tool-name">PNG to JXL</span><span class="tool-description">Smaller PNGs as JPEG XL, transparency kept</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jpg-to-jxl/" data-tool-row data-aliases="convert converter jpeg jpeg xl jpegxl"><span class="format-label">.jpg → .jxl</span><span class="tool-name">JPG to JXL</span><span class="tool-description">Encode JPG photos to modern JPEG XL</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jfif-to-jpg/" data-tool-row data-aliases="convert converter jpeg jif"><span class="format-label">.jfif → .jpg</span><span class="tool-name">JFIF to JPG</span><span class="tool-description">Fix a .jfif so any app can open it</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jfif-to-png/" data-tool-row data-aliases="convert converter jif"><span class="format-label">.jfif → .png</span><span class="tool-name">JFIF to PNG</span><span class="tool-description">Turn a .jfif into a lossless PNG</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/jfif-to-webp/" data-tool-row data-aliases="convert converter jif"><span class="format-label">.jfif → .webp</span><span class="tool-name">JFIF to WebP</span><span class="tool-description">Turn a .jfif into a WebP for the web</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/cr2-to-jpg/" data-tool-row data-aliases="camera cr3 eos convert converter jpeg"><span class="format-label">.cr2 → .jpg</span><span class="tool-name">CR2 to JPG</span><span class="tool-description">Canon RAW photos to JPG, CR3 included, up to 200 at once</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/tiff-to-jpg/" data-tool-row data-aliases="convert converter jpeg tif scan"><span class="format-label">.tiff → .jpg</span><span class="tool-name">TIFF to JPG</span><span class="tool-description">Turn TIFF scans and photos into JPGs, every page included</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/tiff-to-png/" data-tool-row data-aliases="convert converter tif scan"><span class="format-label">.tiff → .png</span><span class="tool-name">TIFF to PNG</span><span class="tool-description">Lossless copies of TIFF scans, faxes and line art</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/svg-to-jpg/" data-tool-row data-aliases="convert converter jpeg vector logo"><span class="format-label">.svg → .jpg</span><span class="tool-name">SVG to JPG</span><span class="tool-description">Turn an SVG into a JPG at 1×, 2×, 4× or a width you set</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-            <a class="tool-row" href="/svg-to-png/" data-tool-row data-aliases="convert converter vector logo"><span class="format-label">.svg → .png</span><span class="tool-name">SVG to PNG</span><span class="tool-description">Turn an SVG into a PNG with transparency, at the size you pick</span><span class="tool-arrow" aria-hidden="true">→</span></a>
-          </div>
-        </section>
+        {(() => {
+          const row = (t: Tool) => (
+            <a class="tool-row" href={t.href} hreflang={t.locale === 'en' ? undefined : t.locale} data-tool-row data-aliases={t.aliases}>
+              <span class="format-label">{t.format}</span>
+              <span class="tool-name" lang={t.locale === 'en' ? undefined : t.locale}>{t.name}</span>
+              <span class="tool-description" lang={t.locale === 'en' ? undefined : t.locale}>{t.purpose}</span>
+              <span class="tool-arrow" aria-hidden="true">→</span>
+            </a>
+          );
+          const chevron = (
+            <svg class="tool-chevron" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 7 4.5 4.5L13.5 7"/></svg>
+          );
+          return directory.map(({ id, name, hint, shown, rest }) =>
+            shown.length ? (
+              <section class="tool-group" id={id} data-tool-group>
+                <h3>{name}</h3>
+                <div class="tool-list">
+                  {shown.map(row)}
+                  {rest.length > 0 && (
+                    <details class="tool-more" data-tool-more>
+                      <summary><span class="tool-name">{rest.length} more conversions</span><span class="tool-hint">{hint}</span>{chevron}</summary>
+                      {rest.map(row)}
+                    </details>
+                  )}
+                </div>
+              </section>
+            ) : (
+              <details class="tool-group tool-list tool-more" id={id} data-tool-group data-tool-more>
+                <summary><h3>{name}</h3><span class="tool-hint">{hint}</span>{chevron}</summary>
+                {rest.map(row)}
+              </details>
+            ),
+          );
+        })()}
       </div>
 
       <div class="no-results" data-no-results hidden>
@@ -151,56 +130,8 @@ import TrustPill from '../components/TrustPill.astro';
       <p class="suggest">
         Need another tool? <a href="mailto:hello@latchtools.com?subject=Tool%20suggestion">Tell us what to build next</a>, and we'll ship the most-asked first.
       </p>
-    </div>
-  </section>
-
-  <!-- HOW IT WORKS -->
-  <section class="section" id="how" style="padding-top:8px">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2 class="sec-title">How it works</h2>
-          <p class="sec-desc">Open a tool, drag a box over each detail, and download the copy. The difference is in what that copy contains.</p>
-        </div>
-      </div>
-
-      <div class="compare">
-        <figure class="cmp-card">
-          <figcaption class="cmp-label">A black box drawn in a PDF editor</figcaption>
-          <div class="cmp-doc" aria-hidden="true">
-            <p class="cmp-head">Statement of account</p>
-            <p>Account holder: <span class="cmp-bar">Jane Example</span></p>
-            <p>Sort code: <span class="cmp-bar">12-34-56</span></p>
-            <p>Account no.: <span class="cmp-bar">87654321</span></p>
-          </div>
-          <div class="cmp-out">
-            <span class="cmp-out-label">Copy and paste returns</span>
-            <code>Account holder: Jane Example<br>Sort code: 12-34-56<br>Account no.: 87654321</code>
-          </div>
-        </figure>
-
-        <figure class="cmp-card cmp-card--ok">
-          <figcaption class="cmp-label">The same page redacted here</figcaption>
-          <div class="cmp-doc cmp-doc--flat" aria-hidden="true">
-            <p class="cmp-head">Statement of account</p>
-            <p>Account holder: <span class="cmp-bar cmp-bar--empty" style="width:7.2em"></span></p>
-            <p>Sort code: <span class="cmp-bar cmp-bar--empty" style="width:4.6em"></span></p>
-            <p>Account no.: <span class="cmp-bar cmp-bar--empty" style="width:5.2em"></span></p>
-          </div>
-          <div class="cmp-out">
-            <span class="cmp-out-label">Copy and paste returns</span>
-            <code class="cmp-empty">Nothing. Every page is now an image, with the bars burned into its pixels.</code>
-          </div>
-        </figure>
-      </div>
-
-      <p class="cmp-more">
-        Got a file that might look like the left-hand one?
-        <a href="/check-pdf-redaction/">Check a redacted PDF</a>, or read about
-        <a href="/unredact-pdf/">real cases where the text was recovered</a>.
-      </p>
-    </div>
-  </section>
+    </section>
+  </main>
 
   <Footer />
 </Layout>
@@ -209,10 +140,14 @@ import TrustPill from '../components/TrustPill.astro';
   // Homepage tool search. Every word typed has to start a word in the row: its
   // name, format, description or aliases. With no match, one spelling fix is
   // tried and said out loud; after that, the empty state offers a way on.
+  // Closed groups with a match open for as long as the search lasts.
   const search = document.querySelector<HTMLInputElement>('[data-tool-search]');
   const status = document.querySelector<HTMLElement>('[data-search-status]');
   const empty = document.querySelector<HTMLElement>('[data-no-results]');
   const groups = [...document.querySelectorAll<HTMLElement>('[data-tool-group]')];
+  const folds = [...document.querySelectorAll<HTMLDetailsElement>('[data-tool-more]')];
+  const wasOpen = new Set<HTMLDetailsElement>();
+  let searching = false;
 
   const words = (text: string) =>
     text
@@ -280,9 +215,20 @@ import TrustPill from '../components/TrustPill.astro';
 
     const shown = new Set(found.map((row) => row.el));
     rows.forEach(({ el }) => (el.hidden = !shown.has(el)));
-    groups.forEach((group) => {
-      group.hidden = !group.querySelector('[data-tool-row]:not([hidden])');
-    });
+    const hasRow = (el: HTMLElement) => !!el.querySelector('[data-tool-row]:not([hidden])');
+    groups.forEach((group) => (group.hidden = !hasRow(group)));
+
+    if (typed && !searching) {
+      wasOpen.clear();
+      folds.forEach((fold) => fold.open && wasOpen.add(fold));
+    }
+    if (typed || searching) {
+      folds.forEach((fold) => {
+        fold.hidden = !hasRow(fold);
+        fold.open = typed ? !fold.hidden : wasOpen.has(fold);
+      });
+    }
+    searching = !!typed;
     if (empty) empty.hidden = found.length > 0;
     if (status) status.textContent = typed ? message : '';
   }
@@ -296,103 +242,123 @@ import TrustPill from '../components/TrustPill.astro';
 </script>
 
 <style>
-  .compare {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-  @media (max-width: 760px) {
-    .compare {
-      grid-template-columns: 1fr;
-    }
-  }
-  .cmp-card {
-    margin: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-    background: var(--surface);
-    overflow: hidden;
+  .home-hero {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    padding-block: 64px 48px;
+    text-align: center;
   }
-  .cmp-label {
-    padding: 14px 18px;
-    font-size: 14.5px;
-    font-weight: 600;
-    color: var(--text);
-    border-bottom: 1px solid var(--border);
+  .hero-jump {
+    margin: 20px 0 8px;
+    color: var(--text-soft);
+    font-size: 16px;
   }
-  .cmp-card--ok .cmp-label {
+  .hero-jump a,
+  .cmp-more a {
     color: var(--accent-text);
+    font-weight: 600;
   }
-  /* Paper-white in both themes, so the bars read as ink on a page. */
+  .hero-jump a {
+    white-space: nowrap;
+  }
+  .how {
+    padding-block: 24px 56px;
+  }
+  .cmp {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 24px 0 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  /* Paper-white in both themes, so the bars read as ink on a page. The page is
+     a picture of a document: its colours are its own, not the interface's. */
   .cmp-doc {
-    padding: 20px 22px;
+    grid-row: span 2;
+    align-content: center;
+    padding: 24px;
     background: #fdfdfb;
     color: #1d211e;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 15.5px;
-    line-height: 1.95;
-    border-bottom: 1px solid var(--border);
+    font-size: 16px;
+    line-height: 2;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .cmp-doc p {
     margin: 0;
   }
-  .cmp-head {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  .cmp-doc .cmp-head {
+    margin-bottom: 8px;
     color: #5e6962;
-    margin-bottom: 6px !important;
+    font-family: var(--mono);
+    font-size: 13px;
   }
   .cmp-bar {
-    background: #111;
-    color: #111;
-    padding: 1px 2px;
-    border-radius: 1px;
-  }
-  .cmp-bar--empty {
     display: inline-block;
     height: 1.05em;
+    border-radius: 1px;
+    background: #111;
     vertical-align: -0.15em;
-    padding: 0;
-  }
-  /* The redacted copy is an image: nothing on it can be selected. */
-  .cmp-doc--flat {
-    user-select: none;
-    -webkit-user-select: none;
   }
   .cmp-out {
-    padding: 14px 18px 18px;
-    background: var(--surface-soft);
-    flex: 1;
+    padding: 16px 20px;
+    border-left: 1px solid var(--border);
   }
-  .cmp-out-label {
-    display: block;
-    font-size: 12.5px;
-    color: var(--text-3);
-    margin-bottom: 6px;
+  .cmp-out + .cmp-out {
+    border-top: 1px solid var(--border);
+  }
+  .cmp-out h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .cmp-out p {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: 14px;
   }
   .cmp-out code {
     display: block;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1.65;
+    margin-top: 8px;
     color: var(--danger);
+    font: 14px/1.6 var(--mono);
   }
-  .cmp-out code.cmp-empty {
-    font-family: var(--font-body);
+  .cmp-out--ok h3 {
+    color: var(--accent-text);
+  }
+  .cmp figcaption {
+    grid-column: 1 / -1;
+    padding: 8px 20px;
+    border-top: 1px solid var(--border);
+    color: var(--text-soft);
     font-size: 14px;
-    color: var(--text-2);
   }
   .cmp-more {
-    margin: 18px 0 0;
-    font-size: 14.5px;
-    color: var(--text-2);
+    margin: 16px 0 0;
+    color: var(--text-soft);
+    font-size: 16px;
   }
-  .cmp-more a {
-    color: var(--accent-text);
-    font-weight: 600;
+  @media (max-width: 760px) {
+    .home-hero {
+      padding-block: 36px 32px;
+    }
+    .how {
+      padding-block: 16px 40px;
+    }
+    .cmp {
+      grid-template-columns: 1fr;
+    }
+    .cmp-doc {
+      padding: 16px 20px;
+      line-height: 1.8;
+    }
+    .cmp-out {
+      border-top: 1px solid var(--border);
+      border-left: 0;
+    }
   }
 </style>

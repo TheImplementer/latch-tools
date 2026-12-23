@@ -13,7 +13,7 @@ const { steps } = Astro.props;
   {steps.map((s, i) => (
     <div class="howto-step">
       <div class="n">{i + 1}</div>
-      <h4>{s.name}</h4>
+      <h3>{s.name}</h3>
       <p set:html={s.text} />
     </div>
   ))}
