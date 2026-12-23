@@ -1,26 +1,48 @@
 ---
 interface Props {
+  /** Language of everything the page doesn't supply itself. */
+  lang?: 'en' | 'es';
   variant?: 'default' | 'inline' | 'soft';
   lead?: string;
   text?: string;
   /**
-   * The "How it works" disclosure. It is written in English, so it is left out
-   * wherever a page supplies its own text, unless the page asks for it.
+   * The "How it works" disclosure. It is left out wherever a page supplies its
+   * own text, unless the page asks for it.
    */
   how?: boolean;
 }
+// The links open beside the page: someone may already have a file open in it.
+const words = {
+  en: {
+    text: 'Your files never leave this device',
+    how: 'How it works',
+    more: "Your browser opens the file and makes the new copy itself. The page may download more of its own code when you choose a file or save a batch, so stay connected until you've finished.",
+    about: 'Who makes Latch',
+    privacy: 'Privacy policy',
+    source: 'Source code and tests',
+    note: 'Links open in a new tab.',
+  },
+  es: {
+    text: 'Tus archivos nunca salen de tu dispositivo',
+    how: 'Cómo funciona',
+    more: 'Tu navegador abre el archivo y crea la copia nueva por sí mismo. La página puede descargar más código propio cuando eliges un archivo o guardas varios a la vez, así que no te desconectes hasta terminar.',
+    about: 'Quién hace Latch',
+    privacy: 'Política de privacidad',
+    source: 'Código fuente y pruebas',
+    note: 'Los enlaces se abren en una pestaña nueva y están en inglés.',
+  },
+}[Astro.props.lang ?? 'en'];
 const {
   variant = 'default',
   lead,
-  text = 'Your files never leave this device',
+  text = words.text,
   how = Astro.props.text === undefined,
 } = Astro.props;
 const cls = ['trust', variant === 'inline' ? 'trust--inline' : ''].filter(Boolean).join(' ');
-// The links open beside the page: someone may already have a file open in it.
 const links = [
-  { href: '/about/', text: 'Who makes Latch' },
-  { href: '/privacy-policy/', text: 'Privacy policy' },
-  { href: 'https://github.com/TheImplementer/latch-tools#readme', text: 'Source code and tests' },
+  { href: '/about/', text: words.about },
+  { href: '/privacy-policy/', text: words.privacy },
+  { href: 'https://github.com/TheImplementer/latch-tools#readme', text: words.source },
 ];
 const Root = how ? 'details' : 'span';
 const Line = how ? 'summary' : 'span';
@@ -31,15 +53,15 @@ const Line = how ? 'summary' : 'span';
       <path d="M9 2l5.5 2v3.8c0 3.6-2.3 6-5.5 7.2-3.2-1.2-5.5-3.6-5.5-7.2V4z"/>
       <path d="m6.5 9 1.6 1.6 3.4-3.5"/>
     </svg>
-    <span>{lead && <strong>{lead}{' '}</strong>}{text}{how && <>. <span class="trust-how">How it works</span></>}</span>
+    <span>{lead && <strong>{lead}{' '}</strong>}{text}{how && <>. <span class="trust-how">{words.how}</span></>}</span>
   </Line>
   {how && (
     <div class="trust-more">
-      <p>Your browser opens the file and makes the new copy itself. The page may download more of its own code when you choose a file or save a batch, so stay connected until you've finished.</p>
+      <p>{words.more}</p>
       <ul>
         {links.map((l) => <li><a href={l.href} target="_blank" rel="noopener">{l.text}</a></li>)}
       </ul>
-      <p class="trust-note">Links open in a new tab.</p>
+      <p class="trust-note">{words.note}</p>
     </div>
   )}
 </Root>
