@@ -1,0 +1,265 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import EmailWidget from '../components/EmailWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// The Outlook half: what a .msg holds that other formats don't, and what can't
+// be shown. What the PDF looks like is on /eml-to-pdf/.
+//
+// The table describes src/lib/mapi.ts and msgFile.ts, so change both together.
+
+const steps: Step[] = [
+  {
+    name: `Add your MSG file`,
+    text: `Drag it from your folder onto the box above, or click Browse. The file is read as it is, so Outlook doesn't need to be installed.`,
+  },
+  {
+    name: `Read it and save the attachments`,
+    text: `The email opens with its sender, recipients and date. If another email was attached to it, press Open to read that one as well.`,
+  },
+  {
+    name: `Save it as a PDF`,
+    text: `Choose A4 or US Letter, then press Save as PDF. You can search the result and copy text from it.`,
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: `How do I open an MSG file without Outlook?`,
+    a: `Add it to the box at the top of this page and press Open email. That works on a Mac, a Chromebook or a Windows computer that doesn't have Outlook.`,
+  },
+  {
+    q: `What is the difference between MSG and EML?`,
+    a: `EML is the common format that most mail programs share. MSG is Outlook's own. It holds the same email plus Outlook's extras, such as categories and flags, and stores it all in a way few other programs understand. This page opens both, and there is more about the other one on the <a href="/eml-to-pdf/">EML page</a>.`,
+  },
+  {
+    q: `Can I convert MSG to EML here?`,
+    a: `No, only to PDF. If you have an MSG file and need to load it into another mail program, open it in Outlook and forward it to yourself.`,
+  },
+  {
+    q: `Why does it say an address is missing?`,
+    a: `Inside a company, Outlook often stores an internal code for a colleague in place of their email address. The code means nothing outside that company, so only the name is shown.`,
+  },
+  {
+    q: `Can I open a PST or OST file?`,
+    a: `No. Those are Outlook data files that hold a whole mailbox, sometimes many gigabytes. Open the PST in Outlook and drag out the emails you need.`,
+  },
+  {
+    q: `How large can the file be?`,
+    a: `Up to 50 MB, one file at a time. Most of that is usually attachments.`,
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "MSG to PDF", "item": "https://latchtools.com/msg-to-pdf/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "MSG to PDF Converter",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Open an Outlook MSG file in your browser without Outlook, read it, save its attachments and save the message as a PDF with searchable text.",
+      "url": "https://latchtools.com/msg-to-pdf/"
+    },
+    howToSchema('How to open an MSG file and save it as a PDF', steps),
+    faqSchema(faqs)
+  ]
+};
+---
+<Layout
+  title="MSG to PDF Converter and MSG Viewer · Latch Tools"
+  description="Open an Outlook MSG file without Outlook, on Mac or Windows. Read the email, save the attachments and keep it as a searchable PDF."
+  ogImage="/og/msg-to-pdf.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">MSG to PDF</span>
+        </nav>
+        <h1>MSG to PDF converter</h1>
+        <p>A <code>.msg</code> file is an email saved by Outlook, and most other programs can't read it. Open it here without Outlook, save what is attached, and turn the email into a PDF.</p>
+        <TrustPill />
+      </div>
+
+      <EmailWidget kind="msg" />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to open an MSG file and save it as a PDF</h2>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Why MSG files are awkward</h2>
+      <p>When you drag an email out of classic Outlook, or attach one email to another, you get a <code>.msg</code>. It works between two people who both use Outlook. Send it to someone with a Mac, a phone or Gmail and they usually get a file that opens as gibberish or not at all.</p>
+      <p>Inside is a small filing system, with one entry for the subject, one for each recipient and so on. Often the message isn't stored as an ordinary web page either: Outlook folds it into its older Rich Text format. This page unfolds it, so the email looks the way it was written.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0" id="what-opens">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What opens, and what doesn't</h2>
+      <div class="table-wrap" role="region" aria-label="What this tool can open" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">In the file</th><th scope="col">What happens here</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Formatted email</th><td>Shown with its fonts, colours, tables and pictures</td></tr>
+            <tr><th scope="row">Rich Text email</th><td>All the words, without the fonts, colours or pictures placed among them</td></tr>
+            <tr><th scope="row">Attached files</th><td>Listed, and can be saved</td></tr>
+            <tr><th scope="row">Attached Outlook emails</th><td>Can be opened and saved as a PDF</td></tr>
+            <tr><th scope="row">Links to OneDrive or a shared drive</th><td>Named, but the file was never in the email</td></tr>
+            <tr><th scope="row">Digitally signed email</th><td>Opens when only a signature was added. The signature isn't checked</td></tr>
+            <tr><th scope="row">Encrypted email</th><td>Can't be opened, and the page says so</td></tr>
+            <tr><th scope="row">Meeting, contact or task</th><td>Title and notes only</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>If something couldn't be read, there is a note above the message. An email that opens without one is complete, apart from pictures the sender only linked to, which are <a href="/eml-to-pdf/">left unloaded on purpose</a>.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Sending the PDF to someone else</h2>
+      <p>An Outlook email tends to carry more people than you notice: a long Cc line, signatures with direct phone numbers, and earlier replies quoted below. If it's one you sent, the file can also name the people you blind-copied, and the PDF will show them under Bcc. Read to the last page before you share it. To take details out for good, use <a href="/redact-outlook-email/">the guide to redacting an Outlook email</a>, which works on the PDF you save here.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:22px">Related tools</h2>
+        </div>
+      </div>
+      <div class="tool-grid" style="grid-template-columns:repeat(3,1fr)">
+        <a href="/eml-to-pdf/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.2"></rect><path d="M3.6 7l8.4 6 8.4-6"></path></svg>
+          </div>
+          <div class="tool-name">EML to PDF</div>
+          <div class="tool-desc">Open an .eml from Gmail, Apple Mail or Outlook and keep it as a PDF.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/winmail-dat-opener/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7-7l8.6-8.7a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.6a1.7 1.7 0 0 1-2.4-2.4l7.7-7.8"></path></svg>
+          </div>
+          <div class="tool-name">winmail.dat opener</div>
+          <div class="tool-desc">Get the real attachments out of a winmail.dat.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/redact-outlook-email/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z"></path><path d="M14 3.5V8h4"></path><rect x="8.5" y="11" width="7" height="3" fill="currentColor"></rect><path d="M8.5 17h5"></path></svg>
+          </div>
+          <div class="tool-name">Redact an email</div>
+          <div class="tool-desc">Black out names and addresses before you share the PDF.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  th,
+  td {
+    padding: 11px 16px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-2);
+  }
+  th {
+    color: var(--text);
+    font-weight: 600;
+  }
+  tbody tr {
+    border-top: 1px solid var(--border);
+  }
+</style>

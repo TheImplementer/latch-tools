@@ -1,0 +1,684 @@
+---
+// The opener on /eml-to-pdf/, /msg-to-pdf/ and /winmail-dat-opener/. All three
+// open any of the files; they differ in wording, and the winmail.dat page puts
+// the attachments first because they are what people come for.
+//
+// Reading the file happens in src/lib/email.worker.ts, making its HTML safe to
+// show in emailHtml.ts, and the PDF in emailPdf.ts.
+import type { Kind } from '../lib/email';
+
+export interface Props {
+  kind: Kind;
+}
+const { kind } = Astro.props;
+const words = {
+  eml: { label: 'EML file opener', from: 'EML', to: 'PDF', drop: 'Drag & drop your EML file', idle: 'Open an email' },
+  msg: { label: 'MSG file opener', from: 'MSG', to: 'PDF', drop: 'Drag & drop your MSG file', idle: 'Open an Outlook email' },
+  winmail: { label: 'winmail.dat opener', from: 'DAT', to: 'FILES', drop: 'Drag & drop your winmail.dat', idle: 'Open a winmail.dat' },
+}[kind];
+---
+
+<div class="widget" data-el="widget" data-kind={kind} data-idle={words.idle} data-drop={words.drop} role="region" aria-label={words.label}>
+  <div class="widget-head">
+    <span class="wt ew-heading" data-el="heading">{words.idle}</span>
+    <span class="fmt-pill" aria-hidden="true">
+      <span class="from">{words.from}</span>
+      <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+      <span class="to">{words.to}</span>
+    </span>
+  </div>
+
+  <div class="widget-state" data-panel="drop">
+    <div class="dropzone" data-el="dropzone" role="button" tabindex="0" aria-label={`${words.drop} here or click to browse`} aria-describedby="ew-hint">
+      <div class="dz-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.2"></rect><path d="M3.6 7l8.4 6 8.4-6"></path></svg>
+      </div>
+      <p class="dz-title" data-el="dz-title">{words.drop}</p>
+      <p class="dz-or" aria-hidden="true">or</p>
+      <button class="btn btn-secondary" type="button" data-el="browse-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"></path></svg>
+        Browse files
+      </button>
+      <p class="dz-hint" id="ew-hint">Opens .eml, .msg and winmail.dat · one at a time, up to 50 MB</p>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="selected" hidden>
+    <div class="filerow">
+      <span class="file-thumb" data-el="file-type" aria-hidden="true"></span>
+      <div class="file-meta">
+        <div class="file-name" data-el="file-name"></div>
+        <div class="file-sub" data-el="file-size"></div>
+      </div>
+      <button class="icon-btn" type="button" data-el="remove-btn" aria-label="Remove this file">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"></path></svg>
+      </button>
+    </div>
+    <p class="ew-hint" data-el="left-out" role="status" hidden></p>
+    <div class="actions">
+      <button class="btn btn-primary grow" type="button" data-el="open-btn">
+        {kind === 'winmail' ? 'Open file' : 'Open email'}
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="working" hidden>
+    <div class="proc">
+      <div class="proc-row">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <div class="pt">Opening the file</div>
+          <div class="ps" role="status">Reading what's inside…</div>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost grow" type="button" data-el="cancel-btn">Cancel</button>
+    </div>
+  </div>
+
+  <div class="widget-state ew-view" data-panel="view" hidden>
+    <button class="btn btn-ghost ew-back" type="button" data-el="back-btn" hidden>
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9H4M8 5L4 9l4 4"></path></svg>
+      <span data-el="back-label"></span>
+    </button>
+    <div class="ew-top">
+      <h2 class="ew-subject" data-el="subject" tabindex="-1"></h2>
+      <dl class="ew-people" data-el="people"></dl>
+    </div>
+    <ul class="ew-notes" data-el="notes" hidden></ul>
+    <section class="ew-files" data-el="files-section" aria-label="Attachments">
+      <div class="ew-files-head">
+        <h3 class="ew-label" data-el="files-title"></h3>
+        <button class="btn btn-secondary ew-small" type="button" data-el="zip-btn">Save all (ZIP)</button>
+      </div>
+      <div class="filelist" data-el="files"></div>
+      <p class="ew-hint">Attachments haven't been checked for viruses. Only open ones you were expecting.</p>
+    </section>
+    <section class="ew-message" data-el="message-section" aria-label="Message">
+      <h3 class="ew-label">Message</h3>
+      <div class="ew-frame" data-el="frame"></div>
+      <details class="ew-headers" data-el="headers-box">
+        <summary>All email headers</summary>
+        <pre data-el="headers" tabindex="0"></pre>
+      </details>
+      <div class="ew-save">
+        <div class="opt">
+          <label for="ew-paper">Paper size</label>
+          <select id="ew-paper" class="ew-select" data-el="paper">
+            <option value="a4">A4</option>
+            <option value="letter">US Letter</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <p class="ew-status" data-el="status" role="status"></p>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" data-el="again-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"></path></svg>
+        Open another
+      </button>
+      <button class="btn btn-primary grow" type="button" data-el="pdf-btn">
+        <span data-el="pdf-label">Save as PDF</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="error" hidden>
+    <div class="err-head">
+      <span class="err-badge" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6.5v7"></path><path d="M12 17.5v.01"></path></svg>
+      </span>
+      <div>
+        <div class="et" data-el="err-title" tabindex="-1">We couldn't open that file</div>
+        <p class="ew-problem" data-el="err-message"></p>
+        <p class="help-text">Your original file has not been changed.</p>
+        <details class="support-details">
+          <summary>Technical details</summary>
+          <code data-el="err-code"></code>
+        </details>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary grow" type="button" data-el="retry-btn">Try another file</button>
+    </div>
+  </div>
+
+  <input type="file" data-el="file-input" accept=".eml,.msg,.dat,.emlx,message/rfc822,application/vnd.ms-outlook,application/ms-tnef" hidden aria-hidden="true" />
+</div>
+
+<script>
+  import { createDropzone } from '../lib/dropzone';
+  import type { Attachment, Email } from '../lib/email';
+  import type { Reply } from '../lib/email.worker';
+
+  const MAX_MB = 50;
+  const widget = document.querySelector<HTMLElement>('[data-el="widget"]')!;
+  const el = <T extends HTMLElement = HTMLElement>(name: string) =>
+    widget.querySelector<T>(`[data-el="${name}"]`)!;
+  const winmail = widget.dataset.kind === 'winmail';
+  const IDLE = widget.dataset.idle!;
+
+  let file: File | undefined;
+  /** The email on screen last, with the ones it was attached to before it. */
+  let trail: { email: Email; name: string }[] = [];
+  let worker: Worker | undefined;
+  /** Goes up whenever the work in hand is dropped, so late answers are ignored. */
+  let session = 0;
+
+  // ---- Panels --------------------------------------------------------------
+
+  type Panel = 'drop' | 'selected' | 'working' | 'view' | 'error';
+  function show(panel: Panel, heading: string) {
+    widget.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => {
+      p.hidden = p.dataset.panel !== panel;
+    });
+    el('heading').textContent = heading;
+  }
+
+  function reset() {
+    session++;
+    worker?.terminate();
+    worker = undefined;
+    file = undefined;
+    trail = [];
+    el('frame').replaceChildren();
+    el('files').replaceChildren();
+    el('headers').textContent = '';
+    show('drop', IDLE);
+  }
+  const startOver = () => {
+    reset();
+    el('dropzone').focus();
+  };
+
+  function fail(code: string, message: string) {
+    el('err-message').textContent = message;
+    el('err-code').textContent = code;
+    show('error', 'Something went wrong');
+    el('err-title').focus();
+  }
+
+  function size(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+  const node = (tag: string, className: string, text = '') => {
+    const n = document.createElement(tag);
+    n.className = className;
+    n.textContent = text;
+    return n;
+  };
+
+  // ---- Choosing and opening ------------------------------------------------
+
+  createDropzone({
+    dropzone: el('dropzone'),
+    fileInput: el<HTMLInputElement>('file-input'),
+    browseBtn: el('browse-btn'),
+    dzTitle: el('dz-title'),
+    idleLabel: widget.dataset.drop!,
+    dropLabel: 'Drop to add your file',
+    onFiles([first, ...rest]) {
+      reset();
+      if (first.size > MAX_MB * 1024 * 1024) {
+        fail('FILE_TOO_LARGE', `This file is ${size(first.size)}, and the limit is ${MAX_MB} MB.`);
+        return;
+      }
+      file = first;
+      // Whether it can be opened depends on what's in it, not on its name:
+      // winmail.dat arrives as ATT00001.dat, noname and worse.
+      el('file-type').textContent = (/\.([^.]{1,4})$/.exec(first.name)?.[1] ?? 'mail').toUpperCase();
+      el('file-name').textContent = first.name;
+      el('file-name').title = first.name;
+      el('file-size').textContent = size(first.size);
+      const note = el('left-out');
+      note.hidden = !rest.length;
+      note.textContent = `Only one file opens at a time, so this is the first of the ${rest.length + 1} you chose.`;
+      show('selected', 'File ready');
+    },
+  });
+
+  el('open-btn').addEventListener('click', () => {
+    if (!file) return;
+    const mine = ++session;
+    const { name } = file;
+    show('working', 'Opening…');
+    el('cancel-btn').focus();
+    // Made on first use, so the readers aren't fetched until there is a file.
+    worker = new Worker(new URL('../lib/email.worker.ts', import.meta.url), { type: 'module' });
+    const finish = () => {
+      worker?.terminate();
+      worker = undefined;
+    };
+    worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+      if (mine !== session) return;
+      finish();
+      if (!data.ok) fail(data.code, data.message);
+      else {
+        trail = [{ email: data.email, name }];
+        void render();
+      }
+    };
+    worker.onerror = () => {
+      if (mine !== session) return;
+      finish();
+      fail(
+        'WORKER_STOPPED',
+        'The reader stopped, most likely because the browser ran out of memory or lost its connection while loading. Reload the page and try again.',
+      );
+    };
+    worker.postMessage(file);
+  });
+
+  // ---- Showing an email ----------------------------------------------------
+
+  async function render() {
+    const mine = ++session;
+    const { email } = trail.at(-1)!;
+    const { emailDocument, emailFrame, prepareEmail } = await import('../lib/emailHtml');
+    const { formatAddress, formatDate } = await import('../lib/emailFormat');
+    if (mine !== session) return;
+    const ready = prepareEmail(email);
+    const hasMessage = Boolean(email.html || email.text.trim());
+
+    const back = trail.at(-2);
+    el('back-btn').hidden = !back;
+    if (back) el('back-label').textContent = `Back to ${back.email.subject || 'the first email'}`;
+
+    // A winmail.dat often has no subject or sender: they stayed in the email
+    // it came with.
+    const bare = winmail && !email.subject && !email.from.length;
+    el('subject').textContent = email.subject || (bare ? 'Inside this file' : '(No subject)');
+    const rows: [string, string][] = [
+      ['From', email.from.map(formatAddress).join(', ')],
+      ['To', email.to.map(formatAddress).join(', ')],
+      ['Cc', email.cc.map(formatAddress).join(', ')],
+      ['Bcc', email.bcc.map(formatAddress).join(', ')],
+      ['Date', formatDate(email.date)],
+    ];
+    el('people').replaceChildren(
+      ...rows.filter(([, v]) => v).flatMap(([k, v]) => [node('dt', '', k), node('dd', '', v)]),
+    );
+
+    const notes = [...new Set(email.notes)];
+    if (ready.remoteImages)
+      notes.push(
+        ready.remoteImages === 1
+          ? 'One picture is stored on a website, not in this email. It was not loaded, because loading it can tell the sender you opened the email.'
+          : `${ready.remoteImages} pictures are stored on websites, not in this email. They were not loaded, because loading them can tell the sender you opened the email.`,
+      );
+    if (ready.unreadableImages)
+      notes.push('Some pictures in the message are in a format browsers can\'t show. You can still save them from the attachments.');
+    if (ready.missingImages)
+      notes.push(
+        ready.missingImages === 1
+          ? "One picture in the message isn't in this file, so it can't be shown."
+          : `${ready.missingImages} pictures in the message aren't in this file, so they can't be shown.`,
+      );
+    if (!hasMessage && email.attachments.length) notes.push('There is no message text in this file, only attachments.');
+    if (!hasMessage && !email.attachments.length) notes.push('This file has no message text and no attachments.');
+    if (hasMessage && winmail && !email.attachments.length)
+      notes.push('There are no attachments in this file. All it holds is the formatted text of the message, which you probably already have in the email itself.');
+    el('notes').replaceChildren(...notes.map((t) => node('li', '', t)));
+    el('notes').hidden = !notes.length;
+
+    renderFiles(email, ready.inline);
+
+    el('message-section').hidden = !hasMessage;
+    el('pdf-btn').hidden = !hasMessage;
+    // On the winmail.dat page the files are the point, and the PDF is an extra.
+    const filesFirst = winmail && email.attachments.some((a) => a.bytes);
+    el('pdf-btn').classList.toggle('btn-primary', !filesFirst);
+    el('pdf-btn').classList.toggle('btn-secondary', filesFirst);
+    el('frame').replaceChildren();
+    if (hasMessage) {
+      const frame = emailFrame(emailDocument(ready, 16));
+      frame.title = 'The message';
+      frame.addEventListener('load', () => {
+        const doc = frame.contentDocument;
+        if (!doc) return;
+        // As tall as the message, up to a point. Then it scrolls.
+        frame.style.height = `${Math.min(560, Math.max(120, doc.documentElement.offsetHeight + 2))}px`;
+      });
+      el('frame').append(frame);
+    }
+    el('headers-box').hidden = !email.headers;
+    el<HTMLDetailsElement>('headers-box').open = false;
+    el('headers').textContent = email.headers;
+    el('status').textContent = '';
+    show('view', winmail ? 'File opened' : 'Email opened');
+    // A list long enough to scroll has to be reachable from the keyboard.
+    const people = el('people');
+    people.scrollTop = 0;
+    if (people.scrollHeight > people.clientHeight) people.tabIndex = 0;
+    else people.removeAttribute('tabindex');
+    el('subject').focus();
+  }
+
+  function renderFiles(email: Email, inline: Set<Attachment>) {
+    // Pictures already visible in the message go last.
+    const all = [...email.attachments].sort((a, b) => Number(inline.has(a)) - Number(inline.has(b)));
+    const own = all.filter((a) => !inline.has(a)).length;
+    el('files-section').hidden = !all.length;
+    el('files-title').textContent = own
+      ? `${own} attachment${own === 1 ? '' : 's'}`
+      : 'Pictures in the message';
+    el('zip-btn').hidden = all.filter((a) => a.bytes).length < 2;
+    const zip = !el('zip-btn').hidden;
+    el('zip-btn').classList.toggle('btn-primary', winmail);
+    el('zip-btn').classList.toggle('btn-secondary', !winmail);
+    el('files').replaceChildren(
+      ...all.map((a) => {
+        const row = node('div', 'filerow ew-file');
+        const ext = a.message ? 'MAIL' : (/\.([^.]{1,4})$/.exec(a.name)?.[1] ?? 'file').toUpperCase();
+        const tile = node('span', 'file-thumb', ext);
+        tile.setAttribute('aria-hidden', 'true');
+        const meta = node('div', 'file-meta');
+        const title = node('div', 'file-name', a.name);
+        title.title = a.name;
+        const facts = [a.message ? 'Attached email' : '', a.bytes ? size(a.bytes.length) : '', inline.has(a) ? 'shown in the message' : '']
+          .filter(Boolean)
+          .join(' · ');
+        meta.append(title, node('div', 'file-sub', facts));
+        if (a.problem) meta.append(node('div', 'ew-bad', a.problem));
+        row.append(tile, meta);
+        const button = (label: string, act: () => void, primary = false) => {
+          const b = node('button', `btn ${primary ? 'btn-primary' : 'btn-secondary'} ew-small`, label) as HTMLButtonElement;
+          b.type = 'button';
+          b.setAttribute('aria-label', `${label} ${a.name}`);
+          b.addEventListener('click', act);
+          row.append(b);
+        };
+        if (a.message)
+          button('Open', () => {
+            trail.push({ email: a.message!, name: a.name });
+            void render();
+          });
+        if (a.bytes) button('Save', () => save(a.bytes!, a.name), winmail && !zip);
+        return row;
+      }),
+    );
+  }
+
+  el('back-btn').addEventListener('click', () => {
+    trail.pop();
+    void render();
+  });
+
+  // ---- Saving --------------------------------------------------------------
+
+  function save(data: Uint8Array | Blob, name: string, type = 'application/octet-stream') {
+    const blob = data instanceof Blob ? data : new Blob([data as Uint8Array<ArrayBuffer>], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }
+  const base = (name: string) => name.replace(/\.(?:emlx?|msg|dat)$/i, '') || 'email';
+
+  el('zip-btn').addEventListener('click', async () => {
+    const { email, name } = trail.at(-1)!;
+    const button = el<HTMLButtonElement>('zip-btn');
+    button.disabled = true;
+    try {
+      const { default: JSZip } = await import('jszip');
+      const zip = new JSZip();
+      const taken = new Set<string>();
+      for (const a of email.attachments) {
+        if (!a.bytes) continue;
+        // Two files can share a name in an email, but not in a ZIP.
+        const [, stem, ext] = /^(.*?)(\.[^.]*)?$/s.exec(a.name)!;
+        let unique = a.name;
+        for (let n = 2; taken.has(unique.toLowerCase()); n++) unique = `${stem} (${n})${ext ?? ''}`;
+        taken.add(unique.toLowerCase());
+        zip.file(unique, a.bytes);
+      }
+      const { safeName } = await import('../lib/email');
+      save(await zip.generateAsync({ type: 'blob' }), `${safeName(base(name), 'email')}-attachments.zip`);
+    } catch {
+      el('status').textContent = "The ZIP couldn't be made. Use the Save buttons to download the files one by one.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  const paper = el<HTMLSelectElement>('paper');
+  if (/-(?:US|CA|MX|PH|CO|CL|VE)$/i.test(navigator.language)) paper.value = 'letter';
+
+  el('pdf-btn').addEventListener('click', async () => {
+    const mine = session;
+    const { email, name } = trail.at(-1)!;
+    const button = el<HTMLButtonElement>('pdf-btn');
+    const label = el('pdf-label');
+    button.disabled = true;
+    label.textContent = 'Making the PDF…';
+    el('status').textContent = '';
+    try {
+      const { emailToPdf } = await import('../lib/emailPdf');
+      const { safeName } = await import('../lib/email');
+      const { bytes, pages } = await emailToPdf(
+        email,
+        paper.value as 'a4' | 'letter',
+        (share) => (label.textContent = `Making the PDF… ${Math.round(share * 100)}%`),
+        () => mine !== session,
+      );
+      if (mine !== session) return;
+      const pdfName = `${safeName(base(name), 'email')}.pdf`;
+      save(bytes, pdfName, 'application/pdf');
+      el('status').textContent = `Saved ${pdfName} · ${pages} page${pages === 1 ? '' : 's'}, ${size(bytes.length)}`;
+    } catch (e) {
+      if (mine !== session) return;
+      const { EmailError } = await import('../lib/email');
+      el('status').textContent =
+        e instanceof EmailError
+          ? e.message
+          : "The PDF couldn't be made. If this is a long email with many pictures, try it on a computer with more memory.";
+    } finally {
+      button.disabled = false;
+      label.textContent = 'Save as PDF';
+    }
+  });
+
+  el('cancel-btn').addEventListener('click', startOver);
+  el('remove-btn').addEventListener('click', startOver);
+  el('again-btn').addEventListener('click', startOver);
+  el('retry-btn').addEventListener('click', startOver);
+
+  widget.dataset.ready = 'true';
+</script>
+
+<style>
+  .ew-heading {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .ew-view {
+    text-align: left;
+  }
+  /* .btn sets display, which would beat the hidden attribute. */
+  .btn[hidden] {
+    display: none;
+  }
+  .ew-back {
+    height: 40px;
+    padding: 0 12px 0 8px;
+    margin: -6px 0 8px -4px;
+    max-width: 100%;
+  }
+  .ew-back span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ew-subject {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .ew-subject:focus,
+  .et:focus {
+    outline: none;
+  }
+  .ew-people {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    margin: 12px 0 0;
+    /* Some emails go to thousands of people. */
+    max-height: 240px;
+    overflow-y: auto;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .ew-people:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .ew-people :global(dt) {
+    color: var(--text-3);
+  }
+  .ew-people :global(dd) {
+    margin: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  .ew-notes {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .ew-notes :global(li + li) {
+    margin-top: 8px;
+  }
+  .ew-files,
+  .ew-message {
+    margin-top: 20px;
+  }
+  .ew-files-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 40px;
+    margin-bottom: 8px;
+  }
+  .ew-label {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ew-message > .ew-label {
+    margin-bottom: 10px;
+  }
+  .widget :global(.ew-small) {
+    flex: 0 0 auto;
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .widget :global(.ew-file) {
+    flex-wrap: wrap;
+  }
+  .widget :global(.ew-file .file-meta) {
+    flex: 1 1 110px;
+  }
+  .widget :global(.ew-bad) {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--danger);
+  }
+  .ew-hint {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-3);
+  }
+  .ew-frame {
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    /* Emails are written for a white page, so they get one in dark mode too. */
+    background: #fff;
+  }
+  .ew-frame :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 320px;
+    border: 0;
+  }
+  .ew-headers {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .ew-headers summary {
+    width: fit-content;
+    cursor: pointer;
+  }
+  .ew-headers pre {
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    max-height: 260px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .ew-headers pre:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .ew-save {
+    margin-top: 16px;
+  }
+  .ew-select {
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+  }
+  .ew-select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .ew-status {
+    margin: 14px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .ew-status:empty {
+    display: none;
+  }
+  .ew-problem {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+</style>

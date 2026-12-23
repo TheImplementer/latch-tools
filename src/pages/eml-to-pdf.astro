@@ -1,0 +1,230 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import EmailWidget from '../components/EmailWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// The general page of the three: what ends up in the PDF, where .eml files come
+// from, and linked pictures. Outlook's own format is on /msg-to-pdf/ and
+// winmail.dat has its page too.
+//
+// Checked on 23 December 2026: Gmail's steps on support.google.com/mail/answer/9261412,
+// Apple Mail's on the Mail User Guide page linked below, and the new Outlook's
+// from Microsoft Q&A answers, because no help page for it could be found.
+
+const steps: Step[] = [
+  {
+    name: `Add your EML file`,
+    text: `Drag it onto the box above, or click Browse. You will see its name and size.`,
+  },
+  {
+    name: `Open the email`,
+    text: `The sender, date, message and attachments appear on the page. Save any attachment on its own, or all of them in one ZIP.`,
+  },
+  {
+    name: `Save it as a PDF`,
+    text: `Pick A4 or US Letter and press Save as PDF. The PDF takes the name of the email file.`,
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: `What is an EML file?`,
+    a: `One email, saved as a file. It holds the message, the headers that say who sent it and when, and any attachments, in the form they travelled across the internet. Most mail programs can save one and open one.`,
+  },
+  {
+    q: `How do I open an EML file without Outlook?`,
+    a: `Add it to the box at the top of this page and press Open email. There is nothing to install and no account to set up.`,
+  },
+  {
+    q: `Are the attachments included in the PDF?`,
+    a: `Their names are listed at the top of it, but the files are not inside. Save them separately with the buttons next to each one. Pictures placed in the message itself do appear in the PDF.`,
+  },
+  {
+    q: `Can I search and copy text from the PDF?`,
+    a: `Yes. Each page is a picture of the email, with the words laid invisibly over it, so searching, selecting and copying all work. Web links can be clicked too.`,
+  },
+  {
+    q: `Why is the time different from the one in my inbox?`,
+    a: `The date is shown in the time zone of the device you are using now, with the zone written after it. For the time exactly as the sender's computer wrote it, open All email headers and look for the Date line.`,
+  },
+  {
+    q: `Can I convert several emails at once?`,
+    a: `Not yet. Files open one at a time, up to 50 MB each. An MBOX file, which holds a whole mailbox, won't open here.`,
+  },
+  {
+    q: `Does it open encrypted emails?`,
+    a: `No. An email encrypted with S/MIME or PGP can only be opened by a mail program that has your key. The page tells you when that is the reason.`,
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "EML to PDF", "item": "https://latchtools.com/eml-to-pdf/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "EML to PDF Converter",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Open an EML email file in your browser, read it, save its attachments and save the message as a PDF with searchable text.",
+      "url": "https://latchtools.com/eml-to-pdf/"
+    },
+    howToSchema('How to open an EML file and save it as a PDF', steps),
+    faqSchema(faqs)
+  ]
+};
+---
+<Layout
+  title="EML to PDF Converter and EML Viewer · Latch Tools"
+  description="Open an EML file without a mail program. Read the email, save its attachments and keep it as a searchable PDF, all inside your browser."
+  ogImage="/og/eml-to-pdf.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">EML to PDF</span>
+        </nav>
+        <h1>EML to PDF converter</h1>
+        <p>Someone sent you an <code>.eml</code> file, or you saved one, and nothing on your computer opens it. Read it here, take out the attachments, and save the email as a PDF.</p>
+        <TrustPill />
+      </div>
+
+      <EmailWidget kind="eml" />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to open an EML file and save it as a PDF</h2>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0" id="in-the-pdf">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">What you get in the PDF</h2>
+      <p>The top of the first page gives the subject, From, To, Cc, the date with its time zone, and the names of the attachments. The message follows as it looks in the preview, with its colours, tables and emoji, in any alphabet.</p>
+      <p>Wide newsletters are shrunk to fit the paper, and pages break between lines of text, not through them. If you need the email as a record for a complaint, a claim or a court, keep the original <code>.eml</code> as well. A PDF is easier to read, but the headers in the original are what show where an email came from.</p>
+      <p>Want to pass it on without everyone's details? <a href="/redact-outlook-email/">Black out names and addresses in the PDF</a> first. The search there can find the email addresses for you.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Pictures that don't appear</h2>
+      <p>Many emails, newsletters above all, don't contain their pictures. They contain links to pictures on the sender's website, and fetching one tells that website the email was opened, when, and roughly where from. Some are a single invisible dot put there for that purpose.</p>
+      <p>Nothing is fetched here. The page says how many pictures were left out, and shows the description in place of the picture when the sender wrote one. If you need those pictures in the PDF, open the email in a mail program, let it load them, and print to PDF from there.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0" id="get-an-eml">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">How to save an email as an EML file</h2>
+      <ul>
+        <li><strong>Gmail, on a computer:</strong> open the email, click the three dots (More), then <a href="https://support.google.com/mail/answer/9261412" rel="noopener">Download message</a>.</li>
+        <li><strong>Apple Mail:</strong> <a href="https://support.apple.com/guide/mail/save-emails-as-files-or-pdfs-mlhlp1044/mac" rel="noopener">drag the email to your desktop</a>, or choose File &gt; Save As and the format Raw Message Source. Mail can also make a PDF by itself, with File &gt; Export as PDF.</li>
+        <li><strong>New Outlook for Windows:</strong> right-click the email in the list, then Save as and <a href="https://learn.microsoft.com/en-in/answers/questions/5956390/email-export-from-new-outlook-to-a-desktop-folder" rel="noopener">Save as EML</a>. Classic Outlook makes <a href="/msg-to-pdf/">MSG files</a> instead, and those open here too.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:22px">Related tools</h2>
+        </div>
+      </div>
+      <div class="tool-grid" style="grid-template-columns:repeat(3,1fr)">
+        <a href="/msg-to-pdf/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.2"></rect><path d="M3.6 7l8.4 6 8.4-6"></path></svg>
+          </div>
+          <div class="tool-name">MSG to PDF</div>
+          <div class="tool-desc">Open an Outlook .msg file without Outlook.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/winmail-dat-opener/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7-7l8.6-8.7a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.6a1.7 1.7 0 0 1-2.4-2.4l7.7-7.8"></path></svg>
+          </div>
+          <div class="tool-name">winmail.dat opener</div>
+          <div class="tool-desc">Get the real attachments out of a winmail.dat.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/redact-outlook-email/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z"></path><path d="M14 3.5V8h4"></path><rect x="8.5" y="11" width="7" height="3" fill="currentColor"></rect><path d="M8.5 17h5"></path></svg>
+          </div>
+          <div class="tool-name">Redact an email</div>
+          <div class="tool-desc">Black out names and addresses before you share the PDF.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+</style>
