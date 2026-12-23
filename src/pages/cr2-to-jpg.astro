@@ -1,0 +1,276 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import TrustPill from '../components/TrustPill.astro';
+import CanonRawWidget from '../components/CanonRawWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+// Checked on 23 December 2026: the table (seven public sample files run through
+// this page), the two Canon and Apple pages linked, and that the EOS M50 was the
+// first camera to save CR3. The JPGs measure at about quality 80, so never write
+// that nothing is lost.
+
+const steps: Step[] = [
+  {
+    name: `Add your CR2 or CR3 photos`,
+    text: `Drop them on the box above, or click Browse and pick them from your memory card or folder. You can add up to 200 at once.`,
+  },
+  {
+    name: `Check the list`,
+    text: `Each photo shows the size of the JPG you will get. If an old camera only stored a small one, the list says so.`,
+  },
+  {
+    name: `Convert and download`,
+    text: `One photo saves as a JPG straight away. Several come in one ZIP, or you can save them one by one.`,
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: `Do I lose quality when I convert CR2 to JPG?`,
+    a: `A JPG always holds less than the RAW file it came from. The one you get here is the picture your camera made when you pressed the shutter, copied without being compressed again. It is good for sharing, albums and ordinary prints. For a very large print, or to rescue a photo that came out too dark, edit the CR2 itself.`,
+  },
+  {
+    q: `Can I convert a whole folder of CR2 files at once?`,
+    a: `Yes, up to 200 photos in one go. Select them all in the file window with Ctrl+A on Windows or Command+A on a Mac, or drag them onto the box together. The JPGs keep their file names, so IMG_0001.CR2 becomes IMG_0001.jpg.`,
+  },
+  {
+    q: `Does it work with CR3 files?`,
+    a: `Yes, and you can mix CR2 and CR3 in one batch. The exception is a photo taken with the camera's HDR PQ setting on. Those hold no JPG, and the page tells you if you add one.`,
+  },
+  {
+    q: `Why does my photo look different in Lightroom or Photoshop?`,
+    a: `Those programs develop the RAW data with their own settings. The JPG here has the colours, contrast and sharpening your camera applied, so it matches what you saw on the camera's screen.`,
+  },
+  {
+    q: `Are the date and camera settings kept?`,
+    a: `Yes. The date taken, camera, lens, shutter speed, aperture and ISO are copied, so photo apps still sort your pictures by date. The location, serial numbers and the owner, artist and copyright names stored in the camera are left out. To take out the rest as well, use <a href="/remove-exif/">Remove EXIF data</a>.`,
+  },
+  {
+    q: `Why is my JPG smaller than the photo should be?`,
+    a: `Some early digital cameras only stored a small preview. The EOS 350D (Rebel XT) from 2005 takes 3456 × 2304 photos but stores a 1536 × 1024 JPG. For the full size, convert those with Canon's Digital Photo Professional.`,
+  },
+  {
+    q: `What happens to my CR2 files?`,
+    a: `Nothing. They are only read, and the JPGs are new files. Keep the CR2s if you might want to edit the photos later, because a JPG can't be turned back into a RAW file.`,
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Tools", "item": "https://latchtools.com/" },
+        { "@type": "ListItem", "position": 2, "name": "CR2 to JPG", "item": "https://latchtools.com/cr2-to-jpg/" }
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "CR2 to JPG Converter",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web Browser",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "description": "Convert Canon CR2 and CR3 RAW photos to JPG in your browser, up to 200 at a time, keeping the date taken and camera settings.",
+      "url": "https://latchtools.com/cr2-to-jpg/"
+    },
+    howToSchema('How to convert CR2 to JPG', steps),
+    faqSchema(faqs)
+  ]
+};
+---
+<Layout
+  title="CR2 to JPG Converter, Free with No Upload · Latch Tools"
+  description="Convert Canon CR2 and CR3 photos to JPG, one at a time or 200 in a batch. Quick, free and done in your browser, with the date and camera settings kept."
+  ogImage="/og/cr2-to-jpg.png"
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </Fragment>
+
+  <Header />
+
+  <section class="tool-section">
+    <div class="wrap tool-split">
+      <div class="tool-hero">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Tools</a>
+          <span aria-hidden="true">/</span>
+          <span style="color:var(--text-2)" aria-current="page">CR2 to JPG</span>
+        </nav>
+        <h1>CR2 to JPG converter</h1>
+        <p>Turn Canon RAW photos into JPGs you can send, upload or print. It takes <code>.cr2</code> and the newer <code>.cr3</code>, one photo or a whole shoot.</p>
+        <TrustPill />
+      </div>
+
+      <CanonRawWidget />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">How to convert CR2 to JPG</h2>
+        </div>
+      </div>
+      <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Your camera already made the JPG</h2>
+      <p>When a Canon camera saves a RAW photo, it also develops the picture and tucks a JPG of it inside the same file. That is what you see on the camera's screen. This page copies that JPG out, which is why it takes moments even with a full memory card.</p>
+      <p>On most cameras the JPG is as large as the photo itself. These are sample files run through this page:</p>
+      <div class="table-wrap" role="region" aria-label="JPG sizes by camera" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Camera</th><th scope="col">RAW file</th><th scope="col">JPG</th><th scope="col">JPG size in pixels</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">EOS R8 (CR3)</th><td>35.9 MB</td><td>2.6 MB</td><td>6000 × 4000, full size</td></tr>
+            <tr><th scope="row">EOS R3 (CR3, compressed)</th><td>11.7 MB</td><td>1.1 MB</td><td>6000 × 4000, full size</td></tr>
+            <tr><th scope="row">EOS 70D (CR2)</th><td>21.4 MB</td><td>1.2 MB</td><td>5472 × 3648, full size</td></tr>
+            <tr><th scope="row">EOS 600D / Rebel T3i (CR2)</th><td>21.8 MB</td><td>1.4 MB</td><td>5184 × 3456, full size</td></tr>
+            <tr><th scope="row">EOS 7D (CR2)</th><td>22.0 MB</td><td>1.3 MB</td><td>5184 × 3456, full size</td></tr>
+            <tr><th scope="row">EOS 350D / Rebel XT (CR2)</th><td>7.4 MB</td><td>0.4 MB</td><td>1536 × 1024, small</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>If the JPG is too big for an upload form, <a href="/resize-image/">resize it</a> afterwards.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">CR2 and CR3: which one do you have?</h2>
+      <p>Both are Canon RAW formats, and which one you get depends on the camera. CR2 came first and is what most Canon DSLRs save. The EOS M50 brought in CR3 in 2018, and the EOS R cameras use it too. Files from before CR2 end in <code>.crw</code>, and this page can't open those.</p>
+      <p>Most phones, websites and email apps can't show either kind, so a JPG is the safe choice for anything you send to someone else.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:26px">Converting CR2 on a Mac or Windows PC</h2>
+      <p>Programs on your computer can develop the RAW data from scratch. That takes longer, but you can choose the JPG quality and correct the exposure or colour first.</p>
+      <ul>
+        <li><strong>On a Mac:</strong> open the photo in Preview, choose File &gt; Export, then <a href="https://support.apple.com/guide/preview/convert-image-file-types-prvw1012/mac" rel="noopener">pick JPEG as the format</a> and set the quality. Very new cameras may need a macOS update before Preview can open their files.</li>
+        <li><strong>On Windows or a Mac:</strong> Canon's Digital Photo Professional is a free download. Select your photos, choose File &gt; Batch process, <a href="https://support.usa.canon.com/kb/s/article/ART117029" rel="noopener">set the options and press Execute</a>. It handles HDR PQ photos and early cameras too.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
+        </div>
+      </div>
+      <FaqList faqs={faqs} />
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:980px">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" style="font-size:22px">Related tools</h2>
+        </div>
+      </div>
+      <div class="tool-grid" style="grid-template-columns:repeat(3,1fr)">
+        <a href="/resize-image/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"></path></svg>
+          </div>
+          <div class="tool-name">Resize an image</div>
+          <div class="tool-desc">Make a large photo small enough to email or upload.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/heic-to-jpg/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="10" rx="2.2"></rect><circle cx="6.8" cy="7.8" r="1.2"></circle><path d="M3.6 12.4l3.1-3 2.3 2.1L12 8.2l4 3.8"></path><path d="M14.5 19.5h6m0 0l-2.4-2.4m2.4 2.4l-2.4 2.4"></path></svg>
+          </div>
+          <div class="tool-name">HEIC to JPG</div>
+          <div class="tool-desc">Convert iPhone photos so they open anywhere.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+        <a href="/remove-exif/" class="tool-card">
+          <div class="tool-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h7l8.5 8.5-6.5 6.5L4.5 11V4.5z"/><circle cx="8" cy="8" r="1.3"/><path d="M3.5 20.5L20.5 3.5"/></svg>
+          </div>
+          <div class="tool-name">Remove EXIF data</div>
+          <div class="tool-desc">Take the date, camera and location out of a photo.</div>
+          <svg class="tool-arrow" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+</Layout>
+
+<style>
+  .prose p,
+  .prose li {
+    color: var(--text-2);
+    font-size: 15.5px;
+    line-height: 1.65;
+  }
+  .prose p {
+    margin: 14px 0 0;
+  }
+  .prose ul {
+    margin: 14px 0 0;
+    padding-left: 1.3em;
+  }
+  .prose li + li {
+    margin-top: 8px;
+  }
+  .prose strong {
+    color: var(--text);
+  }
+  .prose a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  th,
+  td {
+    padding: 11px 16px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-2);
+  }
+  th {
+    color: var(--text);
+    font-weight: 600;
+  }
+  tbody tr {
+    border-top: 1px solid var(--border);
+  }
+  td {
+    white-space: nowrap;
+  }
+</style>

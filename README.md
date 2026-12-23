@@ -33,7 +33,7 @@ The only external URLs referenced in the codebase are `schema.org` and `w3.org` 
 
 ## Tools
 
-**Convert** — HEIC→JPG/PNG · PNG↔JPG · WebP↔JPG/PNG/AVIF · AVIF→JPG/PNG/WebP · PNG/JPG→AVIF · JPEG&nbsp;XL (JXL↔PNG/JPG, PNG/JPG→JXL) · SVG→PNG/JPG · JFIF→JPG/PNG/WebP · TIFF→JPG/PNG · GIF→MP4 · GIF→PNG/JPG frames
+**Convert** — HEIC→JPG/PNG · PNG↔JPG · WebP↔JPG/PNG/AVIF · AVIF→JPG/PNG/WebP · PNG/JPG→AVIF · JPEG&nbsp;XL (JXL↔PNG/JPG, PNG/JPG→JXL) · SVG→PNG/JPG · JFIF→JPG/PNG/WebP · TIFF→JPG/PNG · Canon CR2/CR3→JPG · GIF→MP4 · GIF→PNG/JPG frames
 
 **Email files** — open EML, Outlook MSG and OFT, and winmail.dat · save attachments · save the email as a searchable PDF
 

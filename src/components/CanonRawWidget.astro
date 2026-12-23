@@ -1,0 +1,562 @@
+---
+// The converter on /cr2-to-jpg/. src/lib/canonRaw.ts copies out the JPG that the
+// camera stored, reading only parts of each file, so there is no worker: the
+// page is never busy for more than a few milliseconds at a time.
+---
+
+<div class="widget" data-el="widget" role="region" aria-label="CR2 and CR3 to JPG converter">
+  <div class="widget-head">
+    <span class="wt cw-heading" data-el="heading">Convert your photos</span>
+    <span class="fmt-pill" aria-hidden="true">
+      <span class="from">CR2</span>
+      <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+      <span class="to">JPG</span>
+    </span>
+  </div>
+
+  <div class="widget-state" data-panel="drop">
+    <div class="dropzone" data-el="dropzone" role="button" tabindex="0" aria-label="Drop CR2 or CR3 photos here or click to browse" aria-describedby="cw-hint">
+      <div class="dz-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h7l4 4V17a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 6.5 17V5A1.5 1.5 0 0 1 8 3.5z"></path><path d="M14.5 3.5V8H19"></path><path d="M3.5 8v11.5A1.5 1.5 0 0 0 5 21h9.5"></path></svg>
+      </div>
+      <p class="dz-title" data-el="dz-title">Drag &amp; drop your Canon photos</p>
+      <p class="dz-or" aria-hidden="true">or</p>
+      <button class="btn btn-secondary" type="button" data-el="browse-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"></path></svg>
+        Browse files
+      </button>
+      <p class="dz-hint" id="cw-hint">Accepts .cr2 and .cr3 · up to 200 photos at a time</p>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="selected" hidden>
+    <div class="filelist file-list" data-el="files" role="group" aria-label="Selected photos"></div>
+    <p class="batch-summary" data-el="summary" aria-live="polite"></p>
+    <p class="cw-left-out" data-el="left-out" role="status" hidden></p>
+    <div class="actions">
+      <button class="btn btn-primary grow" type="button" data-el="convert-btn">
+        <span data-el="convert-label">Convert to JPG</span>
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="working" hidden>
+    <div class="proc">
+      <div class="proc-row">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <div class="pt">Converting to JPG</div>
+          <div class="ps" data-el="status" role="status"></div>
+        </div>
+      </div>
+      <div class="bar" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-el="bar">
+        <i data-el="bar-fill" style="width:0%"></i>
+      </div>
+      <div class="proc-pct">
+        <span data-el="percent">0%</span>
+        <span>Converting…</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost grow" type="button" data-el="cancel-btn">Cancel</button>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="done" hidden>
+    <div class="result-head">
+      <span class="result-badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
+      </span>
+      <div>
+        <div class="rt" data-el="done-title" tabindex="-1"></div>
+        <div class="rs" data-el="done-sub"></div>
+      </div>
+    </div>
+    <ul class="cw-notes" data-el="notes" hidden></ul>
+    <div class="filelist file-list" data-el="results" role="group" aria-label="Converted photos"></div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" data-el="again-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"></path></svg>
+        Convert another
+      </button>
+      <button class="btn btn-primary grow" type="button" data-el="download-btn">
+        <span data-el="download-label">Download</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"></path><path d="M5 19h14"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="widget-state" data-panel="error" hidden>
+    <div class="err-head">
+      <span class="err-badge" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6.5v7"></path><path d="M12 17.5v.01"></path></svg>
+      </span>
+      <div>
+        <div class="et" data-el="err-title" tabindex="-1"></div>
+        <ul class="cw-problems" data-el="err-list"></ul>
+        <p class="help-text">Your photos have not been changed.</p>
+        <details class="support-details">
+          <summary>Technical details</summary>
+          <code data-el="err-code"></code>
+        </details>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary grow" type="button" data-el="retry-btn">Try another file</button>
+    </div>
+  </div>
+
+  <input type="file" data-el="file-input" accept=".cr2,.cr3,image/x-canon-cr2,image/x-canon-cr3" multiple hidden aria-hidden="true" />
+</div>
+
+<script>
+  import { createDropzone } from '../lib/dropzone';
+  import { attachThumb } from '../lib/thumbs';
+  import type { RawPhoto, RawReason } from '../lib/canonRaw';
+
+  const MAX_FILES = 200;
+  const MAX_MB = 200;
+
+  interface Failure {
+    code: RawReason | 'UNSUPPORTED_FILE_TYPE' | 'FILE_TOO_LARGE' | 'TOO_MANY_FILES' | 'UNREADABLE';
+    message: string;
+  }
+  interface Item {
+    file: File;
+    /** One or the other, once the file has been looked at. */
+    photo?: RawPhoto;
+    failure?: Failure;
+  }
+  interface Output {
+    name: string;
+    blob: Blob;
+    source: File;
+    photo: RawPhoto;
+  }
+  interface Problem {
+    where: string;
+    failure: Failure;
+  }
+
+  const WHY: Record<RawReason, string> = {
+    EMPTY: 'It is empty, so copying it from the camera or card probably failed. Copy it again.',
+    NOT_CANON: "It isn't a Canon CR2 or CR3 photo, or the start of the file is damaged.",
+    IS_JPEG: 'It is already a JPG. Change the ending of its name to .jpg and it should open.',
+    OLD_CRW: 'It is a CRW, the format Canon used before CR2, and this page can\'t read those.',
+    CUT_OFF: 'Part of the file is missing, so copying it from the card probably stopped early. Copy it again.',
+    NO_JPG: "There is no JPG inside it. Photos taken with the camera's HDR PQ setting on don't have one. Canon's free Digital Photo Professional can convert them.",
+  };
+
+  const widget = document.querySelector<HTMLElement>('[data-el="widget"]')!;
+  const el = <T extends HTMLElement = HTMLElement>(name: string) =>
+    widget.querySelector<T>(`[data-el="${name}"]`)!;
+
+  let items: Item[] = [];
+  let outputs: Output[] = [];
+  /** Goes up whenever the current work is dropped, so late results are ignored. */
+  let session = 0;
+
+  // ---- Panels ------------------------------------------------------------
+
+  type Panel = 'drop' | 'selected' | 'working' | 'done' | 'error';
+  function show(panel: Panel, heading: string) {
+    widget.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => {
+      p.hidden = p.dataset.panel !== panel;
+    });
+    el('heading').textContent = heading;
+  }
+
+  function reset() {
+    session++;
+    items = [];
+    outputs = [];
+    el('files').replaceChildren();
+    el('results').replaceChildren();
+    show('drop', 'Convert your photos');
+  }
+
+  const node = (tag: string, className: string, text = '') => {
+    const n = document.createElement(tag);
+    n.className = className;
+    n.textContent = text;
+    return n;
+  };
+  const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+  function size(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  function fileRow(tileText: string, name: string, sub: string) {
+    const row = node('div', 'filerow');
+    const tile = node('span', 'file-thumb', tileText);
+    const meta = node('div', 'file-meta');
+    const title = node('div', 'file-name', name);
+    title.title = name;
+    const line = node('div', 'file-sub', sub);
+    meta.append(title, line);
+    row.append(tile, meta);
+    return { row, tile, line };
+  }
+
+  // ---- Choosing files ----------------------------------------------------
+
+  createDropzone({
+    dropzone: el('dropzone'),
+    fileInput: el<HTMLInputElement>('file-input'),
+    browseBtn: el('browse-btn'),
+    dzTitle: el('dz-title'),
+    idleLabel: 'Drag & drop your Canon photos',
+    dropLabel: 'Drop to add your photos',
+    onFiles: addFiles,
+  });
+
+  function addFiles(incoming: File[]) {
+    reset();
+    const leftOut: Problem[] = [];
+    const leave = (f: File, code: Failure['code'], message: string) =>
+      leftOut.push({ where: f.name, failure: { code, message } });
+
+    for (const file of incoming) {
+      if (!/\.cr[23]$/i.test(file.name))
+        leave(file, 'UNSUPPORTED_FILE_TYPE', 'This page only takes Canon .cr2 and .cr3 files.');
+      else if (file.size > MAX_MB * 1024 * 1024)
+        leave(file, 'FILE_TOO_LARGE', `It is ${size(file.size)}, and the limit is ${MAX_MB} MB.`);
+      else if (items.length >= MAX_FILES)
+        leave(file, 'TOO_MANY_FILES', `Only ${MAX_FILES} photos can be converted at a time.`);
+      else items.push({ file });
+    }
+    if (!items.length) {
+      showProblems(leftOut);
+      return;
+    }
+
+    // A whole card is often dropped at once, JPGs and videos included, so name
+    // the first few and count the rest.
+    const note = el('left-out');
+    note.hidden = !leftOut.length;
+    note.replaceChildren(
+      ...leftOut.slice(0, 5).map((p) => node('span', '', `${p.where} was left out. ${p.failure.message}`)),
+    );
+    if (leftOut.length > 5) note.append(node('span', '', `${leftOut.length - 5} more files were left out.`));
+
+    renderItems();
+    show('selected', 'Checking…');
+    void lookInside();
+  }
+
+  /** Read each file's header, to say before converting what will come out. */
+  async function lookInside() {
+    const mine = session;
+    for (const item of [...items]) {
+      try {
+        const { openRaw } = await import('../lib/canonRaw');
+        item.photo = await openRaw(item.file);
+      } catch (e) {
+        item.failure = explain(e);
+      }
+      if (mine !== session) return;
+    }
+    if (items.every((i) => i.failure)) {
+      showProblems(items.map((i) => ({ where: i.file.name, failure: i.failure! })));
+      return;
+    }
+    renderItems();
+    el('heading').textContent = items.length === 1 ? 'Photo ready' : `${items.length} photos ready`;
+  }
+
+  function explain(e: unknown): Failure {
+    const code = (e as { reason?: RawReason }).reason;
+    if (code) return { code, message: WHY[code] };
+    return {
+      code: 'UNREADABLE',
+      message: "The browser couldn't read it. If it is on a memory card or a network drive, check that it is still connected, then try again.",
+    };
+  }
+
+  function renderItems() {
+    // Rows are rebuilt as files are removed, so keep the keyboard's place.
+    const buttons = () => Array.from(el('files').querySelectorAll('button'));
+    const focused = buttons().indexOf(document.activeElement as HTMLButtonElement);
+
+    el('files').replaceChildren(
+      ...items.map((item) => {
+        const { file, photo, failure } = item;
+        const { row, tile, line } = fileRow(/3$/.test(file.name) ? 'CR3' : 'CR2', file.name, size(file.size));
+        if (photo?.thumb) attachThumb(tile, photo.thumb);
+        if (failure) {
+          line.textContent = failure.message;
+          line.classList.add('cw-bad');
+        } else if (photo?.fullSize) {
+          line.textContent += ` · only a small JPG inside, ${photo.width} × ${photo.height}`;
+          line.classList.add('cw-bad');
+        } else if (photo) line.textContent += ` · ${photo.width} × ${photo.height}`;
+        const remove = node('button', 'icon-btn') as HTMLButtonElement;
+        remove.type = 'button';
+        remove.setAttribute('aria-label', `Remove ${file.name}`);
+        remove.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>';
+        remove.addEventListener('click', () => {
+          items = items.filter((i) => i !== item);
+          if (!items.length) reset();
+          else renderItems();
+        });
+        row.append(remove);
+        return row;
+      }),
+    );
+    if (focused >= 0) buttons()[Math.min(focused, items.length - 1)]?.focus();
+
+    const usable = items.filter((i) => !i.failure);
+    const total = usable.reduce((n, i) => n + i.file.size, 0);
+    el('summary').textContent = `${count(usable.length, 'photo')}, ${size(total)}`;
+    el('convert-label').textContent =
+      usable.length > 1 ? `Convert ${usable.length} photos to JPG` : 'Convert to JPG';
+    el<HTMLButtonElement>('convert-btn').disabled = !usable.length || items.some((i) => !i.photo && !i.failure);
+  }
+
+  // ---- Converting --------------------------------------------------------
+
+  function progress(share: number, status: string) {
+    const percent = Math.min(100, Math.round(share * 100));
+    el('bar-fill').style.width = `${percent}%`;
+    el('bar').setAttribute('aria-valuenow', String(percent));
+    el('percent').textContent = `${percent}%`;
+    el('status').textContent = status;
+  }
+
+  el('convert-btn').addEventListener('click', async () => {
+    const mine = ++session;
+    const problems: Problem[] = [];
+    const taken = new Set<string>();
+    outputs = [];
+    progress(0, '');
+    show('working', 'Converting…');
+    el('cancel-btn').focus();
+
+    for (const [n, { file, photo, failure }] of items.entries()) {
+      progress(n / items.length, file.name);
+      if (!photo) {
+        problems.push({ where: file.name, failure: failure! });
+        continue;
+      }
+      try {
+        const blob = await photo.save();
+        if (mine !== session) return;
+        outputs.push({ name: outputName(file.name, taken), blob, source: file, photo });
+      } catch (e) {
+        if (mine !== session) return;
+        problems.push({ where: file.name, failure: explain(e) });
+      }
+    }
+    if (outputs.length) showDone(problems);
+    else showProblems(problems);
+  });
+
+  function outputName(source: string, taken: Set<string>): string {
+    // IMG_0001 comes round again after 9,999 shots, so one batch can hold two.
+    const base = source.replace(/\.cr[23]$/i, '') || 'photo';
+    let name = `${base}.jpg`;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} (${n}).jpg`;
+    taken.add(name.toLowerCase());
+    return name;
+  }
+
+  // ---- Results -----------------------------------------------------------
+
+  function showDone(problems: Problem[]) {
+    const sum = (list: Blob[]) => list.reduce((n, b) => n + b.size, 0);
+    el('done-title').textContent =
+      `${count(outputs.length, 'JPG')} ready` + (problems.length ? `, ${count(problems.length, 'problem')}` : '');
+    el('done-sub').textContent =
+      `${size(sum(outputs.map((o) => o.source)))} of RAW → ${size(sum(outputs.map((o) => o.blob)))} of JPG`;
+
+    const list = el('notes');
+    list.replaceChildren(
+      ...problems.map((p) => problemItem(p, true)),
+      ...describe().map((t) => node('li', '', t)),
+    );
+    list.hidden = !list.childElementCount;
+
+    el('results').replaceChildren(
+      ...outputs.map((o) => {
+        const { row, tile } = fileRow('JPG', o.name, `${o.photo.width} × ${o.photo.height} · ${size(o.blob.size)}`);
+        tile.classList.add('done');
+        attachThumb(tile, o.photo.thumb ?? o.blob);
+        if (outputs.length > 1) {
+          const save = node('button', 'btn btn-secondary cw-save', 'Save') as HTMLButtonElement;
+          save.type = 'button';
+          save.setAttribute('aria-label', `Save ${o.name}`);
+          save.addEventListener('click', () => download(o.blob, o.name));
+          row.append(save);
+        }
+        return row;
+      }),
+    );
+    el('download-label').textContent =
+      outputs.length > 1 ? `Download all ${outputs.length} (ZIP)` : 'Download JPG';
+    show('done', 'Ready to download');
+    el('done-title').focus();
+  }
+
+  /** What to know about the results, said once however many photos it covers. */
+  function describe(): string[] {
+    const some = (list: Output[]) =>
+      list.length === 1 ? list[0].name : list.length === outputs.length ? 'These photos' : `${list.length} of these photos`;
+    const out: string[] = [];
+    const small = outputs.filter((o) => o.photo.fullSize);
+    if (small.length) {
+      const { width, height } = small[0].photo.fullSize!;
+      out.push(
+        `${some(small)} ${small.length === 1 ? 'is' : 'are'} smaller than the original, because the camera only stored a small JPG.` +
+          (small.length === 1 ? ` The full photo is ${width} × ${height}.` : '') +
+          " To get the full size, use Canon's free Digital Photo Professional.",
+      );
+    }
+    const wide = outputs.filter((o) => o.photo.adobeRgb);
+    if (wide.length)
+      out.push(
+        `${some(wide)} ${wide.length === 1 ? 'was' : 'were'} taken in Adobe RGB and ${wide.length === 1 ? 'is' : 'are'} labelled that way. A program or website that ignores the label will show slightly dull colours.`,
+      );
+    const burst = outputs.filter((o) => o.photo.burst);
+    if (burst.length)
+      out.push(`${some(burst)} came from a RAW burst with several shots in one file. Only the first shot was saved.`);
+    return out;
+  }
+
+  function showProblems(problems: Problem[]) {
+    el('err-title').textContent =
+      problems.length === 1 ? "We couldn't convert that file" : "We couldn't convert those files";
+    el('err-list').replaceChildren(...problems.slice(0, 10).map((p) => problemItem(p, false)));
+    if (problems.length > 10) el('err-list').append(node('li', '', `And ${problems.length - 10} more files.`));
+    el('err-code').textContent = [...new Set(problems.map((p) => p.failure.code))].join(', ');
+    show('error', 'Something went wrong');
+    el('err-title').focus();
+  }
+
+  function problemItem({ where, failure }: Problem, marked: boolean) {
+    const li = node('li', marked ? 'cw-bad' : '');
+    li.append(node('strong', '', where), ` ${marked ? 'was not converted. ' : ''}${failure.message}`);
+    return li;
+  }
+
+  // ---- Downloads and buttons ---------------------------------------------
+
+  function download(blob: Blob, name: string) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }
+
+  el('download-btn').addEventListener('click', async () => {
+    if (outputs.length === 1) {
+      download(outputs[0].blob, outputs[0].name);
+      return;
+    }
+    const mine = session;
+    const button = el<HTMLButtonElement>('download-btn');
+    const label = el('download-label').textContent!;
+    button.disabled = true;
+    try {
+      const { ZipWriter, crc32 } = await import('../lib/zipWriter');
+      const zip = new ZipWriter();
+      for (const [n, { name, blob, photo }] of outputs.entries()) {
+        el('download-label').textContent = `Making the ZIP, ${n + 1} of ${outputs.length}`;
+        const crc = crc32(0, new Uint8Array(await blob.arrayBuffer()));
+        await zip.add({ name, dosTime: photo.dosTime, crc, data: blob });
+        if (mine !== session) return;
+      }
+      download(zip.finish(), 'cr2-to-jpg.zip');
+    } catch {
+      const list = el('notes');
+      list.prepend(node('li', 'cw-bad', "The ZIP couldn't be made. Use the Save buttons to download the photos one by one."));
+      list.hidden = false;
+    } finally {
+      button.disabled = false;
+      if (mine === session) el('download-label').textContent = label;
+    }
+  });
+
+  const startOver = () => {
+    reset();
+    el('dropzone').focus();
+  };
+  el('cancel-btn').addEventListener('click', startOver);
+  el('again-btn').addEventListener('click', startOver);
+  el('retry-btn').addEventListener('click', startOver);
+
+  widget.dataset.ready = 'true';
+</script>
+
+<style>
+  .cw-heading {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .cw-left-out {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--danger);
+    overflow-wrap: anywhere;
+  }
+  .cw-left-out :global(span) {
+    display: block;
+  }
+  .cw-left-out :global(span + span) {
+    margin-top: 4px;
+  }
+  .cw-notes {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .cw-notes :global(li + li) {
+    margin-top: 8px;
+  }
+  .cw-problems {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+  .cw-problems :global(li + li) {
+    margin-top: 10px;
+  }
+  .widget :global(.cw-bad) {
+    color: var(--danger);
+  }
+  /* Canon's stored thumbnails are 4:3 with black bars around a 3:2 photo, so
+     zoom in just enough to push the bars out of the tile. */
+  .widget :global(.file-thumb) {
+    overflow: hidden;
+  }
+  .widget :global(.thumb-img) {
+    transform: scale(1.15);
+  }
+  .widget :global(.cw-save) {
+    flex: 0 0 auto;
+    height: 40px;
+    padding: 0 16px;
+  }
+  .rt:focus,
+  .et:focus {
+    outline: none;
+  }
+</style>
