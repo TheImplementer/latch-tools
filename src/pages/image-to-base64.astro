@@ -3,6 +3,51 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your image",
+    text: "Drag an image onto the box above, or click Browse to pick one from your device.",
+  },
+  {
+    name: "Encode locally",
+    text: "Latch reads the image and encodes it to a Base64 string. This works offline too, once the page has loaded.",
+  },
+  {
+    name: "Pick a format",
+    text: "Data URI, raw Base64, a CSS <code>background-image</code> rule, or an HTML <code>img</code> tag.",
+  },
+  {
+    name: "Copy it",
+    text: "Hit Copy and paste the string straight into your stylesheet, markup or code.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "Is my image uploaded anywhere?",
+    a: "No. Your browser reads and encodes the image locally. It is never sent to a server, and encoding keeps working offline once the page has loaded.",
+  },
+  {
+    q: "What is a Base64 data URI?",
+    a: "A data URI encodes a file's bytes as text, so you can embed an image directly in your HTML, CSS or JavaScript instead of linking to a separate file. It looks like <code>data:image/png;base64,</code> followed by the encoded data.",
+  },
+  {
+    q: "Why is the Base64 string bigger than my image?",
+    a: "Base64 represents 3 bytes of binary as 4 text characters, so the encoded string is about 33% larger than the original file. You pay that extra size whenever you embed an image inline, so it suits small images like icons. Large photos are usually better left as separate files.",
+  },
+  {
+    q: "Which image formats can I encode?",
+    a: "Any image your browser can read, including PNG, JPG, WebP, GIF, SVG, AVIF and BMP. The output keeps the original MIME type, so an SVG stays <code>image/svg+xml</code> and a PNG stays <code>image/png</code>.",
+  },
+  {
+    q: "How do I use the Base64 in CSS or HTML?",
+    a: "Switch the format toggle to CSS for a <code>background-image: url(...)</code> rule, or to HTML for a ready-made <code>img</code> tag. Both paste straight into your code and render the image with no extra network request.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -23,46 +68,8 @@ const structuredData = {
       "description": "Encode any image to a Base64 data URI in your browser, then copy it as a data URI, raw string, CSS background or HTML img tag. Files never leave your device.",
       "url": "https://latchtools.com/image-to-base64/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert an image to Base64",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your image", "text": "Drag an image onto the box above, or click Browse to pick one from your device." },
-        { "@type": "HowToStep", "name": "Encode locally", "text": "Latch reads the image and encodes it to a Base64 string. This works offline too, once the page has loaded." },
-        { "@type": "HowToStep", "name": "Pick a format", "text": "Data URI, raw Base64, a CSS background-image rule, or an HTML img tag." },
-        { "@type": "HowToStep", "name": "Copy it", "text": "Hit Copy and paste the string straight into your stylesheet, markup or code." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Is my image uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Your browser reads and encodes the image locally. It is never sent to a server, and encoding keeps working offline once the page has loaded." }
-        },
-        {
-          "@type": "Question",
-          "name": "What is a Base64 data URI?",
-          "acceptedAnswer": { "@type": "Answer", "text": "A data URI encodes a file's bytes as text, so you can embed an image directly in your HTML, CSS or JavaScript instead of linking to a separate file. It looks like data:image/png;base64, followed by the encoded data." }
-        },
-        {
-          "@type": "Question",
-          "name": "Why is the Base64 string bigger than my image?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Base64 represents 3 bytes of binary as 4 text characters, so the encoded string is about 33% larger than the original file. You pay that extra size whenever you embed an image inline, so it suits small images like icons. Large photos are usually better left as separate files." }
-        },
-        {
-          "@type": "Question",
-          "name": "Which image formats can I encode?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Any image your browser can read, including PNG, JPG, WebP, GIF, SVG, AVIF and BMP. The output keeps the original MIME type, so an SVG stays image/svg+xml and a PNG stays image/png." }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I use the Base64 in CSS or HTML?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Switch the format toggle to CSS for a background-image: url(...) rule, or to HTML for a ready-made img tag. Both paste straight into your code and render the image with no extra network request." }
-        }
-      ]
-    }
+    howToSchema("How to convert an image to Base64", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -216,28 +223,7 @@ const structuredData = {
           <p class="sec-desc">Four steps, and it takes a couple of seconds.</p>
         </div>
       </div>
-      <div class="howto">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h3>Add your image</h3>
-          <p>Drag an image onto the box above, or click Browse to pick one from your device.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h3>Encode locally</h3>
-          <p>Latch reads the image and encodes it to a Base64 string. This works offline too, once the page has loaded.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h3>Pick a format</h3>
-          <p>Data URI, raw Base64, a CSS <code>background-image</code> rule, or an HTML <code>img</code> tag.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">4</div>
-          <h3>Copy it</h3>
-          <p>Hit Copy and paste the string straight into your stylesheet, markup or code.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -269,57 +255,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            Is my image uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Your browser reads and encodes the image locally. It is never sent to a server, and encoding keeps working offline once the page has loaded.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What is a Base64 data URI?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">A data URI encodes a file's bytes as text, so you can embed an image directly in your HTML, CSS or JavaScript instead of linking to a separate file. It looks like <code>data:image/png;base64,</code> followed by the encoded data.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Why is the Base64 string bigger than my image?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Base64 represents 3 bytes of binary as 4 text characters, so the encoded string is about 33% larger than the original file. You pay that extra size whenever you embed an image inline, so it suits small images like icons. Large photos are usually better left as separate files.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Which image formats can I encode?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Any image your browser can read, including PNG, JPG, WebP, GIF, SVG, AVIF and BMP. The output keeps the original MIME type, so an SVG stays <code>image/svg+xml</code> and a PNG stays <code>image/png</code>.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            How do I use the Base64 in CSS or HTML?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Switch the format toggle to CSS for a <code>background-image: url(...)</code> rule, or to HTML for a ready-made <code>img</code> tag. Both paste straight into your code and render the image with no extra network request.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -368,9 +304,6 @@ const structuredData = {
 
   .widget-state[hidden] { display: none; }
 
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
 
   /* base64 output textarea */
   .b64-area {

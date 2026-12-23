@@ -5,10 +5,11 @@ import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import PdfToolWidget from '../components/PdfToolWidget.astro';
 import MetadataOptions from '../components/MetadataOptions.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
 
-// One source for the visible steps and the HowTo schema, and one for the
-// visible FAQ and the FAQPage schema, so the two can't drift apart.
-const steps = [
+const steps: Step[] = [
   {
     name: 'Open the PDF',
     text: 'Drag the PDF onto the tool or click Browse. If it has a password, you will be asked for it.',
@@ -27,64 +28,40 @@ const steps = [
   },
 ];
 
-type Seg = string | { href: string; text: string };
-const faqs: { q: string; a: Seg[] }[] = [
+const faqs: Faq[] = [
   {
     q: "Can I view a PDF's metadata without removing it?",
-    a: [
-      "Yes. Open the PDF in the tool and read the list. Nothing is removed unless you press Remove & download, and even then you get a separate copy and your original stays as it was. For photos and earlier versions, the list tells you that a photo records where it was taken, or that older versions are still in the file. It doesn't show the location or the old text itself. To change the title or author instead of removing them, use ",
-      { href: '/pdf-metadata-viewer/', text: 'the PDF metadata viewer and editor' },
-      ".",
-    ],
+    a: `Yes. Open the PDF in the tool and read the list. Nothing is removed unless you press Remove &amp; download, and even then you get a separate copy and your original stays as it was. For photos and earlier versions, the list tells you that a photo records where it was taken, or that older versions are still in the file. It doesn't show the location or the old text itself. To change the title or author instead of removing them, use <a href="/pdf-metadata-viewer/">the PDF metadata viewer and editor</a>.`,
   },
   {
     q: 'Is my PDF uploaded anywhere?',
-    a: [
-      "No. The file is opened, inspected and rewritten in your browser, and there's no server to send it to. The page downloads the code that reads PDFs when you first open one, so stay connected until you've saved your copy.",
-    ],
+    a: "No. The file is opened, inspected and rewritten in your browser, and there's no server to send it to. The page downloads the code that reads PDFs when you first open one, so stay connected until you've saved your copy.",
   },
   {
     q: 'Will removing metadata change how my PDF looks?',
-    a: [
-      "No. The pages, text, images, links and form fields are left as they are, and the text stays selectable. Only the information about the document goes. Two things can change behaviour if you remove them: scripts, which some forms use to calculate totals or format dates, and attached files. Both are listed before you remove anything, and you can untick them.",
-    ],
+    a: "No. The pages, text, images, links and form fields are left as they are, and the text stays selectable. Only the information about the document goes. Two things can change behaviour if you remove them: scripts, which some forms use to calculate totals or format dates, and attached files. Both are listed before you remove anything, and you can untick them.",
   },
   {
     q: 'Why is changing the properties in my PDF editor not enough?',
-    a: [
-      "Most editors save by appending the changes to the end of the file rather than rewriting it, so the old values are still inside, just no longer shown. ExifTool's own documentation says its PDF edits work this way and calls them reversible. This tool writes a completely new file, which keeps only the current version of each part of the document.",
-    ],
+    a: "Most editors save by appending the changes to the end of the file rather than rewriting it, so the old values are still inside, just no longer shown. ExifTool's own documentation says its PDF edits work this way and calls them reversible. This tool writes a completely new file, which keeps only the current version of each part of the document.",
   },
   {
     q: 'Can I remove metadata from a password-protected PDF?',
-    a: [
-      "Yes, if you know the password. You'll be asked for it when the file opens. The clean copy is locked again with the same password and the same restrictions on printing and editing, so it's protected exactly as the original was. A PDF that opens without a password but restricts editing is cleaned and keeps its restrictions too.",
-    ],
+    a: "Yes, if you know the password. You'll be asked for it when the file opens. The clean copy is locked again with the same password and the same restrictions on printing and editing, so it's protected exactly as the original was. A PDF that opens without a password but restricts editing is cleaned and keeps its restrictions too.",
   },
   {
     q: 'Does it remove the location from photos inside the PDF?',
-    a: [
-      "Yes. A JPEG photo placed in a PDF is usually stored byte for byte, with the camera's EXIF data still attached, which can include where it was taken. The tool removes those details from every such photo and leaves the picture itself untouched. To clean a photo file directly, use ",
-      { href: '/remove-exif/', text: 'the photo metadata remover' },
-      ".",
-    ],
+    a: `Yes. A JPEG photo placed in a PDF is usually stored byte for byte, with the camera's EXIF data still attached, which can include where it was taken. The tool removes those details from every such photo and leaves the picture itself untouched. To clean a photo file directly, use <a href="/remove-exif/">the photo metadata remover</a>.`,
   },
   {
     q: 'What about PDF/A files and digital signatures?',
-    a: [
-      "PDF/A, the archival format, requires document properties, so a PDF/A file without them no longer passes a PDF/A check. The tool warns you when a file claims to be PDF/A, and you can keep the properties. A certificate-based digital signature covers the exact bytes of the file, so any rewritten copy, including this one, shows it as no longer valid. The tool warns about that too.",
-    ],
+    a: "PDF/A, the archival format, requires document properties, so a PDF/A file without them no longer passes a PDF/A check. The tool warns you when a file claims to be PDF/A, and you can keep the properties. A certificate-based digital signature covers the exact bytes of the file, so any rewritten copy, including this one, shows it as no longer valid. The tool warns about that too.",
   },
   {
     q: 'Is removing metadata the same as redacting?',
-    a: [
-      "No. Metadata is information about the document. Redaction removes something written on the page itself, like a name or an account number. If something on the page must go, ",
-      { href: '/redact-pdf/', text: 'redact the PDF' },
-      " first, then clean the redacted copy here. Our redaction tool rebuilds the file from page images, which already drops most metadata.",
-    ],
+    a: 'No. Metadata is information about the document. Redaction removes something written on the page itself, like a name or an account number. If something on the page must go, <a href="/redact-pdf/">redact the PDF</a> first, then clean the redacted copy here. Our redaction tool rebuilds the file from page images, which already drops most metadata.',
   },
 ];
-const plain = (a: Seg[]) => a.map((s) => (typeof s === 'string' ? s : s.text)).join('');
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -96,12 +73,7 @@ const structuredData = {
         { "@type": "ListItem", "position": 2, "name": "Remove PDF metadata", "item": "https://latchtools.com/remove-metadata-from-pdf/" }
       ]
     },
-    {
-      "@type": "HowTo",
-      "name": "How to remove metadata from a PDF",
-      "description": "Open a PDF, review the metadata found in it, and download a clean copy with the pages unchanged.",
-      "step": steps.map((s) => ({ "@type": "HowToStep", "name": s.name, "text": s.text }))
-    },
+    howToSchema("How to remove metadata from a PDF", steps, "Open a PDF, review the metadata found in it, and download a clean copy with the pages unchanged."),
     {
       "@type": "SoftwareApplication",
       "name": "PDF metadata remover",
@@ -111,17 +83,9 @@ const structuredData = {
       "description": "View and remove the metadata in a PDF in your browser: author, software, dates, XMP edit history, earlier saved versions, comment authors, photo EXIF and GPS, attachments and scripts. The pages are unchanged and the file is never uploaded.",
       "url": "https://latchtools.com/remove-metadata-from-pdf/"
     },
-    {
-      "@type": "FAQPage",
-      "mainEntity": faqs.map((f) => ({
-        "@type": "Question",
-        "name": f.q,
-        "acceptedAnswer": { "@type": "Answer", "text": plain(f.a) }
-      }))
-    }
+    faqSchema(faqs)
   ]
 };
-const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>';
 const link = 'color:var(--accent-text);font-weight:600';
 ---
 <Layout
@@ -164,15 +128,7 @@ const link = 'color:var(--accent-text);font-weight:600';
           <p class="sec-desc">The PDF metadata remover above does it in four steps. No install or account.</p>
         </div>
       </div>
-      <div class="howto">
-        {steps.map((s, i) => (
-          <div class="howto-step">
-            <div class="n">{i + 1}</div>
-            <h3>{s.name}</h3>
-            <p>{s.text}</p>
-          </div>
-        ))}
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -226,14 +182,7 @@ const link = 'color:var(--accent-text);font-weight:600';
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        {faqs.map((f, i) => (
-          <details class="faq-item" open={i === 0}>
-            <summary class="faq-q">{f.q}<Fragment set:html={PM} /></summary>
-            <p class="faq-a">{f.a.map((s) => (typeof s === 'string' ? s : <a href={s.href} style={link}>{s.text}</a>))}</p>
-          </details>
-        ))}
-      </div>
+      <FaqList faqs={faqs} />
 
       <p class="muted" style="font-size:14px;margin-top:30px">
         Related: <a href="/pdf-metadata-viewer/" style={link}>View and edit PDF metadata</a> · <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/check-pdf-redaction/" style={link}>Check a redacted PDF</a> · <a href="/remove-exif/" style={link}>Remove photo metadata</a> · <a href="/unredact-pdf/" style={link}>Why redactions fail</a>

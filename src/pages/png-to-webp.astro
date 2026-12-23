@@ -4,6 +4,51 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import ConverterWidget from '../components/ConverterWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your PNG files",
+    text: "Drop images on the box above, or click Browse. Up to 10 at once.",
+  },
+  {
+    name: "Set the quality",
+    text: "Pick a WebP quality level. The default of 80 stays sharp while making far smaller files.",
+  },
+  {
+    name: "Download your WebPs",
+    text: "Download each one on its own, or all of them in a single zip.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "Are my images uploaded anywhere?",
+    a: "No. Your browser handles the entire conversion locally. Your images are not sent to a server. The page downloads its WebP code with the first conversion, so stay connected until that has finished.",
+  },
+  {
+    q: "Why convert PNG to WebP?",
+    a: "WebP files are typically 25–80% smaller than the equivalent PNG, so pages load faster and use less bandwidth. It's the format Google recommends for images on the web, and it's supported by every modern browser.",
+  },
+  {
+    q: "Is transparency preserved?",
+    a: "Yes. WebP supports an alpha channel just like PNG, so any transparent areas in your PNG carry straight through to the WebP. No background colour is added.",
+  },
+  {
+    q: "Does converting to WebP lose quality?",
+    a: "At the default quality of 80, yes: this tool uses WebP's lossy mode, so some detail goes. In most images that is hard to see, and the file is usually far smaller. Small text and sharp edges show it first. Raise the slider toward 95–100 to keep more detail.",
+  },
+  {
+    q: "Is there a limit on size or number of files?",
+    a: "You can convert up to 10 images at once, up to 50 MB each.",
+  },
+  {
+    q: "How do I convert a PNG file to WebP?",
+    a: "Drag your PNG files onto the drop zone (or click Browse), set your quality, then hit Convert to WebP. You can do one file or several at a time. Each PNG becomes its own WebP, and you can download them separately or bundled into a single zip.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,50 +69,8 @@ const structuredData = {
       "description": "Convert PNG images to WebP directly in your browser, with adjustable quality. Transparency is preserved. Files never leave your device, since nothing is uploaded.",
       "url": "https://latchtools.com/png-to-webp/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert PNG to WebP",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your PNG files", "text": "Drop images on the box above, or click Browse. Up to 10 at once." },
-        { "@type": "HowToStep", "name": "Set the quality", "text": "Pick a WebP quality level. The default of 80 stays sharp while making far smaller files." },
-        { "@type": "HowToStep", "name": "Download your WebPs", "text": "Download each one on its own, or all of them in a single zip." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Are my images uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Your browser handles the entire conversion locally. Your images are not sent to a server. The page downloads its WebP code with the first conversion, so stay connected until that has finished." }
-        },
-        {
-          "@type": "Question",
-          "name": "Why convert PNG to WebP?",
-          "acceptedAnswer": { "@type": "Answer", "text": "WebP files are typically 25–80% smaller than the equivalent PNG, so pages load faster and use less bandwidth. It's the format Google recommends for images on the web, and it's supported by every modern browser." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is transparency preserved?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. WebP supports an alpha channel just like PNG, so any transparent areas in your PNG carry straight through to the WebP. No background colour is added." }
-        },
-        {
-          "@type": "Question",
-          "name": "Does converting to WebP lose quality?",
-          "acceptedAnswer": { "@type": "Answer", "text": "At the default quality of 80, yes: this tool uses WebP's lossy mode, so some detail goes. In most images that is hard to see, and the file is usually far smaller. Small text and sharp edges show it first. Raise the slider toward 95–100 to keep more detail." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is there a limit on size or number of files?",
-          "acceptedAnswer": { "@type": "Answer", "text": "You can convert up to 10 images at once, up to 50 MB each." }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I convert a PNG file to WebP?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Drag your PNG files onto the drop zone (or click Browse), set your quality, then hit Convert to WebP. You can do one file or several at a time. Each PNG becomes its own WebP, and you can download them separately or bundled into a single zip." }
-        }
-      ]
-    }
+    howToSchema("How to convert PNG to WebP", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -119,23 +122,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to convert PNG to WebP</h2>
         </div>
       </div>
-      <div class="howto" style="grid-template-columns:repeat(3,1fr)">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h3>Add your PNG files</h3>
-          <p>Drop images on the box above, or click Browse. Up to 10 at once.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h3>Set the quality</h3>
-          <p>Pick a WebP quality level. The default of 80 stays sharp while making far smaller files.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h3>Download your WebPs</h3>
-          <p>Download each one on its own, or all of them in a single zip.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -167,67 +154,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            Are my images uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Your browser handles the entire conversion locally. Your images are not sent to a server. The page downloads its WebP code with the first conversion, so stay connected until that has finished.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Why convert PNG to WebP?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">WebP files are typically 25–80% smaller than the equivalent PNG, so pages load faster and use less bandwidth. It's the format Google recommends for images on the web, and it's supported by every modern browser.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is transparency preserved?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes. WebP supports an alpha channel just like PNG, so any transparent areas in your PNG carry straight through to the WebP. No background colour is added.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Does converting to WebP lose quality?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">At the default quality of 80, yes: this tool uses WebP's lossy mode, so some detail goes. In most images that is hard to see, and the file is usually far smaller. Small text and sharp edges show it first. Raise the slider toward 95–100 to keep more detail.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is there a limit on size or number of files?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">You can convert up to 10 images at once, up to 50 MB each.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            How do I convert a PNG file to WebP?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Drag your PNG files onto the drop zone (or click Browse), set your quality, then hit Convert to WebP. You can do one file or several at a time. Each PNG becomes its own WebP, and you can download them separately or bundled into a single zip.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -272,11 +199,6 @@ const structuredData = {
   <Footer />
 </Layout>
 
-<style>
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
-</style>
 
 <script>
   import { drawFile } from '../lib/canvasConvert';

@@ -4,6 +4,51 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import ConverterWidget from '../components/ConverterWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your JFIF files",
+    text: "Drop images on the box above, or click Browse.",
+  },
+  {
+    name: "Set the quality",
+    text: "Choose a JPG quality level (default 92%) for the re-encoded output.",
+  },
+  {
+    name: "Download your JPGs",
+    text: "Download each one on its own, or all of them in a single zip.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "What is a JFIF file?",
+    a: "JFIF (JPEG File Interchange Format) is the standard container for JPEG image data. A <code>.jfif</code> file is a JPEG saved under a different file extension, and the image data inside is identical to a <code>.jpg</code>. This tool re-encodes it as the standard <code>.jpg</code> that every app expects.",
+  },
+  {
+    q: "Is JFIF the same as JPG?",
+    a: "Essentially, yes. JFIF and JPG describe the same compressed image data, and in practice only the file extension differs. Some software saves images as <code>.jfif</code>, which can confuse apps that only recognise <code>.jpg</code>. Converting fixes the extension so the file opens everywhere.",
+  },
+  {
+    q: "Is JFIF to JPEG the same as JFIF to JPG?",
+    a: "Yes. JPG and JPEG are the same format, and <code>.jpg</code> and <code>.jpeg</code> are two spellings of its file extension. This tool saves <code>.jpg</code>. If something insists on <code>.jpeg</code>, rename the file. The image data stays exactly the same and only the name changes.",
+  },
+  {
+    q: "Why did I get a JFIF file instead of a JPG?",
+    a: "Certain browsers and email clients save downloaded JPEG images with a <code>.jfif</code> extension instead of <code>.jpg</code>. It's a long-standing Windows quirk. The image itself is fine and only the extension is unusual. Converting here gives you a normal <code>.jpg</code>.",
+  },
+  {
+    q: "What quality setting should I use?",
+    a: "Start with 92%. The picture is saved again as a JPEG at the quality you pick, so a little detail is lost every time, even at 100%. At 92% that is very hard to see. Lower settings make a smaller file and lose more. If you only need the <code>.jpg</code> ending, renaming the file keeps the picture exactly as it was.",
+  },
+  {
+    q: "Can I convert multiple JFIF files at once?",
+    a: "Yes. Drop up to 10 JFIF files at once and they'll all convert in one go. Then download them one by one, or all together as a zip.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,50 +69,8 @@ const structuredData = {
       "description": "Convert JFIF files to standard JPG in your browser. JFIF is just a JPEG with a different extension. Files are not uploaded.",
       "url": "https://latchtools.com/jfif-to-jpg/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert JFIF to JPG",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your JFIF files", "text": "Drag images onto the drop zone, or click Browse to pick them from your device." },
-        { "@type": "HowToStep", "name": "Set the quality", "text": "Choose a JPG quality level (default 92%) for the re-encoded output." },
-        { "@type": "HowToStep", "name": "Download your JPGs", "text": "Download each one on its own, or all of them in a single zip." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is a JFIF file?",
-          "acceptedAnswer": { "@type": "Answer", "text": "JFIF (JPEG File Interchange Format) is the standard container for JPEG image data. A .jfif file is a JPEG saved under a different file extension, and the image data inside is identical to a .jpg. This tool re-encodes it as the standard .jpg that every app expects." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is JFIF the same as JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Essentially, yes. JFIF and JPG describe the same compressed image data, and in practice only the file extension differs. Some software and websites save images as .jfif, which can confuse apps that only recognise .jpg. Converting fixes the extension so the file opens everywhere." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is JFIF to JPEG the same as JFIF to JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. JPG and JPEG are the same format, and .jpg and .jpeg are two spellings of its file extension. This tool saves .jpg. If something insists on .jpeg, rename the file. The image data stays exactly the same and only the name changes." }
-        },
-        {
-          "@type": "Question",
-          "name": "Why did I get a JFIF file instead of a JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Certain browsers and email clients save downloaded JPEG images with a .jfif extension instead of .jpg. It's a long-standing Windows quirk. The image itself is fine and only the extension is unusual. Converting here gives you a normal .jpg." }
-        },
-        {
-          "@type": "Question",
-          "name": "What quality setting should I use?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Start with 92%. The picture is saved again as a JPEG at the quality you pick, so a little detail is lost every time, even at 100%. At 92% that is very hard to see. Lower settings make a smaller file and lose more. If you only need the .jpg ending, renaming the file keeps the picture exactly as it was." }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I convert multiple JFIF files at once?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Drop up to 10 JFIF files at once and they'll all convert in one go. Then download them one by one, or all together as a zip." }
-        }
-      ]
-    }
+    howToSchema("How to convert JFIF to JPG", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -118,23 +121,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to convert JFIF to JPG</h2>
         </div>
       </div>
-      <div class="howto" style="grid-template-columns:repeat(3,1fr)">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h3>Add your JFIF files</h3>
-          <p>Drop images on the box above, or click Browse.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h3>Set the quality</h3>
-          <p>Choose a JPG quality level (default 92%) for the re-encoded output.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h3>Download your JPGs</h3>
-          <p>Download each one on its own, or all of them in a single zip.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -166,67 +153,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            What is a JFIF file?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">JFIF (JPEG File Interchange Format) is the standard container for JPEG image data. A <code>.jfif</code> file is a JPEG saved under a different file extension, and the image data inside is identical to a <code>.jpg</code>. This tool re-encodes it as the standard <code>.jpg</code> that every app expects.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is JFIF the same as JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Essentially, yes. JFIF and JPG describe the same compressed image data, and in practice only the file extension differs. Some software saves images as <code>.jfif</code>, which can confuse apps that only recognise <code>.jpg</code>. Converting fixes the extension so the file opens everywhere.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is JFIF to JPEG the same as JFIF to JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes. JPG and JPEG are the same format, and <code>.jpg</code> and <code>.jpeg</code> are two spellings of its file extension. This tool saves <code>.jpg</code>. If something insists on <code>.jpeg</code>, rename the file. The image data stays exactly the same and only the name changes.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Why did I get a JFIF file instead of a JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Certain browsers and email clients save downloaded JPEG images with a <code>.jfif</code> extension instead of <code>.jpg</code>. It's a long-standing Windows quirk. The image itself is fine and only the extension is unusual. Converting here gives you a normal <code>.jpg</code>.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What quality setting should I use?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Start with 92%. The picture is saved again as a JPEG at the quality you pick, so a little detail is lost every time, even at 100%. At 92% that is very hard to see. Lower settings make a smaller file and lose more. If you only need the <code>.jpg</code> ending, renaming the file keeps the picture exactly as it was.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can I convert multiple JFIF files at once?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes. Drop up to 10 JFIF files at once and they'll all convert in one go. Then download them one by one, or all together as a zip.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -279,11 +206,6 @@ const structuredData = {
   <Footer />
 </Layout>
 
-<style>
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
-</style>
 
 <script>
   import { drawFile, encodeCanvas } from '../lib/canvasConvert';

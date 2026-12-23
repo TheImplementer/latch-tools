@@ -4,6 +4,59 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import ConverterWidget from '../components/ConverterWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your WebP files",
+    text: "Drop images on the box above, or click Browse. Up to 10 at once.",
+  },
+  {
+    name: "Set quality & background",
+    text: "Pick a JPG quality level, then choose a fill colour for any transparent areas. It starts out as white.",
+  },
+  {
+    name: "Download your JPGs",
+    text: "Download each one on its own, or all of them in a single zip.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "Are my images uploaded anywhere?",
+    a: "No. Your browser handles the entire conversion locally. Your images are not sent to a server. Once the page has loaded, converting works without a connection. Saving a batch as a ZIP doesn't, because the code for that is only downloaded when you ask for it.",
+  },
+  {
+    q: "What happens to transparent areas when converting WebP to JPG?",
+    a: "JPG doesn't support transparency, so those areas are filled with a background colour. White is the default, and the colour picker lets you choose any other solid colour.",
+  },
+  {
+    q: "What happens to an animated WebP?",
+    a: "You get a still JPG of its first frame, because JPG can't hold animation. Keep the original WebP if you need the movement.",
+  },
+  {
+    q: "Why convert WebP to JPG instead of PNG?",
+    a: "For photos, a JPG is much smaller than the same image saved as PNG, and every editor, email client, and upload form accepts it. Choose JPG when file size matters and you don't need transparency; pick PNG when you need a lossless copy or an alpha channel.",
+  },
+  {
+    q: "Is WebP to JPEG different from WebP to JPG?",
+    a: "No. JPG and JPEG are two spellings of one format, and the files are the same inside. This tool saves with the <code>.jpg</code> ending. If you need <code>.jpeg</code>, rename the file and it will still open.",
+  },
+  {
+    q: "What quality setting should I use?",
+    a: "Start with the default of 92%. JPG always loses a little detail, but at that level it is very hard to see. The file usually comes out larger than the WebP. Use 95–100% for images that will be printed, or 70–80% for web thumbnails where file size matters more than sharpness.",
+  },
+  {
+    q: "Is there a limit on size or number of files?",
+    a: "You can convert up to 10 images at once, up to 50 MB each.",
+  },
+  {
+    q: "How do I convert a WebP file to JPG?",
+    a: "Drag your WebP files onto the drop zone (or click Browse), set your quality, then press Convert to JPG. Latch turns each WebP into a JPG, and you can download them one by one or together as a single zip. It handles a single file or a batch of several.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,60 +77,8 @@ const structuredData = {
       "description": "Convert WebP images to JPG (JPEG) directly in your browser, with adjustable quality. There is no upload step, so files stay on your device.",
       "url": "https://latchtools.com/webp-to-jpg/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert WebP to JPG",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your WebP files", "text": "Drop images on the box above, or click Browse. Up to 10 at once." },
-        { "@type": "HowToStep", "name": "Set quality & background", "text": "Pick a JPG quality level, then choose a fill colour for any transparent areas. It starts out as white." },
-        { "@type": "HowToStep", "name": "Download your JPGs", "text": "Download each one on its own, or all of them in a single zip." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Are my images uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Your browser handles the entire conversion locally. Your images are not sent to a server. Once the page has loaded, converting works without a connection. Saving a batch as a ZIP doesn't, because the code for that is only downloaded when you ask for it." }
-        },
-        {
-          "@type": "Question",
-          "name": "What happens to transparent areas when converting WebP to JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "JPG doesn't support transparency, so those areas are filled with a background colour. White is the default, and the colour picker lets you choose any other solid colour." }
-        },
-        {
-          "@type": "Question",
-          "name": "What happens to an animated WebP?",
-          "acceptedAnswer": { "@type": "Answer", "text": "You get a still JPG of its first frame, because JPG can't hold animation. Keep the original WebP if you need the movement." }
-        },
-        {
-          "@type": "Question",
-          "name": "Why convert WebP to JPG instead of PNG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "For photos, a JPG is much smaller than the same image saved as PNG, and every editor, email client, and upload form accepts it. Choose JPG when file size matters and you don't need transparency; pick PNG when you need a lossless copy or an alpha channel." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is WebP to JPEG different from WebP to JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. JPG and JPEG are two spellings of one format, and the files are the same inside. This tool saves with the .jpg ending. If you need .jpeg, rename the file and it will still open." }
-        },
-        {
-          "@type": "Question",
-          "name": "What quality setting should I use?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Start with the default of 92%. JPG always loses a little detail, but at that level it is very hard to see. The file usually comes out larger than the WebP. Use 95–100% for images that will be printed, or 70–80% for web thumbnails where file size matters more than sharpness." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is there a limit on size or number of files?",
-          "acceptedAnswer": { "@type": "Answer", "text": "You can convert up to 10 images at once, up to 50 MB each." }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I convert a WebP file to JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Drag your WebP files onto the drop zone (or click Browse), set your quality, then press Convert to JPG. Latch turns each WebP into a JPG, and you can download them one by one or together as a single zip. It handles a single file or a batch of several." }
-        }
-      ]
-    }
+    howToSchema("How to convert WebP to JPG", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -130,23 +131,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to convert WebP to JPG</h2>
         </div>
       </div>
-      <div class="howto" style="grid-template-columns:repeat(3,1fr)">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h3>Add your WebP files</h3>
-          <p>Drop images on the box above, or click Browse. Up to 10 at once.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h3>Set quality &amp; background</h3>
-          <p>Pick a JPG quality level, then choose a fill colour for any transparent areas. It starts out as white.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h3>Download your JPGs</h3>
-          <p>Download each one on its own, or all of them in a single zip.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -178,87 +163,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            Are my images uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Your browser handles the entire conversion locally. Your images are not sent to a server. Once the page has loaded, converting works without a connection. Saving a batch as a ZIP doesn't, because the code for that is only downloaded when you ask for it.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What happens to transparent areas when converting WebP to JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">JPG doesn't support transparency, so those areas are filled with a background colour. White is the default, and the colour picker lets you choose any other solid colour.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What happens to an animated WebP?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">You get a still JPG of its first frame, because JPG can't hold animation. Keep the original WebP if you need the movement.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Why convert WebP to JPG instead of PNG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">For photos, a JPG is much smaller than the same image saved as PNG, and every editor, email client, and upload form accepts it. Choose JPG when file size matters and you don't need transparency; pick PNG when you need a lossless copy or an alpha channel.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is WebP to JPEG different from WebP to JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. JPG and JPEG are two spellings of one format, and the files are the same inside. This tool saves with the <code>.jpg</code> ending. If you need <code>.jpeg</code>, rename the file and it will still open.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What quality setting should I use?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Start with the default of 92%. JPG always loses a little detail, but at that level it is very hard to see. The file usually comes out larger than the WebP. Use 95–100% for images that will be printed, or 70–80% for web thumbnails where file size matters more than sharpness.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is there a limit on size or number of files?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">You can convert up to 10 images at once, up to 50 MB each.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            How do I convert a WebP file to JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Drag your WebP files onto the drop zone (or click Browse), set your quality, then press Convert to JPG. Latch turns each WebP into a JPG, and you can download them one by one or together as a single zip. It handles a single file or a batch of several.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -311,11 +216,6 @@ const structuredData = {
   <Footer />
 </Layout>
 
-<style>
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
-</style>
 
 <script>
   import { drawFile, encodeCanvas } from '../lib/canvasConvert';

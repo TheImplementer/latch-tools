@@ -2,15 +2,15 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, type Faq } from '../lib/guide';
 
 // Informational page (not a tool) — same shape as /unblur-license-plate/:
 // TechArticle + FAQ, no SoftwareApplication and no HowTo. It answers the
 // "unredact pdf" query honestly — a failed redaction gives its text up, a real
 // one doesn't — and funnels to /redact-pdf/. Explainer only: never ship
 // anything here that recovers other people's redactions.
-const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>';
-
-const faqs = [
+const faqs: Faq[] = [
   {
     q: "Can a redacted PDF be unredacted?",
     a: "Only if the redaction failed. When the black bar was drawn on top of the text, the text is still in the file and comes back out with copy and paste, a search, or a text extractor. When the text was removed, either by a real redaction tool or by rebuilding the page as an image, there is nothing underneath to recover, and no software can put it back.",
@@ -61,14 +61,7 @@ const structuredData = {
         { "@type": "ScholarlyArticle", "name": "Story Beyond the Eye: Glyph Positions Break PDF Text Redaction", "author": "Maxwell Bland, Anushya Iyer, Kirill Levchenko", "datePublished": "2023", "url": "https://petsymposium.org/popets/2023/popets-2023-0069.php" }
       ]
     },
-    {
-      "@type": "FAQPage",
-      "mainEntity": faqs.map((f) => ({
-        "@type": "Question",
-        "name": f.q,
-        "acceptedAnswer": { "@type": "Answer", "text": f.a }
-      }))
-    }
+    faqSchema(faqs)
   ]
 };
 ---
@@ -317,12 +310,7 @@ const structuredData = {
     <section class="section">
       <div class="wrap" style="max-width: 780px">
         <h2 class="sec-title" style="margin-bottom: 20px">Frequently asked</h2>
-        {faqs.map((f) => (
-          <details class="faq-item">
-            <summary class="faq-q">{f.q}<Fragment set:html={PM} /></summary>
-            <p class="faq-a">{f.a}</p>
-          </details>
-        ))}
+        <FaqList faqs={faqs} />
       </div>
     </section>
 

@@ -2,21 +2,21 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, type Faq, type Step } from '../lib/guide';
 
 // Guide, not a tool: Latch can't open Word files, and says so. It answers "how
 // to redact in word" (delete the text in Word, or export to PDF and black it
 // out there) and hands over to /redact-pdf/ and /check-pdf-redaction/. Word and
 // Google Docs behaviour is taken from the vendor help pages linked in the copy;
 // re-read them before changing a menu path.
-const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>';
-
 const INSPECTOR = "https://support.microsoft.com/en-us/office/remove-hidden-data-and-personal-information-by-inspecting-documents-presentations-or-workbooks-356b7b5d-77af-44fe-a07f-9aa4d085966f";
 const TRACKED = "https://support.microsoft.com/en-us/office/accept-or-reject-tracked-changes-in-word-b2dac7d8-f497-4e94-81bd-d64e62eee0e8";
 const CROP = "https://support.microsoft.com/en-us/office/crop-a-picture-in-office-14d69647-bc93-4f06-9528-df95103aa1e6";
 const VERSIONS = "https://support.google.com/docs/answer/190843";
 
 // Rendered as the visible steps and as the HowTo schema, so they can't drift.
-const steps = [
+const steps: Step[] = [
   {
     name: "Save a copy and work in that",
     text: "Use File > Save As and give it a new name. Some of what follows can't be undone, and you'll want the original.",
@@ -43,7 +43,7 @@ const steps = [
   },
 ];
 
-const faqs = [
+const faqs: Faq[] = [
   {
     q: "Does Word have a redaction tool?",
     a: "No. Word has no redact button, so you either delete the text in Word or export the document to PDF and redact it there. The Document Inspector helps with comments, tracked changes and author details, but it doesn't know which words in your text are sensitive.",
@@ -97,14 +97,7 @@ const structuredData = {
         "text": s.text
       }))
     },
-    {
-      "@type": "FAQPage",
-      "mainEntity": faqs.map((f) => ({
-        "@type": "Question",
-        "name": f.q,
-        "acceptedAnswer": { "@type": "Answer", "text": f.a }
-      }))
-    }
+    faqSchema(faqs)
   ]
 };
 ---
@@ -292,12 +285,7 @@ const structuredData = {
     <section class="section">
       <div class="wrap narrow">
         <h2 class="sec-title">Frequently asked</h2>
-        {faqs.map((f) => (
-          <details class="faq-item">
-            <summary class="faq-q">{f.q}<Fragment set:html={PM} /></summary>
-            <p class="faq-a">{f.a}</p>
-          </details>
-        ))}
+        <FaqList faqs={faqs} />
         <p class="note related" style="margin-top: 30px">
           Related: <a href="/redact-pdf/">Redact a PDF</a> · <a href="/check-pdf-redaction/">Check a redacted PDF</a> · <a href="/remove-metadata-from-pdf/">Remove metadata from a PDF</a> · <a href="/redact-outlook-email/">Redact an Outlook email</a> · <a href="/redact-bank-statement/">Redact a bank statement</a> · <a href="/redact-image/">Redact an image</a> · <a href="/unredact-pdf/">Can redacted PDF text be recovered?</a> · <a href="/subject-access-request-redaction/">Redact a SAR response</a>
         </p>

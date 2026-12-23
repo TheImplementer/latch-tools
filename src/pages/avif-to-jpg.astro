@@ -4,6 +4,51 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import ConverterWidget from '../components/ConverterWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your AVIF files",
+    text: "Drag images onto the drop zone, or click Browse to pick them from your device.",
+  },
+  {
+    name: "Set the quality and background",
+    text: "Choose a JPG quality level (default 92%) and a background colour to fill any transparent areas.",
+  },
+  {
+    name: "Download your JPGs",
+    text: "Download each one on its own, or all of them in a single zip.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "What is AVIF?",
+    a: "AVIF (AV1 Image File Format) is a newer image format that produces much smaller files than JPG or PNG at the same quality. More and more websites use it because it makes pages load faster, so you may end up saving one that your usual software can't open.",
+  },
+  {
+    q: "Why won't my software open AVIF files?",
+    a: "Because AVIF is fairly new, a lot of image viewers, editors and older operating systems can't read it yet. A JPG copy will open in almost any app on any device.",
+  },
+  {
+    q: "Is AVIF to JPEG different from AVIF to JPG?",
+    a: "No, they are one conversion. JPEG is the name of the format, and JPG is the same name cut to three letters for old versions of Windows. Files saved here end in <code>.jpg</code>. If a form or an app asks for <code>.jpeg</code>, change the ending in the file name and leave the rest alone.",
+  },
+  {
+    q: "Are my images uploaded anywhere?",
+    a: "No. Conversion happens entirely in your browser using the Canvas API. No image is sent to a server. Once the page has loaded, you can convert and save images without a connection. The exception is saving several as one zip, because that part downloads from this site the first time you use it.",
+  },
+  {
+    q: "What quality setting should I use?",
+    a: "Start at 92%. The result looks almost identical to the original and the file stays a manageable size. For prints, go up to 95–100%. For web thumbnails, where file size matters more than sharpness, 70–80% is enough.",
+  },
+  {
+    q: "Can I convert multiple AVIF files to JPG at once?",
+    a: "Yes. Drop up to 10 AVIF files at once and they'll all convert in one go. Then download them one by one, or all together as a zip.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,50 +69,8 @@ const structuredData = {
       "description": "Convert AVIF images to JPG (JPEG) in your browser, so they open in almost any app. Files never leave your device.",
       "url": "https://latchtools.com/avif-to-jpg/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert AVIF to JPG",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your AVIF files", "text": "Drag images onto the drop zone, or click Browse to pick them from your device." },
-        { "@type": "HowToStep", "name": "Set the quality and background", "text": "Choose a JPG quality level (default 92%) and a background colour to fill any transparent areas." },
-        { "@type": "HowToStep", "name": "Download your JPGs", "text": "Download each one on its own, or all of them in a single zip." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is AVIF?",
-          "acceptedAnswer": { "@type": "Answer", "text": "AVIF (AV1 Image File Format) is a newer image format that produces much smaller files than JPG or PNG at the same quality. More and more websites use it because it makes pages load faster, so you may end up saving one that your usual software can't open." }
-        },
-        {
-          "@type": "Question",
-          "name": "Why won't my software open AVIF files?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Because AVIF is fairly new, a lot of image viewers, editors and older operating systems can't read it yet. A JPG copy will open in almost any app on any device." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is AVIF to JPEG different from AVIF to JPG?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No, they are one conversion. JPEG is the name of the format, and JPG is the same name cut to three letters for old versions of Windows. Files saved here end in .jpg. If a form or an app asks for .jpeg, change the ending in the file name and leave the rest alone." }
-        },
-        {
-          "@type": "Question",
-          "name": "Are my images uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Conversion happens entirely in your browser using the Canvas API. No image is sent to a server. Once the page has loaded, you can convert and save images without a connection. The exception is saving several as one zip, because that part downloads from this site the first time you use it." }
-        },
-        {
-          "@type": "Question",
-          "name": "What quality setting should I use?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Start at 92%. The result looks almost identical to the original and the file stays a manageable size. For prints, go up to 95–100%. For web thumbnails, where file size matters more than sharpness, 70–80% is enough." }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I convert multiple AVIF files to JPG at once?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Drop up to 10 AVIF files at once and they'll all convert in one go. Then download them one by one, or all together as a zip." }
-        }
-      ]
-    }
+    howToSchema("How to convert AVIF to JPG", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -122,23 +125,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to convert AVIF to JPG</h2>
         </div>
       </div>
-      <div class="howto" style="grid-template-columns:repeat(3,1fr)">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h3>Add your AVIF files</h3>
-          <p>Drag images onto the drop zone, or click Browse to pick them from your device.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h3>Set the quality and background</h3>
-          <p>Choose a JPG quality level (default 92%) and a background colour to fill any transparent areas.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h3>Download your JPGs</h3>
-          <p>Download each one on its own, or all of them in a single zip.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -167,67 +154,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            What is AVIF?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">AVIF (AV1 Image File Format) is a newer image format that produces much smaller files than JPG or PNG at the same quality. More and more websites use it because it makes pages load faster, so you may end up saving one that your usual software can't open.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Why won't my software open AVIF files?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Because AVIF is fairly new, a lot of image viewers, editors and older operating systems can't read it yet. A JPG copy will open in almost any app on any device.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is AVIF to JPEG different from AVIF to JPG?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No, they are one conversion. JPEG is the name of the format, and JPG is the same name cut to three letters for old versions of Windows. Files saved here end in <code>.jpg</code>. If a form or an app asks for <code>.jpeg</code>, change the ending in the file name and leave the rest alone.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Are my images uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Conversion happens entirely in your browser using the Canvas API. No image is sent to a server. Once the page has loaded, you can convert and save images without a connection. The exception is saving several as one zip, because that part downloads from this site the first time you use it.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What quality setting should I use?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Start at 92%. The result looks almost identical to the original and the file stays a manageable size. For prints, go up to 95–100%. For web thumbnails, where file size matters more than sharpness, 70–80% is enough.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can I convert multiple AVIF files to JPG at once?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes. Drop up to 10 AVIF files at once and they'll all convert in one go. Then download them one by one, or all together as a zip.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -274,9 +201,6 @@ const structuredData = {
 
 <style>
   /* FAQ: hide the answer before details is open, show + → × on open */
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
 </style>
 
 <script>
