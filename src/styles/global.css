@@ -138,6 +138,10 @@ button {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* Where the skip link lands. An outline round the whole page says nothing. */
+main:focus-visible {
+  outline: none;
+}
 /* Some widgets draw focus as a shadow, which forced colours remove. Targets of
    a scripted focus (tabindex -1) are left out: they aren't controls. */
 @media (forced-colors: active) {

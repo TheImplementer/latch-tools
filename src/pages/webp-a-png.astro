@@ -90,8 +90,9 @@ const structuredData = {
     <link rel="alternate" hreflang="x-default" href="https://latchtools.com/webp-to-png/" />
   </Fragment>
 
-  <Header enUrl="/webp-to-png/" esUrl="/webp-a-png/" />
+  <Header enUrl="/webp-to-png/" esUrl="/webp-a-png/" hasMain />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
@@ -132,22 +133,22 @@ const structuredData = {
       <div class="howto">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Añade tus archivos WebP</h4>
+          <h3>Añade tus archivos WebP</h3>
           <p>Arrastra las imágenes al recuadro de arriba o haz clic en Seleccionar archivos para elegirlas desde tu dispositivo. Hasta 10 a la vez.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>La conversión ocurre en tu dispositivo</h4>
+          <h3>La conversión ocurre en tu dispositivo</h3>
           <p>Pulsa Convertir a PNG. Tu propio navegador lee cada WebP y lo guarda como PNG.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Se conserva la transparencia</h4>
+          <h3>Se conserva la transparencia</h3>
           <p>Las zonas transparentes o semitransparentes siguen siéndolo en el PNG, porque este formato también admite canal alfa.</p>
         </div>
         <div class="howto-step">
           <div class="n">4</div>
-          <h4>Descarga tus PNG</h4>
+          <h3>Descarga tus PNG</h3>
           <p>Guárdalos uno a uno o descárgalos todos de una vez en un único zip.</p>
         </div>
       </div>
@@ -292,6 +293,7 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

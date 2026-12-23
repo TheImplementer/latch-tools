@@ -74,8 +74,9 @@ const structuredData = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
@@ -174,17 +175,17 @@ const structuredData = {
       <div class="howto">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Paste your Base64</h4>
+          <h3>Paste your Base64</h3>
           <p>Paste a full data URI or just the raw Base64 string into the box above.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Decode locally</h4>
+          <h3>Decode locally</h3>
           <p>Latch turns the string back into an image. This works offline too, once the page has loaded.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Preview and download</h4>
+          <h3>Preview and download</h3>
           <p>Check the preview, then download the decoded image with one click.</p>
         </div>
       </div>
@@ -309,6 +310,7 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

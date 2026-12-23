@@ -104,8 +104,9 @@ const link = 'color:var(--accent-text);font-weight:600';
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
@@ -206,6 +207,7 @@ const link = 'color:var(--accent-text);font-weight:600';
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

@@ -75,8 +75,9 @@ const structuredData = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
@@ -218,22 +219,22 @@ const structuredData = {
       <div class="howto">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Add your image</h4>
+          <h3>Add your image</h3>
           <p>Drag an image onto the box above, or click Browse to pick one from your device.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Encode locally</h4>
+          <h3>Encode locally</h3>
           <p>Latch reads the image and encodes it to a Base64 string. This works offline too, once the page has loaded.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Pick a format</h4>
+          <h3>Pick a format</h3>
           <p>Data URI, raw Base64, a CSS <code>background-image</code> rule, or an HTML <code>img</code> tag.</p>
         </div>
         <div class="howto-step">
           <div class="n">4</div>
-          <h4>Copy it</h4>
+          <h3>Copy it</h3>
           <p>Hit Copy and paste the string straight into your stylesheet, markup or code.</p>
         </div>
       </div>
@@ -358,6 +359,7 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

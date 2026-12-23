@@ -75,8 +75,9 @@ const structuredData = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
@@ -119,17 +120,17 @@ const structuredData = {
       <div class="howto" style="grid-template-columns:repeat(3,1fr)">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Add your JXL files</h4>
+          <h3>Add your JXL files</h3>
           <p>Drag images onto the drop zone, or click Browse to pick them from your device.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Set the quality and background</h4>
+          <h3>Set the quality and background</h3>
           <p>Choose a JPG quality level (default 92%) and a background colour to fill any transparent areas.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Download your JPGs</h4>
+          <h3>Download your JPGs</h3>
           <p>Download each one on its own, or all of them in a single zip.</p>
         </div>
       </div>
@@ -259,6 +260,7 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

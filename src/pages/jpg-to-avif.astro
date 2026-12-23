@@ -75,8 +75,9 @@ const structuredData = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
@@ -115,17 +116,17 @@ const structuredData = {
       <div class="howto" style="grid-template-columns:repeat(3,1fr)">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Add your JPG files</h4>
+          <h3>Add your JPG files</h3>
           <p>Drag images onto the drop zone, or click Browse to pick them from your device.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Set the quality</h4>
+          <h3>Set the quality</h3>
           <p>Choose an AVIF quality level. Higher keeps more detail, and lower makes smaller files. The default suits most photos.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Download your AVIFs</h4>
+          <h3>Download your AVIFs</h3>
           <p>Download each one on its own, or all of them in a single zip.</p>
         </div>
       </div>
@@ -250,6 +251,7 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

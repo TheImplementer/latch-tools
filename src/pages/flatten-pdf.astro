@@ -102,8 +102,9 @@ const structuredData = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
@@ -135,22 +136,22 @@ const structuredData = {
       <div class="howto">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Open your PDF</h4>
+          <h3>Open your PDF</h3>
           <p>Drag your PDF onto the tool, or click Browse to pick it from your device.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Choose how much to flatten</h4>
+          <h3>Choose how much to flatten</h3>
           <p><em>Rasterise everything</em> merges layers, annotations, comments and fields into the page. <em>Flatten form fields only</em> bakes in your answers and leaves the text as it was.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Flatten</h4>
+          <h3>Flatten</h3>
           <p>Press <em>Flatten and download</em>. The work happens on your device, and a long document reports its progress a page at a time.</p>
         </div>
         <div class="howto-step">
           <div class="n">4</div>
-          <h4>Download</h4>
+          <h3>Download</h3>
           <p>Save the flattened copy. Your original file is never modified, so keep it if you might need an editable version.</p>
         </div>
       </div>
@@ -342,6 +343,7 @@ const structuredData = {
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

@@ -107,8 +107,9 @@ const structuredData = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
@@ -138,22 +139,22 @@ const structuredData = {
       <div class="howto">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Open your PDF</h4>
+          <h3>Open your PDF</h3>
           <p>Drag your PDF onto the editor, or click Browse to pick it from your device.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Find or draw what to hide</h4>
+          <h3>Find or draw what to hide</h3>
           <p>Type a name or number into <em>Find and black out</em>, or tick what to look for, and every match gets a box. Drag a box over anything else. Move, resize or delete any box before you export.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Check every page</h4>
+          <h3>Check every page</h3>
           <p>Use the page strip to review each page. Search can't see text inside pictures or scans, so look at every page yourself. If the same detail sits in the same place throughout, draw it once and use <em>Copy boxes to all pages</em>.</p>
         </div>
         <div class="howto-step">
           <div class="n">4</div>
-          <h4>Create and download the copy</h4>
+          <h3>Create and download the copy</h3>
           <p>Press <em>Create redacted PDF</em>. Every page is rebuilt with the bars baked into the pixels, so the text underneath is gone rather than covered. Then press <em>Download redacted PDF</em>.</p>
         </div>
       </div>
@@ -323,6 +324,7 @@ const structuredData = {
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

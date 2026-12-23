@@ -142,8 +142,9 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
@@ -184,7 +185,7 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
         {steps.map((s, i) => (
           <div class="howto-step">
             <div class="n">{i + 1}</div>
-            <h4>{s.name}</h4>
+            <h3>{s.name}</h3>
             <p>{s.text}</p>
           </div>
         ))}
@@ -285,6 +286,7 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>

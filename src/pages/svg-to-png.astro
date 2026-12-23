@@ -80,8 +80,9 @@ const structuredData = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </Fragment>
 
-  <Header />
+  <Header hasMain />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
@@ -111,17 +112,17 @@ const structuredData = {
       <div class="howto" style="grid-template-columns:repeat(3,1fr)">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Add your SVG files</h4>
+          <h3>Add your SVG files</h3>
           <p>Drop SVG files on the box above, or click Browse.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Choose the output size</h4>
+          <h3>Choose the output size</h3>
           <p>Pick 1×, 2×, 4×, or a custom width. The height follows the SVG's aspect ratio automatically.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Download your PNGs</h4>
+          <h3>Download your PNGs</h3>
           <p>Download each one on its own, or all of them in a single zip.</p>
         </div>
       </div>
@@ -256,6 +257,7 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
