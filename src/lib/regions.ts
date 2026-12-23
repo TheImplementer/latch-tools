@@ -35,6 +35,8 @@ export interface Rect {
    * from the results list also removes a found box the user adjusted.
    */
   found?: string;
+  /** A found box the person moved or resized. A repeat search leaves it be. */
+  adjusted?: boolean;
   /** Stable identity, so a later copy can recognise its own earlier copies. */
   id?: string;
   /**
@@ -125,10 +127,23 @@ export function sameBox(a: Rect, b: Rect): boolean {
   return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 }
 
-/** An adjusted copy is no longer a copy: see Rect.copyOf. */
+/** Does `outer` cover all of `inner`? */
+export function contains(outer: Rect, inner: Rect): boolean {
+  return (
+    outer.x <= inner.x &&
+    outer.y <= inner.y &&
+    outer.x + outer.w >= inner.x + inner.w &&
+    outer.y + outer.h >= inner.y + inner.h
+  );
+}
+
+/**
+ * Mark a box as changed by hand. A copy stops being a copy (see Rect.copyOf);
+ * a match stays in its group but is no longer the search's to replace.
+ */
 function madeOwn(r: Rect): Rect {
   const { copyOf: _copyOf, ...own } = r;
-  return own;
+  return own.found ? { ...own, adjusted: true } : own;
 }
 
 /**

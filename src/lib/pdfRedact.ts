@@ -43,6 +43,7 @@ import {
   MAX_STAGE,
   THUMB,
   bakeRegions,
+  contains,
   copyRegions,
   createRegionEditor,
   plural,
@@ -787,10 +788,22 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     while (!editor.isIdle()) await raf();
 
     // Searching again for the same thing re-finds it rather than doubling up.
-    for (const pg of pages) {
-      pg.regions = pg.regions.filter((r) => !(r.found && keys.has(r.found)));
+    // Only on the pages this search got to, or stopping it early would uncover
+    // the rest, and never a box someone has since adjusted to cover more.
+    for (const pg of pages.slice(0, searched)) {
+      pg.regions = pg.regions.filter(
+        (r) => !(r.found && !r.adjusted && keys.has(r.found)),
+      );
     }
-    for (const { page, rects } of added) pages[page].regions.push(...rects);
+    for (const { page, rects } of added) {
+      const here = pages[page].regions;
+      const kept = here.filter((r) => r.adjusted);
+      here.push(
+        ...rects.filter(
+          (r) => !kept.some((k) => k.found === r.found && contains(k, r)),
+        ),
+      );
+    }
 
     finding = false;
     stopFind = false;
