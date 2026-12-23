@@ -60,6 +60,34 @@ function listOf(items: (string | number)[]): string {
 const onPages = (pages: number[]) =>
   `${pages.length === 1 ? "page" : "pages"} ${listOf(pages)}`;
 
+/**
+ * Which document properties a file has, by kind and never by value. Nearly
+ * every PDF names the software that made it and a date, including a copy
+ * redacted here, so an author is only mentioned when there is one.
+ */
+const PROPERTY_KINDS: [labels: string[], kind: string][] = [
+  [["Title"], "a title"],
+  [["Author"], "the author"],
+  [["Subject"], "a subject"],
+  [["Keywords"], "keywords"],
+  [["Made with", "Converted by"], "the software that made it"],
+  [["Created", "Last changed"], "dates"],
+  [["Edit history"], "an edit history"],
+];
+function propertyKinds(props: { label: string; value: string }[]): string[] {
+  const held = new Set(
+    props.filter((p) => p.value.trim()).map((p) => p.label),
+  );
+  const out: string[] = [];
+  for (const [labels, kind] of PROPERTY_KINDS) {
+    // delete() on every label, so what is left over is only the unknown ones.
+    if (labels.filter((l) => held.delete(l)).length) out.push(kind);
+  }
+  // A custom property's name comes from the file, so it isn't repeated.
+  if (held.size) out.push("other details");
+  return out;
+}
+
 /** What one kind of finding means, in words that give nothing away. */
 function describe(kind: CoverKind, n: number): string {
   const places = n === 1 ? "one place" : `${n} places`;
@@ -340,7 +368,8 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
         out.push(
           `${f.updates === 1 ? "an earlier saved version" : `${f.updates} earlier saved versions`}, which can still hold whatever was removed later`,
         );
-      if (f.props.length) out.push("document properties, such as the author");
+      const props = propertyKinds(f.props);
+      if (props.length) out.push(`document properties (${listOf(props)})`);
       if (f.comments.count) out.push("names on comments");
       if (f.attachments.length) out.push("attached files");
       return out;

@@ -427,6 +427,29 @@ test("mentions earlier versions and properties without quoting them", async ({
   await expect(also).toContainText("document properties");
 });
 
+test("names the properties a file has, and an author only when there is one", async ({
+  page,
+}) => {
+  const also = page.locator('[data-el="cr-also-text"]');
+  // What a freshly made PDF holds: the software and dates, and nobody's name.
+  const plain = await build(() => {});
+  const named = await build((doc) => doc.setAuthor("Quentin Quillfeather"));
+  await openTool(page, PATH);
+  await runCheck(page, plain);
+  await expect(also).toHaveText(
+    "This file carries document properties (the software that made it and dates).",
+  );
+  await expect(also).not.toContainText(/author/i);
+
+  await page.locator('[data-el="another-btn"]').click();
+  await runCheck(page, named);
+  await expect(also).toHaveText(
+    "This file carries document properties (the author, the software that made it and dates).",
+  );
+  // By kind only: the value stays in the file.
+  expect(await page.content()).not.toContain("Quillfeather");
+});
+
 test("opens a locked file, and says what it couldn't look at", async ({
   page,
 }) => {
