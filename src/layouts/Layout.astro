@@ -13,6 +13,11 @@ const { title, description, canonicalUrl, ogImage, lang = 'en', noindex = false 
 const canonical = canonicalUrl ?? Astro.url.href;
 const twitterCard = ogImage ? 'summary_large_image' : 'summary';
 const ogLocale = lang === 'es' ? 'es_ES' : 'en_US';
+const skip = lang === 'es' ? 'Saltar al contenido' : 'Skip to content';
+const noScript =
+  lang === 'es'
+    ? 'JavaScript está desactivado, así que la herramienta no puede funcionar. Puedes leer la página y seguir sus enlaces.'
+    : "JavaScript is off, so the tools and the tool search can't run. You can still read every page and follow its links.";
 ---
 <!doctype html>
 <html lang={lang}>
@@ -36,8 +41,20 @@ const ogLocale = lang === 'es' ? 'es_ES' : 'en_US';
   <meta name="twitter:description" content={description} />
   {ogImage && <meta name="twitter:image" content={new URL(ogImage, Astro.site).href} />}
   <slot name="head" />
+  <noscript>
+    <style is:inline>
+      /* The menu button and the search can't work, so show the links and drop the box. */
+      .nav-toggle, .search-wrap { display: none !important; }
+      .hdr-in { flex-wrap: wrap; padding-block: 8px; }
+      .hdr .nav-links { display: flex !important; position: static; flex-direction: row; flex-wrap: wrap; gap: 0 18px; padding: 0; border: 0; box-shadow: none; }
+      .hdr .nav-links .nav-link { min-height: 40px; border: 0; font-size: 14px; }
+    </style>
+  </noscript>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">{skip}</a>
+  {/* Styled in global.css: shown on tool pages and the directory, not on guides. */}
+  <noscript><p class="noscript">{noScript}</p></noscript>
   <slot />
 </body>
 </html>

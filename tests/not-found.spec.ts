@@ -23,7 +23,10 @@ test("an unknown page is a 404 with a way back, not the home page", async ({
   );
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   await page.getByRole("link", { name: "See all tools" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/#tools$/);
+  await expect(
+    page.getByRole("heading", { name: "Choose a tool" }),
+  ).toBeInViewport();
 });
 
 test("a missing build asset is a 404, never HTML with a 200", async ({

@@ -6,6 +6,13 @@
    maps the previous token names onto the v4 values so existing pages
    restyle without edits. CSS var() resolves lazily, so aliases defined
    once here pick up the dark-mode overrides of the tokens they reference.
+
+   Type: 16px for anything you operate or read at length, 14px for
+   supporting text, 13px lowercase mono for file-format labels.
+   Space: multiples of 4px. Corners: 7, 11 or 15px.
+
+   Pages drawn from someone's document (previews, the homepage example) keep
+   their own colours: paper is white in both themes.
    ============================================================ */
 
 /* ---- Theme tokens ---- */
@@ -17,16 +24,18 @@
   --surface-raised: #fafbf9;
   --text: #202521;
   --text-soft: #5e6962;
-  --text-faint: #667169;
+  --text-faint: #626d65;
+  /* Quiet: separates one thing from the next. */
   --border: #d9dfda;
-  --border-strong: #bbc6be;
+  /* The edge of anything you can operate: 3:1 or better on every surface. */
+  --border-strong: #7a877e;
   --accent: #176b4a;
   --accent-hover: #10583c;
   --accent-soft: #e7f2eb;
   --success: #176b4a;
   --danger: #b63838;
   --danger-soft: #faecec;
-  --focus: rgba(23, 107, 74, 0.36);
+  --focus: var(--accent);
   --button-text: #ffffff;
   --shadow:
     0 16px 38px rgba(30, 45, 35, 0.08), 0 2px 5px rgba(30, 45, 35, 0.04);
@@ -66,7 +75,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     color-scheme: dark;
     --page: #141814;
     --surface: #1c211d;
@@ -76,40 +85,17 @@
     --text-soft: #a9b3ac;
     --text-faint: #929d95;
     --border: #323a33;
-    --border-strong: #4a554c;
+    --border-strong: #758378;
     --accent: #55c28b;
     --accent-hover: #72d6a2;
     --accent-soft: rgba(85, 194, 139, 0.13);
     --success: #55c28b;
     --danger: #f07979;
     --danger-soft: rgba(240, 121, 121, 0.12);
-    --focus: rgba(85, 194, 139, 0.45);
     --button-text: #102118;
     --shadow: 0 18px 42px rgba(0, 0, 0, 0.32), 0 2px 5px rgba(0, 0, 0, 0.28);
     --shadow-small: 0 2px 7px rgba(0, 0, 0, 0.26);
   }
-}
-[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #141814;
-  --surface: #1c211d;
-  --surface-soft: #242b25;
-  --surface-raised: #202620;
-  --text: #eef2ee;
-  --text-soft: #a9b3ac;
-  --text-faint: #929d95;
-  --border: #323a33;
-  --border-strong: #4a554c;
-  --accent: #55c28b;
-  --accent-hover: #72d6a2;
-  --accent-soft: rgba(85, 194, 139, 0.13);
-  --success: #55c28b;
-  --danger: #f07979;
-  --danger-soft: rgba(240, 121, 121, 0.12);
-  --focus: rgba(85, 194, 139, 0.45);
-  --button-text: #102118;
-  --shadow: 0 18px 42px rgba(0, 0, 0, 0.32), 0 2px 5px rgba(0, 0, 0, 0.28);
-  --shadow-small: 0 2px 7px rgba(0, 0, 0, 0.26);
 }
 
 /* ---- Reset ---- */
@@ -147,10 +133,41 @@ a {
 button {
   font-family: inherit;
 }
+/* Solid and set off from the edge, so it shows against any fill. */
 :focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-  border-radius: var(--r-xs);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Some widgets draw focus as a shadow, which forced colours remove. Targets of
+   a scripted focus (tabindex -1) are left out: they aren't controls. */
+@media (forced-colors: active) {
+  :focus-visible:not([tabindex="-1"]) {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+  .bar > i {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+/* First in the tab order on every page; on screen only while it has focus. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 40;
+  padding: 12px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--accent-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 /* ---- Layout ---- */
@@ -206,7 +223,7 @@ button {
   gap: 30px;
 }
 .nav a {
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--text-2);
   transition: color 0.15s;
@@ -219,11 +236,11 @@ button {
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-pill);
 }
 .lang-switch .lang-opt {
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-2);
   transition: color 0.15s;
@@ -236,7 +253,7 @@ button {
   font-weight: 600;
 }
 .lang-switch .lang-sep {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--text-3);
 }
 .nav-links {
@@ -255,13 +272,13 @@ button {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 40px;
-    padding: 0 14px;
-    border: 1px solid var(--border);
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--border-strong);
     border-radius: var(--r-pill);
     background: var(--surface);
     color: var(--text);
-    font: 500 14px/1 var(--sans);
+    font: 500 16px/1 var(--sans);
     cursor: pointer;
   }
   .nav-toggle-icon .bar {
@@ -274,7 +291,6 @@ button {
       opacity 0.18s;
   }
   .hdr.is-open .nav-toggle {
-    border-color: var(--border-strong);
     background: var(--surface-soft);
   }
   .hdr.is-open .bar-1 {
@@ -325,6 +341,22 @@ button {
   }
 }
 
+/* ---- JavaScript is off (Layout's noscript) ---- */
+.noscript {
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+  text-wrap: pretty;
+}
+/* A guide has nothing to run, so there's nothing to explain. */
+body:not(:has(.widget, .tool-finder)) .noscript {
+  display: none;
+}
+
 /* ---- Trust note (single privacy banner, stated once per page) ---- */
 .trust {
   width: fit-content;
@@ -332,15 +364,15 @@ button {
   margin: 16px auto 0;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 11px 14px;
+  gap: 8px;
+  padding: 8px 12px;
   border-radius: var(--radius);
   background: var(--accent-soft);
   border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
   color: var(--text-soft);
   font-family: var(--sans);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 20px;
   text-align: left;
 }
 .trust svg {
@@ -362,14 +394,14 @@ button {
 .btn {
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 16px;
   height: 48px;
-  padding: 0 22px;
+  padding: 0 20px;
   border-radius: var(--r-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   cursor: pointer;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -382,9 +414,6 @@ button {
 }
 .btn:active {
   transform: translateY(1px);
-}
-.btn:focus-visible {
-  box-shadow: 0 0 0 3px var(--ring);
 }
 .btn svg {
   flex: 0 0 auto;
@@ -415,7 +444,6 @@ button {
 }
 .btn-lg {
   height: 56px;
-  font-size: 16px;
   padding: 0 28px;
   border-radius: var(--r-md);
 }
@@ -428,25 +456,22 @@ button {
   cursor: pointer;
   font-family: var(--font-body);
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 16px;
   color: var(--accent-text);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 4px;
+  gap: 8px;
+  padding: 8px 4px;
   border-radius: var(--r-xs);
 }
 .btn-link:hover {
   text-decoration: underline;
 }
-.btn-link:focus-visible {
-  box-shadow: 0 0 0 3px var(--ring);
-}
 
 /* ---- Hero ---- */
 .eyebrow {
   display: inline-block;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent-text);
 }
@@ -498,7 +523,7 @@ h1.hero-h {
 }
 .sec-desc {
   color: var(--text-2);
-  font-size: 15.5px;
+  font-size: 16px;
   margin: 8px 0 0;
 }
 .tool-grid {
@@ -523,8 +548,8 @@ h1.hero-h {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 20px 44px 20px 22px;
+  gap: 4px;
+  padding: 20px 44px 20px 20px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
@@ -532,9 +557,6 @@ h1.hero-h {
 }
 .tool-card:hover {
   border-color: var(--border-strong);
-}
-.tool-card:focus-visible {
-  box-shadow: 0 0 0 3px var(--ring);
 }
 /* Card icons are kept in the markup but not shown: a pastel icon tile on
    every card read as template decoration. */
@@ -544,7 +566,7 @@ h1.hero-h {
 .tool-name {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 16.5px;
+  font-size: 16px;
   letter-spacing: -0.015em;
   margin: 0;
 }
@@ -563,7 +585,7 @@ h1.hero-h {
 }
 .chip {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-3);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -603,7 +625,7 @@ h1.hero-h {
   border-radius: var(--r-lg);
 }
 .step-n {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent-text);
 }
@@ -650,7 +672,7 @@ h1.hero-h {
   width: 38px;
   height: 38px;
   flex: 0 0 auto;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--border);
   display: flex;
@@ -661,12 +683,12 @@ h1.hero-h {
 .band-item h4 {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 15.5px;
+  font-size: 16px;
   margin: 2px 0 4px;
 }
 .band-item p {
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: 14px;
   margin: 0;
   line-height: 1.5;
 }
@@ -739,7 +761,7 @@ h1.hero-h {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-3);
 }
 .crumb a:hover {
@@ -748,7 +770,12 @@ h1.hero-h {
 /* Tool page — two-column hero + widget layout */
 .tool-section {
   background: var(--bg);
-  padding: 48px 0 72px;
+  padding: 32px 0 64px;
+}
+@media (max-width: 640px) {
+  .tool-section {
+    padding: 20px 0 48px;
+  }
 }
 /* Stacked, centered tool hero: title section on top, converter below it. */
 .tool-split {
@@ -757,7 +784,7 @@ h1.hero-h {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 16px;
 }
 .tool-split > * {
   min-width: 0;
@@ -793,8 +820,8 @@ h1.hero-h {
 .tool-features li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 15px;
+  gap: 8px;
+  font-size: 16px;
   color: var(--text-2);
 }
 .tool-features li::before {
@@ -820,13 +847,15 @@ h1.hero-h {
   font-weight: 600;
   letter-spacing: -0.03em;
   font-size: clamp(30px, 5vw, 44px);
-  margin: 18px 0 0;
-  line-height: 1.05;
+  margin: 8px 0 0;
+  /* Whole pixels at the full size (44/48), here and in .trust: a fraction would
+     carry down the page and put the document previews between two pixels. */
+  line-height: calc(1em + 4px);
 }
 .tool-hero p {
   color: var(--text-2);
-  font-size: 17px;
-  margin: 14px 0 22px;
+  font-size: 16px;
+  margin: 8px 0 0;
   max-width: min(34em, 100%);
 }
 
@@ -836,14 +865,19 @@ h1.hero-h {
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-lg);
-  padding: 22px;
+  padding: 20px;
+}
+@media (max-width: 640px) {
+  .widget {
+    padding: 16px;
+  }
 }
 .widget-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 4px 6px 18px;
+  margin: 0 4px 16px;
 }
 .widget-head .wt {
   display: flex;
@@ -852,16 +886,17 @@ h1.hero-h {
 }
 .fmt-pill {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
+  text-transform: lowercase;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--text-2);
 }
 .fmt-pill .from,
 .fmt-pill .to {
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: var(--r-xs);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -878,7 +913,7 @@ h1.hero-h {
   border: 2px dashed var(--border-strong);
   border-radius: var(--r-lg);
   background: var(--surface-2);
-  padding: 52px 28px;
+  padding: 28px 20px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -896,30 +931,32 @@ h1.hero-h {
   border-color: var(--accent);
   background: var(--accent-weak);
 }
+/* Kept in the markup but not shown, like .tool-ic: the tile pushed the button
+   and the limits down the page and said nothing they don't. */
 .dz-icon {
-  width: 66px;
-  height: 66px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-  box-shadow: var(--shadow-sm);
-  margin-bottom: 10px;
+  display: none;
+}
+/* Choosing a file is the one thing to do here, so it looks like it. */
+.dropzone .btn-secondary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--button-text);
+  box-shadow: none;
+}
+.dropzone .btn-secondary:hover {
+  background: var(--accent-press);
 }
 .dz-title {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 19px;
+  font-size: 18px;
   letter-spacing: -0.01em;
   margin: 0;
   max-width: 100%;
 }
 .dz-or {
   color: var(--text-3);
-  font-size: 13px;
+  font-size: 14px;
   margin: 2px 0;
 }
 /* On a touch screen there is nothing to drag from, so "Drag & drop … or"
@@ -931,15 +968,15 @@ h1.hero-h {
     display: none;
   }
   .dropzone {
-    padding-block: 32px;
+    padding-block: 28px;
   }
 }
 .dz-hint {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-3);
+  font-size: 14px;
+  color: var(--text-2);
   max-width: 100%;
-  margin-top: 12px;
+  margin: 8px 0 0;
+  text-wrap: pretty;
 }
 .widget-foot {
   display: flex;
@@ -948,8 +985,7 @@ h1.hero-h {
   gap: 9px;
   margin-top: 16px;
   color: var(--text-2);
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 14px;
 }
 .widget-foot svg {
   color: var(--accent);
@@ -974,16 +1010,16 @@ h1.hero-h {
   width: 46px;
   height: 46px;
   flex: 0 0 auto;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--accent-weak);
   color: var(--accent-text);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
 }
 .file-thumb.done {
   background: var(--success-weak);
@@ -993,7 +1029,7 @@ h1.hero-h {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 9px;
+  border-radius: var(--radius);
   display: block;
 }
 .file-meta {
@@ -1002,14 +1038,13 @@ h1.hero-h {
 }
 .file-name {
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .file-sub {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-3);
   margin-top: 3px;
 }
@@ -1033,7 +1068,7 @@ h1.hero-h {
   max-height: 420px;
   width: auto;
   height: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-small);
   box-shadow: 0 0 0 1px var(--border-strong);
 }
 .icon-btn {
@@ -1068,8 +1103,8 @@ h1.hero-h {
 .opt {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 13.5px;
+  gap: 8px;
+  font-size: 14px;
   color: var(--text-2);
 }
 .opt[hidden] {
@@ -1084,13 +1119,12 @@ h1.hero-h {
   width: 132px;
   height: 5px;
   border-radius: 3px;
-  background: var(--surface-3);
-  outline: none;
+  background: var(--border-strong);
 }
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--accent);
   cursor: pointer;
@@ -1098,8 +1132,8 @@ h1.hero-h {
   box-shadow: var(--shadow-sm);
 }
 .slider::-moz-range-thumb {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--accent);
   cursor: pointer;
@@ -1108,7 +1142,7 @@ h1.hero-h {
 }
 .opt .val {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--text);
   min-width: 38px;
 }
@@ -1158,17 +1192,17 @@ h1.hero-h {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* Still a ring, no longer turning. The text beside it carries the progress. */
   .spinner {
-    animation-duration: 2.4s;
+    animation: none;
   }
 }
 .proc-row .pt {
   font-weight: 600;
-  font-size: 15px;
+  font-size: 16px;
 }
 .proc-row .ps {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-3);
   margin-top: 2px;
 }
@@ -1188,10 +1222,9 @@ h1.hero-h {
 .proc-pct {
   display: flex;
   justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-3);
-  margin-top: 9px;
+  margin-top: 8px;
 }
 
 /* ---------------------------------------------------------------
@@ -1226,7 +1259,7 @@ h1.hero-h {
   display: none;
 }
 .proc-cancel-note {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-3);
 }
 
@@ -1256,52 +1289,43 @@ h1.hero-h {
 .pw-title {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: -0.01em;
 }
 .pw-msg {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--text-2);
   min-height: 2.6em;
 }
 .pw-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-2);
 }
 .pw-input {
-  height: 40px;
+  height: 48px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
   background: var(--surface);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 14px;
-}
-.pw-input:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--ring);
+  font-size: 16px;
 }
 
 /* Small select used for output quality/DPI. */
 .qsel {
-  height: 32px;
+  height: 40px;
   padding: 0 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
   background: var(--surface);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 16px;
   cursor: pointer;
-}
-.qsel:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .btn-primary:disabled {
@@ -1333,7 +1357,7 @@ h1.hero-h {
   letter-spacing: -0.01em;
 }
 .result-head .rs {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-2);
   margin-top: 1px;
 }
@@ -1371,10 +1395,10 @@ h1.hero-h {
 }
 .err-head .es code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   padding: 1px 6px;
   color: var(--text);
 }
@@ -1412,15 +1436,15 @@ h1.hero-h {
   font-weight: 600;
   margin-bottom: 6px;
 }
-.howto-step h4 {
+.howto-step :is(h3, h4) {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 15.5px;
+  font-size: 16px;
   margin: 0 0 6px;
 }
 .howto-step p {
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: 14px;
   margin: 0;
   line-height: 1.5;
 }
@@ -1445,7 +1469,7 @@ h1.hero-h {
   gap: 16px;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 16.5px;
+  font-size: 16px;
   letter-spacing: -0.01em;
   cursor: pointer;
   list-style: none;
@@ -1463,7 +1487,7 @@ details[open] .faq-q .pm {
 }
 .faq-a {
   color: var(--text-2);
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.6;
   margin: 12px 0 0;
   max-width: 64ch;
@@ -1479,7 +1503,7 @@ details[open] .faq-q .pm {
   margin: 18px 0 0;
   padding-left: 1.3em;
   color: var(--text-2);
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.65;
 }
 .check-list li + li {
@@ -1492,7 +1516,7 @@ details[open] .faq-q .pm {
   font-family: var(--font-mono);
   font-size: 0.88em;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   background: var(--surface-soft);
   border: 1px solid var(--border);
   overflow-wrap: anywhere;
@@ -1539,8 +1563,8 @@ details[open] .faq-q .pm {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 14px;
-  font-size: 13px;
+  padding: 12px 16px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-2);
   cursor: pointer;
@@ -1587,14 +1611,14 @@ details[open] .faq-q .pm {
 }
 .meta-key {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   flex: 0 0 auto;
 }
 .meta-val {
   color: var(--text-3);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   word-break: break-all;
   text-align: right;
   text-decoration: line-through;
@@ -1602,7 +1626,7 @@ details[open] .faq-q .pm {
 }
 .meta-empty {
   padding: 12px 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-3);
   text-align: center;
 }
@@ -1612,96 +1636,99 @@ details[open] .faq-q .pm {
    converter refinements (quality/error/done/batch), format hub
    ============================================================ */
 
-/* ---- Homepage tool directory (grouped rows) ---- */
+/* ---- Homepage tool directory (grouped rows, from src/data/tools.ts) ---- */
 .tool-finder {
-  padding: 8px 0 24px;
+  padding-block: 8px 48px;
 }
 .finder-top {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 22px;
-}
-.finder-top h2 {
-  margin: 0 0 5px;
-  font-size: 23px;
-  letter-spacing: -0.02em;
-}
-.finder-top p {
-  margin: 0;
-  color: var(--text-soft);
+  margin-bottom: 20px;
 }
 .search-wrap {
   width: min(100%, 330px);
 }
 .search-wrap label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   color: var(--text-soft);
-  font-size: 13px;
+  font-size: 14px;
 }
 .search-wrap input {
   width: 100%;
-  height: 43px;
-  padding: 0 13px;
+  height: 48px;
+  padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-small);
   background: var(--surface);
   color: var(--text);
+  font: 16px var(--sans);
 }
 .groups {
   display: grid;
-  gap: 26px;
+  gap: 12px;
 }
 .tool-group h3 {
-  margin: 0 0 9px;
-  color: var(--text-soft);
-  font-size: 14px;
-  font-weight: 670;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+section.tool-group {
+  margin-bottom: 12px;
+}
+section.tool-group > h3 {
+  margin-bottom: 8px;
 }
 .tool-list {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow-small);
 }
 .tool-row {
   display: grid;
-  grid-template-columns: 132px minmax(170px, 220px) 1fr auto;
-  gap: 18px;
+  grid-template-columns: 136px minmax(170px, 230px) 1fr auto;
+  gap: 16px;
   align-items: center;
-  min-height: 66px;
-  padding: 12px 17px;
-  border-bottom: 1px solid var(--border);
+  min-height: 56px;
+  padding: 8px 16px;
   text-decoration: none;
 }
-.tool-row:last-child {
-  border-bottom: 0;
+.tool-row + .tool-row,
+.tool-row + .tool-more,
+.tool-more > summary + .tool-row {
+  border-top: 1px solid var(--border);
 }
-.tool-row:hover {
+/* The search hides these with the attribute, which `display: grid` would beat. */
+.tool-row[hidden],
+.tool-group[hidden],
+.tool-more[hidden] {
+  display: none;
+}
+.tool-row:hover,
+.tool-more > summary:hover {
   background: var(--surface-soft);
 }
 .format-label {
-  font: 600 11px/1.2 var(--mono);
-  color: var(--accent);
+  color: var(--text-soft);
+  font: 13px/1.3 var(--mono);
   white-space: nowrap;
 }
-.tool-row .tool-name {
+.tool-row .tool-name,
+.tool-more .tool-name {
   font-family: var(--sans);
-  font-weight: 680;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 0;
 }
-.tool-description {
+.tool-description,
+.tool-hint {
   color: var(--text-soft);
   font-size: 14px;
 }
 .tool-row .tool-arrow {
   position: static;
-  top: auto;
-  right: auto;
   color: var(--text-faint);
   font-size: 20px;
 }
@@ -1709,40 +1736,72 @@ details[open] .faq-q .pm {
   color: var(--accent);
   transform: translateX(2px);
 }
+.tool-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 56px;
+  padding: 8px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.tool-more > summary::-webkit-details-marker {
+  display: none;
+}
+/* Their list clips what overflows, focus outlines included. */
+.tool-row:focus-visible,
+.tool-more > summary:focus-visible {
+  outline-offset: -3px;
+}
+.tool-chevron {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--text-faint);
+}
+details[open] > summary > .tool-chevron {
+  transform: rotate(180deg);
+}
+.finder-status {
+  margin: 0 0 14px;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+.finder-status:empty {
+  margin: 0;
+}
 .no-results {
-  padding: 32px;
-  text-align: center;
+  padding: 8px 0 32px;
   color: var(--text-soft);
 }
+.no-results p {
+  margin: 0 0 16px;
+}
+.no-results p > a,
+.suggest a {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.suggest {
+  margin: 22px 0 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}
 
-/* ---- 4-column SEO footer ---- */
+/* ---- Footer columns: redaction listed, the rest folded by group ---- */
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.1fr 1.9fr 1.1fr 1.1fr;
-  gap: 36px;
-  padding-bottom: 30px;
+  grid-template-columns: 1.3fr 1fr 1.2fr 0.8fr;
+  gap: 32px;
+  padding-bottom: 32px;
 }
 .footer-grid--es {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-}
-/* The converter list flows into two balanced sub-columns to stay compact.
-   (Multi-column needs a block container; double the class to outrank the
-   later `.footer-column nav { display: grid }` rule.) */
-.footer-column.footer-column--tools nav {
-  display: block;
-  columns: 2;
-  column-gap: 30px;
-}
-.footer-column.footer-column--tools nav a {
-  display: block;
-  margin-bottom: 8px;
-  break-inside: avoid;
 }
 .footer-brand {
   max-width: 270px;
 }
 .footer-brand .brand {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .footer-brand p {
   margin: 0;
@@ -1758,48 +1817,51 @@ details[open] .faq-q .pm {
 .footer-brand p a:hover {
   color: var(--text);
 }
-.footer-column h5 {
-  margin: 2px 0 10px;
+.footer-column h2 {
+  margin: 0 0 8px;
   color: var(--text);
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 680;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: 14px;
+  font-weight: 600;
 }
-.footer-column nav {
+.footer-column nav,
+.footer-links {
   display: grid;
-  gap: 8px;
+}
+.footer-column a,
+.footer-column summary {
+  padding: 4px 0;
+  color: var(--text-soft);
+  font-size: 14px;
 }
 .footer-column a {
   width: fit-content;
-  color: var(--text-soft);
-  font-size: 13px;
-  text-decoration: none;
 }
 .footer-column a:hover {
   color: var(--text);
   text-decoration: underline;
 }
-.footer-bottom {
+.footer-column summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 18px;
+  gap: 8px;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+.footer-column summary::-webkit-details-marker {
+  display: none;
+}
+.footer-column summary:hover {
+  color: var(--text);
+}
+.footer-links {
+  padding: 0 0 8px 12px;
+}
+.footer-bottom {
+  padding-top: 16px;
   border-top: 1px solid var(--border);
   color: var(--text-faint);
-  font-size: 13px;
-}
-.footer-bottom .footer-nav {
-  display: flex;
-  gap: 18px;
-}
-.footer-bottom a {
-  color: var(--text-soft);
-}
-.footer-bottom a:hover {
-  color: var(--text);
+  font-size: 14px;
 }
 
 /* ---- Quality control (labelled slider) ---- */
@@ -1829,14 +1891,14 @@ details[open] .faq-q .pm {
   justify-content: space-between;
   margin-top: 4px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* ---- Error "Technical details" disclosure ---- */
 .support-details {
   margin-top: 12px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 14px;
 }
 .support-details summary {
   width: fit-content;
@@ -1848,17 +1910,17 @@ details[open] .faq-q .pm {
   margin-top: 8px;
   padding: 4px 7px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   background: var(--surface-soft);
   color: var(--text-faint);
-  font: 12px/1.4 var(--mono);
+  font: 13px/1.4 var(--mono);
 }
 
 /* Error reassurance line */
 .help-text {
-  margin-top: 10px;
+  margin-top: 12px;
   color: var(--text-faint);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* ---- Batch file list (bounded scroll) ---- */
@@ -1871,7 +1933,7 @@ details[open] .faq-q .pm {
 .batch-summary {
   margin-top: 12px;
   color: var(--text-soft);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* ---- Grouped format hub (e.g. JPEG XL) ---- */
@@ -1945,25 +2007,51 @@ details[open] .faq-q .pm {
   }
   .search-wrap {
     width: 100%;
-    margin-top: 14px;
+    margin-top: 12px;
   }
+  /* The name says the format, so a phone row is a name and one line under it. */
   .tool-row {
-    grid-template-columns: 105px 1fr auto;
-    gap: 8px 12px;
-    padding: 14px;
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+  }
+  .tool-row .format-label {
+    display: none;
   }
   .tool-row .tool-description {
-    grid-column: 1 / -1;
+    grid-column: 1;
+  }
+  .tool-row .tool-arrow {
+    grid-area: 1 / 2 / span 2;
+  }
+  .tool-more > summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .tool-more > summary .tool-hint {
+    grid-column: 1;
+  }
+  .tool-more > summary .tool-chevron {
+    grid-area: 1 / 2 / span 2;
   }
   .footer-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 30px 22px;
+    gap: 24px 20px;
   }
   .footer-brand {
     grid-column: 1 / -1;
+    max-width: none;
   }
-  .footer-column--tools {
+  .footer-column--more {
     grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .footer-column a,
+  .footer-column summary {
+    padding: 8px 0;
+  }
+  .footer-column summary {
+    width: auto;
+    justify-content: space-between;
   }
   .file-list {
     max-height: 380px;
@@ -1974,16 +2062,13 @@ details[open] .faq-q .pm {
   }
 }
 
-@media (max-width: 480px) {
-  .footer-grid {
-    grid-template-columns: 1fr;
-  }
-  .footer-brand {
-    grid-column: auto;
-  }
-  .footer-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+/* Last, so it wins over the transitions declared above. */
+@media (prefers-reduced-motion: reduce) {
+  .bar > i,
+  .btn,
+  .faq-q .pm,
+  .meta-chevron,
+  .tool-arrow {
+    transition: none;
   }
 }
