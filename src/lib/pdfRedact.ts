@@ -144,6 +144,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const fileInput = q<HTMLInputElement>('[data-el="file-input"]');
   const browseBtn = q('[data-el="browse-btn"]');
   const dzTitle = q('[data-el="dz-title"]');
+  /** Only on the pages that offer the example. */
+  const exampleBtn = root.querySelector<HTMLButtonElement>(
+    '[data-el="example-btn"]',
+  );
+  const exampleNote = root.querySelector<HTMLElement>(
+    '[data-el="example-note"]',
+  );
   const stage = q<HTMLCanvasElement>('[data-el="stage"]');
   const qualityInput = q<HTMLSelectElement>('[data-el="quality"]');
   const undoBtn = q<HTMLButtonElement>('[data-el="undo-btn"]');
@@ -502,7 +509,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     return f.type === "application/pdf" || /\.pdf$/i.test(f.name);
   }
 
-  async function acceptFile(file: File) {
+  async function acceptFile(file: File, example = false) {
+    if (exampleNote) exampleNote.hidden = !example;
     if (!isPdf(file)) {
       showError(
         "That isn't a PDF",
@@ -519,6 +527,37 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
     sourceFile = file;
     await openAndBuild();
+  }
+
+  /** Make the example here, then open it like any other file. */
+  async function openExample() {
+    procTitle.textContent = "Making the example";
+    procSub.textContent = "A two-page statement, made in your browser";
+    procMeter.hidden = true;
+    widgetTitle.textContent = "Opening…";
+    showPanel("processing");
+    let file: File;
+    try {
+      const { makeExampleStatement } = await loadPart(
+        () => import("./exampleStatement"),
+      );
+      file = await makeExampleStatement();
+    } catch (e) {
+      console.error("[redact-pdf] could not make the example", e);
+      if (e instanceof PartLoadError)
+        showError(
+          LOAD_FAILED_TITLE,
+          "The example is made by some code that didn't download. Check your connection, reload the page and try again.",
+          true,
+        );
+      else
+        showError(
+          "We couldn't make the example",
+          "Something went wrong in your browser. You can still use a PDF of your own.",
+        );
+      return;
+    }
+    await acceptFile(file, true);
   }
 
   /**
@@ -1711,6 +1750,15 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     dropLabel: "Drop to open your PDF",
     onFiles: (files) => void acceptFile(files[0]),
   });
+
+  if (exampleBtn) {
+    exampleBtn.addEventListener("click", (e) => {
+      // The area around it opens the file picker.
+      e.stopPropagation();
+      void openExample();
+    });
+    exampleBtn.disabled = false;
+  }
 
   updateHint();
 }

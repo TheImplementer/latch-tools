@@ -30,8 +30,10 @@ export interface Props {
   defaultStrength?: number;
   // PDF mode: which "Find and black out" options start ticked.
   findDefaults?: PatternKind[];
+  // PDF mode: offer a made-up statement to try it on. See lib/exampleStatement.
+  example?: boolean;
 }
-const { heading, defaultEffect, applyLabel, detect = null, mode = 'image', defaultStrength = 3, findDefaults = [] } = Astro.props;
+const { heading, defaultEffect, applyLabel, detect = null, mode = 'image', defaultStrength = 3, findDefaults = [], example = false } = Astro.props;
 const isPdf = mode === 'pdf';
 const detectLabel = detect === 'plate' ? 'Find plates' : 'Find faces';
 const detectNoun = detect === 'plate' ? 'plates' : 'faces';
@@ -82,6 +84,9 @@ const surface = isPdf ? 'page' : 'image';
         {isPdf ? 'Browse for a PDF' : 'Browse files'}
       </button>
       <p class="dz-hint" id="redact-dz-hint">{isPdf ? 'Accepts PDF · up to 150 pages, 100 MB' : 'Accepts JPEG, PNG, WebP · up to 30 images at once, 50 MB each'}</p>
+      <!-- Disabled until the tool can answer. Until then a click anywhere in
+           here opens the file picker; see EarlyFiles. -->
+      {isPdf && example && <button class="example-btn" type="button" data-el="example-btn" disabled>Try it with a made-up statement</button>}
     </div>
   </div>
 
@@ -113,6 +118,9 @@ const surface = isPdf ? 'page' : 'image';
        picture and the controls side by side; narrow screens just stack them. -->
   <div data-panel="editor" class="widget-state" hidden>
     <div class="redact-main">
+      {isPdf && example && (
+        <p class="example-note" data-el="example-note" hidden><strong>This is an example.</strong> Every detail is made up. Search for Robin Sample, then look at both pages.</p>
+      )}
       <div class="stage-bar">
         <!-- What a drag does. Radio buttons, so arrow keys and screen readers
              get the usual behaviour. -->
@@ -380,6 +388,40 @@ const surface = isPdf ? 'page' : 'image';
   .redact-stage-wrap.is-zoomed .redact-stage {
     flex: none;
     max-width: none;
+  }
+
+  /* Quiet, so that Browse stays the thing to press. */
+  .example-btn {
+    padding: 6px 10px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .example-btn:hover {
+    color: var(--text);
+  }
+  @media (max-width: 640px), (pointer: coarse) {
+    .example-btn {
+      min-height: 44px;
+    }
+  }
+  .example-note {
+    margin: 0 4px 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .example-note[hidden] {
+    display: none;
+  }
+  .example-note strong {
+    color: var(--text);
   }
 
   .lost-note {
