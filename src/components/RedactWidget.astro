@@ -363,7 +363,7 @@ const surface = isPdf ? 'page' : 'image';
     height: auto;
     max-height: 460px;
     object-fit: contain;
-    border-radius: 8px;
+    border-radius: var(--radius-small);
     box-shadow: 0 0 0 1px var(--border-strong);
     background: var(--surface);
     /* One finger draws. Two still zoom, so nobody is stuck on the page. */
@@ -489,14 +489,8 @@ const surface = isPdf ? 'page' : 'image';
     min-width: 6.9em;
     justify-content: center;
   }
-  .redact-stage:focus-visible {
-    box-shadow:
-      0 0 0 1px var(--border-strong),
-      0 0 0 3px var(--ring);
-  }
-
   .redact-hint {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-2);
     margin: 12px 4px 0;
     min-height: 2.6em;
@@ -575,7 +569,7 @@ const surface = isPdf ? 'page' : 'image';
     background: transparent;
     color: var(--text-2);
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     transition:
@@ -595,14 +589,11 @@ const surface = isPdf ? 'page' : 'image';
   .btn-icon-text[hidden] {
     display: none;
   }
-  .btn-icon-text:focus-visible {
-    box-shadow: 0 0 0 3px var(--ring);
-  }
 
   .copy-note {
     flex-basis: 100%;
     margin: -8px 0 0;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     color: var(--text-2);
   }
@@ -613,7 +604,7 @@ const surface = isPdf ? 'page' : 'image';
   /* PDF → image cross-link */
   .redact-switch {
     margin: 12px 4px 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-3);
   }
   .redact-switch a {
@@ -653,7 +644,7 @@ const surface = isPdf ? 'page' : 'image';
     justify-content: center;
     height: 34px;
     border-radius: calc(var(--r-md) - 3px);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-2);
     transition:
@@ -669,24 +660,17 @@ const surface = isPdf ? 'page' : 'image';
     box-shadow: 0 0 0 1px var(--border-strong);
   }
   .seg input:focus-visible + span {
-    box-shadow: 0 0 0 3px var(--ring);
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
   }
   .effect-note {
     margin: 8px 4px 0;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     color: var(--text-2);
   }
   .actions .btn[hidden] {
     display: none;
-  }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 
   /* ---- Focused editing ----
@@ -852,7 +836,7 @@ const surface = isPdf ? 'page' : 'image';
   }
   .done-status {
     margin: 10px 4px 0;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     color: var(--text-2);
     overflow-wrap: anywhere;
@@ -902,7 +886,7 @@ const surface = isPdf ? 'page' : 'image';
     display: none;
   }
   .result-preview :global(figcaption) {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-2);
   }
 
@@ -913,7 +897,7 @@ const surface = isPdf ? 'page' : 'image';
     align-items: center;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    padding: 12px 2px 4px;
+    padding: 12px 4px 4px;
     scrollbar-width: thin;
   }
   .filmstrip[hidden] {
@@ -964,10 +948,6 @@ const surface = isPdf ? 'page' : 'image';
   .filmstrip :global(.strip-item.is-active) {
     border-color: var(--accent);
     box-shadow: 0 0 0 2px var(--accent);
-  }
-  .filmstrip :global(.strip-item:focus-visible) {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--ring);
   }
   /* Page number, bottom-left. JS-created like the thumbnails themselves, so it
      needs :global — Astro's scoping attribute is only on server-rendered
@@ -1023,10 +1003,6 @@ const surface = isPdf ? 'page' : 'image';
   .strip-add:hover {
     color: var(--accent-text);
     border-color: var(--accent);
-  }
-  .strip-add:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--ring);
   }
 
   @media (prefers-reduced-motion: reduce) {

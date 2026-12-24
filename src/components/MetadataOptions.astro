@@ -93,7 +93,11 @@ const rows: { cat: string; title: string }[] = [
     background: var(--accent-soft);
   }
   .mf-row:has(.mf-check:focus-visible) {
-    box-shadow: 0 0 0 3px var(--ring);
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .mf-check:focus-visible {
+    outline: none;
   }
   .mf-fixed {
     cursor: default;
@@ -137,10 +141,8 @@ const rows: { cat: string; title: string }[] = [
   }
   .mf-tag {
     font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 600;
     padding: 2px 6px;
     border-radius: var(--r-pill);
     background: var(--surface-3);

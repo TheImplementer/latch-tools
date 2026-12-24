@@ -2,6 +2,8 @@
 // that survives forced colours, and no spinning for people who asked for none.
 
 import { expect, test, type Page } from "@playwright/test";
+import { makeTestPng, makeTextPdf } from "./fixtures";
+import { threeColourGif } from "./gif-fixtures";
 import { openTool } from "./helpers";
 
 /** WCAG contrast between two of global.css's colour tokens. */
@@ -72,9 +74,10 @@ for (const path of ["/base64-to-image/", "/image-to-base64/"]) {
     await box.evaluate((el) =>
       el.closest(".widget-state")!.removeAttribute("hidden"),
     );
-    await expect(box).toHaveCSS("box-shadow", "none");
+    await expect(box).toHaveCSS("outline-style", "none");
     await box.focus();
-    await expect(box).not.toHaveCSS("box-shadow", "none");
+    await expect(box).toHaveCSS("outline-style", "solid");
+    await expect(box).toHaveCSS("outline-offset", "2px");
   });
 }
 
@@ -94,23 +97,175 @@ test("a long result title doesn't squash the badge beside it", async ({
   expect(badge.width).toBe(40);
 });
 
-test("forced colours keep a focus outline on a widget that draws its own", async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName === "webkit", "Safari has no forced-colours mode");
-  await page.emulateMedia({ forcedColors: "active" });
-  await page.goto("/resize-image/");
-  // This page's scoped styles say `outline: none` and use a shadow instead.
-  const stops = await page.locator("button, input, select, a").count();
-  for (let i = 0; i < Math.min(stops, 20); i++) {
-    await page.keyboard.press("Tab");
-    const width = await page.evaluate(() => {
-      const s = getComputedStyle(document.activeElement!);
+/**
+ * How wide an outline shows for whatever has focus. A radio or tick box that
+ * can't be seen has to show it on its label, or on the text beside it.
+ */
+const outlineOfFocus = (page: Page) =>
+  page.evaluate(() => {
+    const width = (el: Element | null) => {
+      if (!el || getComputedStyle(el).opacity === "0") return 0;
+      const s = getComputedStyle(el);
       return s.outlineStyle === "none" ? 0 : parseFloat(s.outlineWidth);
+    };
+    const at = document.activeElement!;
+    const drawn = [at];
+    if (at.matches("input")) {
+      if (at.nextElementSibling) drawn.push(at.nextElementSibling);
+      if (at.closest("label")) drawn.push(at.closest("label")!);
+    }
+    return {
+      what: at.outerHTML.slice(0, 120),
+      radio: at.matches('input[type="radio"]'),
+      width: Math.max(...drawn.map(width)),
+    };
+  });
+
+const pdf = async () => ({
+  name: "two.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from(await makeTextPdf(2)),
+});
+/** Each with its controls up, and how many of its radios Tab should reach. */
+const FOCUS: { name: string; radios: number; open(page: Page): Promise<void> }[] = [
+  {
+    name: "resize-image",
+    radios: 0,
+    async open(page) {
+      await openTool(page, "/resize-image/");
+      await page.locator("#file-input").setInputFiles({
+        name: "a.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(makeTestPng(60, 40)),
+      });
+      await page.locator("#preset-select").selectOption("custom");
+    },
+  },
+  {
+    name: "the redaction editor",
+    radios: 1,
+    async open(page) {
+      await openTool(page, "/redact-pdf/");
+      await page.locator('[data-el="file-input"]').setInputFiles(await pdf());
+      await expect(page.locator('[data-panel="editor"]')).toBeVisible();
+    },
+  },
+  {
+    name: "the sign editor",
+    radios: 0,
+    async open(page) {
+      await openTool(page, "/sign-pdf/");
+      await page.locator('[data-el="file-input"]').setInputFiles(await pdf());
+      await expect(page.locator('[data-panel="editor"]')).toBeVisible();
+    },
+  },
+  {
+    name: "the signature maker",
+    radios: 2,
+    async open(page) {
+      await openTool(page, "/sign-pdf/");
+      await page.locator('[data-el="file-input"]').setInputFiles(await pdf());
+      await page.locator('[data-el="create-btn"]').click();
+      await expect(page.locator('[data-el="sig-dialog"]')).toBeVisible();
+    },
+  },
+  {
+    name: "gif-compressor",
+    radios: 1,
+    async open(page) {
+      await openTool(page, "/gif-compressor/");
+      await page.locator("#file-input").setInputFiles({
+        name: "a.gif",
+        mimeType: "image/gif",
+        buffer: Buffer.from(threeColourGif()),
+      });
+      await expect(page.locator("#state-ready")).toBeVisible();
+    },
+  },
+];
+for (const forcedColors of ["none", "active"] as const) {
+  for (const { name, radios, open } of FOCUS) {
+    test(`focus shows on every control in ${name}, forced colours ${forcedColors}`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(
+        browserName === "webkit",
+        "Safari has no forced-colours mode, and Tab skips most of its controls",
+      );
+      await page.emulateMedia({ forcedColors });
+      await open(page);
+      const seen = new Set<string>();
+      let found = 0;
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press("Tab");
+        const { what, radio, width } = await outlineOfFocus(page);
+        if (what.startsWith("<body")) continue;
+        expect(width, what).toBeGreaterThanOrEqual(2);
+        if (radio && !seen.has(what)) found++;
+        seen.add(what);
+      }
+      expect(found).toBeGreaterThanOrEqual(radios);
     });
-    expect(width).toBeGreaterThanOrEqual(2);
   }
+}
+
+test("a progress bar has a name on every page that shows one", async ({
+  page,
+}) => {
+  for (const path of [
+    "/resize-image/",
+    "/remove-exif/",
+    "/flatten-pdf/",
+    "/check-pdf-redaction/",
+    "/redact-pdf/",
+    "/webp-to-png/",
+    "/tiff-to-jpg/",
+    "/cr2-to-jpg/",
+    "/rar-to-zip/",
+    "/gif-compressor/",
+    "/gif-to-frames/",
+    "/gif-to-mp4/",
+  ]) {
+    await page.goto(path);
+    const bars = await page.locator(".widget .bar").evaluateAll((all) =>
+      all.map((bar) => ({
+        role: bar.getAttribute("role"),
+        now: bar.getAttribute("aria-valuenow"),
+        name:
+          bar.getAttribute("aria-label") ??
+          document.getElementById(bar.getAttribute("aria-labelledby") ?? "")
+            ?.textContent,
+      })),
+    );
+    expect(bars.length, path).toBeGreaterThan(0);
+    for (const bar of bars) {
+      expect(bar.role, path).toBe("progressbar");
+      expect(bar.now, path).toBe("0");
+      expect(bar.name, path).toMatch(/\w/);
+    }
+  }
+});
+
+test("the bar's value follows the work on a PDF", async ({ page }) => {
+  await openTool(page, "/flatten-pdf/");
+  await page.locator('[data-el="file-input"]').setInputFiles({
+    ...(await pdf()),
+    buffer: Buffer.from(await makeTextPdf(4)),
+  });
+  await expect(page.locator('[data-panel="options"]')).toBeVisible();
+  await page.locator('[data-el="proc-bar"]').evaluate((bar) => {
+    const seen: string[] = ((window as never as { seen: string[] }).seen = []);
+    new MutationObserver(() =>
+      seen.push(bar.getAttribute("aria-valuenow")!),
+    ).observe(bar, { attributes: true, attributeFilter: ["aria-valuenow"] });
+  });
+  await page.locator('[data-el="apply-btn"]').click();
+  await expect(page.locator('[data-panel="done"]')).toBeVisible();
+  const seen = await page.evaluate(
+    () => (window as never as { seen: string[] }).seen,
+  );
+  expect(seen).toContain("50");
 });
 
 test("with reduced motion the spinner is still and the words carry on", async ({
@@ -181,6 +336,13 @@ for (const path of [
   "/gif-speed-changer/",
   "/gif-to-frames/",
   "/gif-to-mp4/",
+  "/sign-pdf/",
+  "/flatten-pdf/",
+  "/remove-metadata-from-pdf/",
+  "/pdf-metadata-viewer/",
+  "/extract-images-from-pdf/",
+  "/check-pdf-redaction/",
+  "/redact-pdf/",
 ]) {
   test(`${path}: Browse is the one control for choosing a file`, async ({
     page,
@@ -189,7 +351,10 @@ for (const path of [
     const zone = page.locator(".dropzone");
     await expect(zone).not.toHaveAttribute("role");
     await expect(zone).not.toHaveAttribute("tabindex");
-    const browse = zone.getByRole("button");
+    // The made-up statement is another way in, not another way to choose.
+    const browse = zone
+      .getByRole("button")
+      .and(page.locator(":not(.example-btn)"));
     await expect(browse).toHaveCount(1);
     // The limits are read out with it.
     await expect(browse).toHaveAccessibleDescription(/\d/);

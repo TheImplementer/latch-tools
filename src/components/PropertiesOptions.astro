@@ -112,9 +112,7 @@ const fields: { name: string; label: string; hint?: string }[] = [
     opacity: 0.75;
   }
   .pm-input:focus-visible {
-    outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--ring);
   }
   /* A field that differs from what the file says. */
   .pm-fields :global(.pm-input.is-changed) {
@@ -221,9 +219,5 @@ const fields: { name: string; label: string; hint?: string }[] = [
   .pm-copy:hover {
     color: var(--text);
     border-color: var(--border-strong);
-  }
-  .pm-copy:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--ring);
   }
 </style>
