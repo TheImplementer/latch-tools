@@ -53,8 +53,19 @@
     <option value="high">High · 300 DPI</option>
   </select>
 </div>
+<p class="large-note" data-el="large-note" aria-live="polite" hidden></p>
 
 <style>
+  .large-note {
+    margin: 10px 4px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .large-note[hidden] {
+    display: none;
+  }
+
   .modes {
     margin: 16px 0 0;
     padding: 0;
