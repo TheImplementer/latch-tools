@@ -50,7 +50,7 @@ export function initExifViewer(root: HTMLElement): void {
   const startOver = () => {
     reset();
     show("drop", "Open a photo");
-    el("dropzone").focus();
+    el("browse-btn").focus();
   };
 
   const fail = (title: string, message: string, code: string) => {

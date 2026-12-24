@@ -2,6 +2,7 @@
 // that survives forced colours, and no spinning for people who asked for none.
 
 import { expect, test, type Page } from "@playwright/test";
+import { openTool } from "./helpers";
 
 /** WCAG contrast between two of global.css's colour tokens. */
 const contrast = (page: Page, a: string, b: string) =>
@@ -163,5 +164,46 @@ for (const path of [
       expect(hint.y + hint.height).toBeLessThanOrEqual(600);
       await context.close();
     }
+  });
+}
+
+// Each of these had a button inside something that also called itself a button.
+for (const path of [
+  "/tiff-to-jpg/",
+  "/cr2-to-jpg/",
+  "/rar-to-zip/",
+  "/eml-to-pdf/",
+  "/exif-viewer/",
+  "/remove-exif/",
+  "/resize-image/",
+  "/image-to-base64/",
+  "/gif-compressor/",
+  "/gif-speed-changer/",
+  "/gif-to-frames/",
+  "/gif-to-mp4/",
+]) {
+  test(`${path}: Browse is the one control for choosing a file`, async ({
+    page,
+  }) => {
+    await openTool(page, path);
+    const zone = page.locator(".dropzone");
+    await expect(zone).not.toHaveAttribute("role");
+    await expect(zone).not.toHaveAttribute("tabindex");
+    const browse = zone.getByRole("button");
+    await expect(browse).toHaveCount(1);
+    // The limits are read out with it.
+    await expect(browse).toHaveAccessibleDescription(/\d/);
+
+    let choosers = 0;
+    page.on("filechooser", () => choosers++);
+    for (const press of [
+      () => browse.press("Enter"),
+      // A mouse can still use the space round it.
+      () => zone.click({ position: { x: 8, y: 8 } }),
+    ]) {
+      await Promise.all([page.waitForEvent("filechooser"), press()]);
+    }
+    await page.waitForTimeout(200);
+    expect(choosers).toBe(2);
   });
 }

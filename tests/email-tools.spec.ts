@@ -210,7 +210,7 @@ test("attachments save byte for byte, alone and in a ZIP, and an attached email 
   await expect(el(page, "back-btn")).toBeHidden();
 
   await el(page, "again-btn").click();
-  await expect(el(page, "dropzone")).toBeFocused();
+  await expect(el(page, "browse-btn")).toBeFocused();
 });
 
 test("an Outlook MSG opens with its folded HTML, people and attached email", async ({ page }) => {

@@ -702,7 +702,7 @@ test.describe("refusals", () => {
       "/png-to-jpg/",
     );
     await el(page, "retry-btn").click();
-    await expect(el(page, "dropzone")).toBeFocused();
+    await expect(el(page, "browse-btn")).toBeFocused();
   });
 
   test("a bad file in a batch is reported beside the good ones", async ({
@@ -787,7 +787,7 @@ test.describe("the widget", () => {
 
   test("works from the keyboard", async ({ page, browserName }) => {
     await openTool(page, "/tiff-to-jpg/");
-    await el(page, "dropzone").focus();
+    await el(page, "browse-btn").focus();
     const chooser = page.waitForEvent("filechooser");
     await page.keyboard.press("Enter");
     await (

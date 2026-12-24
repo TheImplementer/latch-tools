@@ -390,7 +390,7 @@ test("cancel stops the work and keeps the file; another GIF starts clean", async
   await expect(page.locator("#state-ready")).toBeVisible();
 
   await button(page, "Remove this GIF").click();
-  await expect(page.locator("#dropzone")).toBeFocused();
+  await expect(page.locator("#browse-btn")).toBeFocused();
   await pick(page, "small.gif", await photoGif(4));
   await button(page, "Compress GIF").click();
   await expect(title(page)).toHaveText(/smaller$/);
@@ -425,7 +425,7 @@ test("wrong, damaged and renamed files get a plain answer", async ({ page }) => 
 test("works from the keyboard, and with reduced motion the preview waits", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openTool(page, "/gif-compressor/");
-  await page.locator("#dropzone").focus();
+  await page.locator("#browse-btn").focus();
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
   await (await chooser).setFiles({ name: "k.gif", mimeType: "image/gif", buffer: await photoGif(4) });

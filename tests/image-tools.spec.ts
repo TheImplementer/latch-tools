@@ -77,7 +77,7 @@ for (const { path, suffix } of tools) {
     await expect(error.getByText(/looks corrupted/)).toHaveCount(1);
     await expect(carryOn).toBeHidden();
     await page.locator("#try-another-btn").click();
-    await expect(page.locator("#dropzone")).toBeFocused();
+    await expect(page.locator("#browse-btn")).toBeFocused();
 
     // A name in the size message was markup too.
     await dropSized(page, { name: nasty, type: "image/jpeg", size: 50 * 1024 * 1024 + 1 });

@@ -16,13 +16,13 @@ import EarlyFiles from './EarlyFiles.astro';
   </div>
 
   <div class="widget-state" data-panel="drop">
-    <div class="dropzone" data-el="dropzone" role="button" tabindex="0" aria-label="Drop CR2 or CR3 photos here or click to browse" aria-describedby="cw-hint">
+    <div class="dropzone" data-el="dropzone">
       <div class="dz-icon" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h7l4 4V17a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 6.5 17V5A1.5 1.5 0 0 1 8 3.5z"></path><path d="M14.5 3.5V8H19"></path><path d="M3.5 8v11.5A1.5 1.5 0 0 0 5 21h9.5"></path></svg>
       </div>
       <p class="dz-title" data-el="dz-title">Drag &amp; drop your Canon photos</p>
       <p class="dz-or" aria-hidden="true">or</p>
-      <button class="btn btn-secondary" type="button" data-el="browse-btn">
+      <button class="btn btn-secondary" type="button" data-el="browse-btn" aria-describedby="cw-hint">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"></path></svg>
         Browse files
       </button>
@@ -491,7 +491,7 @@ import EarlyFiles from './EarlyFiles.astro';
 
   const startOver = () => {
     reset();
-    el('dropzone').focus();
+    el('browse-btn').focus();
   };
   el('cancel-btn').addEventListener('click', startOver);
   el('again-btn').addEventListener('click', startOver);

@@ -430,7 +430,7 @@ test("fits a phone, and works from the keyboard", async ({ page, browserName }) 
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
 
-  await page.locator("#dropzone").focus();
+  await page.locator("#browse-btn").focus();
   const choosing = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
   await (await choosing).setFiles({

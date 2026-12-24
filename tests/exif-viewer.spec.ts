@@ -297,7 +297,7 @@ test("wrong files get a plain answer, and the next photo replaces the last", asy
   await inspect(page, "a.jpg", await jpeg({ exif: full }));
   await expect(value(page, "Camera brand")).toHaveText("TestCam");
   await el(page, "another-btn").click();
-  await expect(el(page, "dropzone")).toBeFocused();
+  await expect(el(page, "browse-btn")).toBeFocused();
   await inspect(page, "b.jpg", await plainJpeg());
   await expect(el(page, "title")).toHaveText("No metadata found");
   await expect(el(page, "groups")).not.toContainText("TestCam");
@@ -307,7 +307,7 @@ test("wrong files get a plain answer, and the next photo replaces the last", asy
 test("works from the keyboard, and fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openTool(page, "/exif-viewer/");
-  await el(page, "dropzone").focus();
+  await el(page, "browse-btn").focus();
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
   await chooser.setFiles({ name: `${"long-name-".repeat(12)}.jpg`, mimeType: "image/jpeg", buffer: await jpeg({ exif: exifBlock({ ...FULL, ifd0: { ...FULL.ifd0, 0x10e: str("x".repeat(300)) } }) }) });
   await expect(el(page, "show-btn")).toBeFocused();

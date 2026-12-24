@@ -146,7 +146,7 @@ test("a batch comes in one ZIP, with every name kept apart and dated", async ({ 
     expect((await pixels(await f.async("nodebuffer"))).equals(await pixels(s.jpeg))).toBe(true);
 
   await el(page, "again-btn").click();
-  await expect(el(page, "dropzone")).toBeFocused();
+  await expect(el(page, "browse-btn")).toBeFocused();
 });
 
 test("a CR3 falls back to its preview, and says so when it has no JPG", async ({ page }) => {
