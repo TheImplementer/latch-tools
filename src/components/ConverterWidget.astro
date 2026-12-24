@@ -1,6 +1,7 @@
 ---
 // The widget on the pages that turn one image format into another. How to move
 // a page onto it is written up at the top of src/lib/converter.ts.
+import EarlyFiles from './EarlyFiles.astro';
 import type { ConverterConfig, Direction } from '../lib/converter';
 import { english, spanish, type ConverterStrings } from '../lib/converterStrings';
 
@@ -80,7 +81,7 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
       <span class="to" id="pill-to">{to}</span>
     </span>
   </div>
-  <p class="cw-hidden" id="widget-status" role="status"></p>
+  <p class="sr-only" id="widget-status" role="status"></p>
 
   <div id="state-drop" class="widget-state">
     <!-- Clicking anywhere here opens the picker, but only the button is a
@@ -104,7 +105,7 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
   </div>
 
   <div id="state-selected" class="widget-state" hidden>
-    <div class="cw-left-out" id="left-out" hidden></div>
+    <div class="left-out" id="left-out" hidden></div>
     <slot name="preview" />
     <ul class="filelist file-list cw-list" id="filelist" aria-label={s.listLabel}></ul>
     <p class="batch-summary" id="batch-summary"></p>
@@ -205,7 +206,7 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
       <div class="cw-problem">
         <div class="et" id="err-title" tabindex="-1" aria-describedby="err-message"></div>
         <div class="es" id="err-message"></div>
-        <div class="cw-left-out" id="err-left-out" hidden></div>
+        <div class="left-out" id="err-left-out" hidden></div>
         <p class="help-text" id="err-safe">{s.originalSafe}</p>
         <details class="support-details">
           <summary>{s.details}</summary>
@@ -219,7 +220,7 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"></path></svg>
         {s.tryAnother}
       </button>
-      <button class="btn btn-primary grow" type="button" id="reload-btn" hidden>{s.reload}</button>
+      <button class="btn btn-primary grow" type="button" id="reload-btn" data-reload hidden>{s.reload}</button>
     </div>
   </div>
 
@@ -227,7 +228,7 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
     <li class="filerow">
       <span class="file-thumb" aria-hidden="true"></span>
       <div class="file-meta">
-        <div class="file-name cw-name"><span class="name-start"></span><span class="name-end"></span></div>
+        <div class="file-name"></div>
         <div class="file-sub file-size"></div>
       </div>
       <button class="icon-btn" type="button">
@@ -239,7 +240,7 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
     <li class="filerow">
       <span class="file-thumb done" aria-hidden="true"></span>
       <div class="file-meta">
-        <div class="file-name cw-name"><span class="name-start"></span><span class="name-end"></span></div>
+        <div class="file-name"></div>
         <div class="file-sub"><span class="file-size"></span><span class="file-saving ok"></span></div>
       </div>
       <button class="btn btn-secondary cw-save" type="button">
@@ -250,6 +251,7 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
   </template>
 
   <input type="file" id="file-input" accept={accept} multiple={maxFiles > 1} hidden />
+  <EarlyFiles lang={lang} />
 </div>
 
 <style>
@@ -269,15 +271,6 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
   [tabindex='-1'] {
     scroll-margin-top: 96px;
   }
-  .cw-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .widget {
     position: relative;
   }
@@ -290,52 +283,17 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
     margin: 0;
     padding-left: 0;
   }
-  /* Two parts: the start gives way with an ellipsis, the end never does. */
-  .cw-name {
-    display: flex;
-  }
-  .cw-name span {
-    white-space: pre;
-  }
-  .name-start {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .name-end {
-    flex: 0 0 auto;
-  }
   .cw-save {
     height: 40px;
     padding: 0 16px;
   }
 
-  .cw-left-out {
-    margin: 0 0 14px;
-    padding: 12px 14px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-sm);
-    font-size: 13.5px;
-    line-height: 1.5;
-    color: var(--text-2);
-    overflow-wrap: anywhere;
-  }
-  .cw-problem .cw-left-out {
+  .cw-problem .left-out {
     margin: 12px 0 0;
-  }
-  .cw-left-out :global(p) {
-    margin: 0;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .cw-left-out :global(ul) {
-    margin: 4px 0 0;
-    padding-left: 18px;
   }
   .cw-note {
     margin: 14px 0 0;
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--text-2);
     overflow-wrap: anywhere;
@@ -347,10 +305,6 @@ const hasOptions = Boolean(quality || background || Astro.slots.has('options'));
   .cw-working {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  [aria-disabled='true'] {
-    opacity: 0.6;
-    cursor: progress;
   }
 
   .cw-colour {

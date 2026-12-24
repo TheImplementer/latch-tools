@@ -493,7 +493,8 @@ const link = 'color:var(--accent-text);font-weight:600';
     box-shadow: inset 0 0 0 1px var(--accent);
   }
   .preset:has(input:focus-visible) {
-    box-shadow: 0 0 0 3px var(--ring);
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   .preset-name {
     font-weight: 600;
@@ -592,9 +593,6 @@ const link = 'color:var(--accent-text);font-weight:600';
     font-size: 12.5px;
     font-weight: 500;
   }
-  .seg button:focus-visible {
-    box-shadow: 0 0 0 3px var(--ring) !important;
-  }
   .seg button[aria-pressed='true'] {
     background: var(--surface);
     color: var(--text);
@@ -646,29 +644,16 @@ const link = 'color:var(--accent-text);font-weight:600';
 
   .table-wrap {
     margin-top: 16px;
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-    background: var(--surface);
   }
-  table {
-    width: 100%;
-    border-collapse: collapse;
+  .table-wrap table {
     font-size: 14.5px;
     line-height: 1.45;
   }
-  th,
-  td {
+  .table-wrap :is(th, td) {
     padding: 11px 14px;
-    text-align: left;
-    vertical-align: top;
-    color: var(--text-2);
   }
   td {
     white-space: nowrap;
-  }
-  th {
-    color: var(--text);
   }
 </style>
 
@@ -679,6 +664,7 @@ const link = 'color:var(--accent-text);font-weight:600';
   // from the original file, so trying again never stacks up damage.
   // -----------------------------------------------------------------------
   import { createDropzone } from '../lib/dropzone';
+  import { showName } from '../lib/fileName';
   import { workerDidNotLoad } from '../lib/didNotLoad';
   import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
   import { attachThumb } from '../lib/thumbs';
@@ -837,7 +823,7 @@ const link = 'color:var(--accent-text);font-weight:600';
   function fillReady(ms: number, several: boolean) {
     if (!file || !gif) return;
     const n = gif.frames.length;
-    $('file-name').textContent = file.name;
+    showName($('file-name'), file.name);
     $('file-sub').textContent = `${bytes(file.size)} · ${gif.width} × ${gif.height}`;
     $('file-detail').textContent = n > 1 ? `${plural(n, 'frame')} · ${seconds(ms)}` : 'One frame, not animated';
     $('thumb').textContent = 'GIF';

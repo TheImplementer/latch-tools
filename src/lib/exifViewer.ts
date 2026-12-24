@@ -3,6 +3,7 @@
 // Everything shown here comes out of a file someone else may have made, so it
 // is only ever written with textContent.
 import { createDropzone } from "./dropzone";
+import { showName } from "./fileName";
 import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import { attachThumb } from "./thumbs";
 import type { GroupId, MetaField, PhotoKind, PhotoMetadata } from "./photoMetadata";
@@ -87,7 +88,7 @@ export function initExifViewer(root: HTMLElement): void {
       const tile = el("thumb");
       tile.textContent = f.name.includes(".") ? f.name.split(".").pop()!.toUpperCase() : "IMG";
       attachThumb(tile, f);
-      el("file-name").textContent = f.name;
+      showName(el("file-name"), f.name);
       el("file-size").textContent =
         formatBytes(f.size) + (files.length > 1 ? " · only the first photo was opened" : "");
       show("selected", "Photo ready");

@@ -75,6 +75,7 @@ import EarlyFiles from './EarlyFiles.astro';
       </div>
     </div>
     <ul class="cw-notes" data-el="notes" hidden></ul>
+    <p class="sr-only" data-el="save-status" role="status"></p>
     <div class="filelist file-list" data-el="results" role="group" aria-label="Converted photos"></div>
     <div class="actions">
       <button class="btn btn-secondary" type="button" data-el="again-btn">
@@ -114,8 +115,10 @@ import EarlyFiles from './EarlyFiles.astro';
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { showName } from '../lib/fileName';
   import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
   import { uniqueName } from '../lib/outputNames';
+  import { packing, saveBlob, withProgress, type NamedBlob } from '../lib/saveFiles';
   import { attachThumb } from '../lib/thumbs';
   import type { RawPhoto, RawReason } from '../lib/canonRaw';
 
@@ -198,8 +201,8 @@ import EarlyFiles from './EarlyFiles.astro';
     const row = node('div', 'filerow');
     const tile = node('span', 'file-thumb', tileText);
     const meta = node('div', 'file-meta');
-    const title = node('div', 'file-name', name);
-    title.title = name;
+    const title = node('div', 'file-name');
+    showName(title, name);
     const line = node('div', 'file-sub', sub);
     meta.append(title, line);
     row.append(tile, meta);
@@ -388,11 +391,11 @@ import EarlyFiles from './EarlyFiles.astro';
         tile.classList.add('done');
         attachThumb(tile, o.photo.thumb ?? o.blob);
         if (outputs.length > 1) {
-          const save = node('button', 'btn btn-secondary cw-save', 'Save') as HTMLButtonElement;
-          save.type = 'button';
-          save.setAttribute('aria-label', `Save ${o.name}`);
-          save.addEventListener('click', () => download(o.blob, o.name));
-          row.append(save);
+          const one = node('button', 'btn btn-secondary cw-save', 'Save') as HTMLButtonElement;
+          one.type = 'button';
+          one.setAttribute('aria-label', `Save ${o.name}`);
+          one.addEventListener('click', () => save(o));
+          row.append(one);
         }
         return row;
       }),
@@ -452,40 +455,47 @@ import EarlyFiles from './EarlyFiles.astro';
 
   // ---- Downloads and buttons ---------------------------------------------
 
-  function download(blob: Blob, name: string) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  const say = (message: string) => (el('save-status').textContent = message);
+  function save(file: NamedBlob) {
+    saveBlob(file);
+    say(`Download started: ${file.name}`);
   }
 
   el('download-btn').addEventListener('click', async () => {
     if (outputs.length === 1) {
-      download(outputs[0].blob, outputs[0].name);
+      save(outputs[0]);
       return;
     }
     const mine = session;
-    const button = el<HTMLButtonElement>('download-btn');
-    const label = el('download-label').textContent!;
-    button.disabled = true;
+    const all = outputs;
+    const current = () => mine === session;
+    const list = el('notes');
+    list.querySelector('[data-zip-failed]')?.remove();
+    list.hidden = !list.childElementCount;
     try {
-      const { ZipWriter, crc32 } = await import('../lib/zipWriter');
-      const zip = new ZipWriter();
-      for (const [n, { name, blob, photo }] of outputs.entries()) {
-        el('download-label').textContent = `Making the ZIP, ${n + 1} of ${outputs.length}`;
-        const crc = crc32(0, new Uint8Array(await blob.arrayBuffer()));
-        await zip.add({ name, dosTime: photo.dosTime, crc, data: blob });
-        if (mine !== session) return;
-      }
-      download(zip.finish(), 'cr2-to-jpg.zip');
-    } catch {
-      const list = el('notes');
-      list.prepend(node('li', 'cw-bad', "The ZIP couldn't be made. Use the Save buttons to download the photos one by one."));
+      const blob = await withProgress(
+        el('download-btn'),
+        { label: el('download-label'), start: packing(0), say, current },
+        async (show) => {
+          const { ZipWriter, crc32 } = await loadPart(() => import('../lib/zipWriter'));
+          const zip = new ZipWriter();
+          for (const [n, { name, blob, photo }] of all.entries()) {
+            show(packing(Math.round((n / all.length) * 100)));
+            const crc = crc32(0, new Uint8Array(await blob.arrayBuffer()));
+            await zip.add({ name, dosTime: photo.dosTime, crc, data: blob });
+            if (!current()) return;
+          }
+          return zip.finish();
+        },
+      );
+      if (blob) save({ name: 'cr2-to-jpg.zip', blob });
+    } catch (e) {
+      const why = e instanceof PartLoadError ? " because part of this tool didn't download" : '';
+      const item = node('li', 'cw-bad', `The ZIP couldn't be made${why}. Use the Save buttons to download the photos one by one.`);
+      item.dataset.zipFailed = '';
+      list.prepend(item);
       list.hidden = false;
-    } finally {
-      button.disabled = false;
-      if (mine === session) el('download-label').textContent = label;
+      say(item.textContent!);
     }
   });
 

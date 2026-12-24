@@ -1139,6 +1139,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
     widgetTitle.textContent = initialTitle;
     showPanel("drop");
     syncControls();
+    browseBtn.focus({ preventScroll: true });
   }
 
   function showError(title: string, message: string) {

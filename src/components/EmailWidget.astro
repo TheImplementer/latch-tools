@@ -92,7 +92,7 @@ const words = {
     <section class="ew-files" data-el="files-section" aria-label="Attachments">
       <div class="ew-files-head">
         <h3 class="ew-label" data-el="files-title"></h3>
-        <button class="btn btn-secondary ew-small" type="button" data-el="zip-btn">Save all (ZIP)</button>
+        <button class="btn btn-secondary ew-small" type="button" data-el="zip-btn"><span data-el="zip-label">Save all (ZIP)</span></button>
       </div>
       <div class="filelist" data-el="files"></div>
       <p class="ew-hint">Attachments haven't been checked for viruses. Only open ones you were expecting.</p>
@@ -154,8 +154,10 @@ const words = {
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { showName } from '../lib/fileName';
   import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
   import { uniqueName } from '../lib/outputNames';
+  import { saveBlob, packing, withProgress, zipFiles, type NamedBlob } from '../lib/saveFiles';
   import { workerDidNotLoad } from '../lib/didNotLoad';
   import type { Attachment, Email } from '../lib/email';
   import type { Reply } from '../lib/email.worker';
@@ -242,8 +244,7 @@ const words = {
       // Whether it can be opened depends on what's in it, not on its name:
       // winmail.dat arrives as ATT00001.dat, noname and worse.
       el('file-type').textContent = (/\.([^.]{1,4})$/.exec(first.name)?.[1] ?? 'mail').toUpperCase();
-      el('file-name').textContent = first.name;
-      el('file-name').title = first.name;
+      showName(el('file-name'), first.name);
       el('file-size').textContent = size(first.size);
       const note = el('left-out');
       note.hidden = !rest.length;
@@ -387,6 +388,7 @@ const words = {
       : 'Pictures in the message';
     el('zip-btn').hidden = all.filter((a) => a.bytes).length < 2;
     const zip = !el('zip-btn').hidden;
+    el('zip-label').textContent = 'Save all (ZIP)';
     el('zip-btn').classList.toggle('btn-primary', winmail);
     el('zip-btn').classList.toggle('btn-secondary', !winmail);
     el('files').replaceChildren(
@@ -396,8 +398,8 @@ const words = {
         const tile = node('span', 'file-thumb', ext);
         tile.setAttribute('aria-hidden', 'true');
         const meta = node('div', 'file-meta');
-        const title = node('div', 'file-name', a.name);
-        title.title = a.name;
+        const title = node('div', 'file-name');
+        showName(title, a.name);
         const facts = [a.message ? 'Attached email' : '', a.bytes ? size(a.bytes.length) : '', inline.has(a) ? 'shown in the message' : '']
           .filter(Boolean)
           .join(' · ');
@@ -416,7 +418,7 @@ const words = {
             trail.push({ email: a.message!, name: a.name });
             void render();
           });
-        if (a.bytes) button('Save', () => save(a.bytes!, a.name), winmail && !zip);
+        if (a.bytes) button('Save', () => save({ name: a.name, blob: toBlob(a.bytes!) }), winmail && !zip);
         return row;
       }),
     );
@@ -429,35 +431,46 @@ const words = {
 
   // ---- Saving --------------------------------------------------------------
 
-  function save(data: Uint8Array | Blob, name: string, type = 'application/octet-stream') {
-    const blob = data instanceof Blob ? data : new Blob([data as Uint8Array<ArrayBuffer>], { type });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  const say = (message: string) => (el('status').textContent = message);
+  const toBlob = (data: Uint8Array, type = 'application/octet-stream') =>
+    new Blob([data as Uint8Array<ArrayBuffer>], { type });
+  function save(file: NamedBlob) {
+    saveBlob(file);
+    say(`Download started: ${file.name}`);
   }
   const base = (name: string) => name.replace(/\.(?:emlx?|msg|oft|dat)$/i, '') || 'email';
 
   el('zip-btn').addEventListener('click', async () => {
+    const mine = session;
     const { email, name } = trail.at(-1)!;
-    const button = el<HTMLButtonElement>('zip-btn');
-    button.disabled = true;
+    // Two files can share a name in an email, but not in a ZIP.
+    const taken = new Set<string>();
+    const files = email.attachments.flatMap((a) =>
+      a.bytes ? [{ name: uniqueName(a.name, taken), blob: toBlob(a.bytes) }] : [],
+    );
     try {
-      const { default: JSZip } = await import('jszip');
-      const zip = new JSZip();
-      const taken = new Set<string>();
-      for (const a of email.attachments) {
-        if (!a.bytes) continue;
-        // Two files can share a name in an email, but not in a ZIP.
-        zip.file(uniqueName(a.name, taken), a.bytes);
-      }
-      const { safeName } = await import('../lib/email');
-      save(await zip.generateAsync({ type: 'blob' }), `${safeName(base(name), 'email')}-attachments.zip`);
-    } catch {
-      el('status').textContent = "The ZIP couldn't be made. Use the Save buttons to download the files one by one.";
-    } finally {
-      button.disabled = false;
+      const file = await withProgress(
+        el('zip-btn'),
+        {
+          label: el('zip-label'),
+          start: packing(0),
+          // This line is on screen, where a figure that never moved would look stuck.
+          say: () => say('Making the ZIP…'),
+          current: () => mine === session,
+        },
+        async (show) => {
+          const { safeName } = await loadPart(() => import('../lib/email'));
+          const blob = await zipFiles(files, (percent) => show(packing(percent)));
+          return { name: `${safeName(base(name), 'email')}-attachments.zip`, blob };
+        },
+      );
+      if (file) save(file);
+    } catch (e) {
+      say(
+        e instanceof PartLoadError
+          ? "The ZIP couldn't be made because part of this tool didn't download. Use the Save buttons to download the files one by one."
+          : "The ZIP couldn't be made. Use the Save buttons to download the files one by one.",
+      );
     }
   });
 
@@ -485,9 +498,9 @@ const words = {
       );
       if (mine !== session) return;
       const pdfName = `${safeName(base(name), 'email')}.pdf`;
-      save(bytes, pdfName, 'application/pdf');
+      saveBlob({ name: pdfName, blob: toBlob(bytes, 'application/pdf') });
       el('status').textContent =
-        `Saved ${pdfName} · ${pages} page${pages === 1 ? '' : 's'}, ${size(bytes.length)}.` +
+        `Download started: ${pdfName} · ${pages} page${pages === 1 ? '' : 's'}, ${size(bytes.length)}.` +
         (separate === 1
           ? " The attachment isn't in the PDF, so save that separately if you need it."
           : separate

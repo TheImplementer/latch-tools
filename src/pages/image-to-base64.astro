@@ -302,7 +302,7 @@ const structuredData = {
     min-height: 168px;
     resize: vertical;
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.55;
     color: var(--text-2);
     background: var(--surface-2);
@@ -312,12 +312,12 @@ const structuredData = {
     word-break: break-all;
     margin-bottom: 14px;
   }
-  .b64-area:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+  .b64-area:focus { border-color: var(--accent); }
 
   /* output-format toggle */
   .fmt-toggle { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .fmt-opt {
-    font: inherit; font-size: 13px; font-weight: 500;
+    font: inherit; font-size: 16px; font-weight: 500;
     padding: 7px 13px; border-radius: var(--r-sm);
     border: 1px solid var(--border); background: var(--surface);
     color: var(--text-2); cursor: pointer;
@@ -325,10 +325,11 @@ const structuredData = {
   }
   .fmt-opt:hover { border-color: var(--border-strong); color: var(--text); }
   .fmt-opt.is-active { background: var(--accent); border-color: var(--accent); color: var(--button-text); }
-  .b64-size { font-size: 12.5px; color: var(--text-3); margin-bottom: 10px; }
+  .b64-size { font-size: 14px; color: var(--text-3); margin-bottom: 10px; }
 </style>
 
 <script>
+  import { showName } from '../lib/fileName';
   // -----------------------------------------------------------------------
   // Image to Base64 — client-side encoder. Uses FileReader; no libraries.
   // -----------------------------------------------------------------------
@@ -368,9 +369,6 @@ const structuredData = {
     if (b < 1024) return b + ' B';
     if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
     return (b / (1024 * 1024)).toFixed(1) + ' MB';
-  }
-  function escHtml(s: string) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   // ---- Drop zone ----
@@ -425,14 +423,17 @@ const structuredData = {
     row.innerHTML = `
       <span class="file-thumb">IMG</span>
       <div class="file-meta">
-        <div class="file-name">${escHtml(file.name)}</div>
+        <div class="file-name"></div>
         <div class="file-sub">${formatBytes(file.size)}</div>
       </div>
-      <button class="icon-btn" aria-label="Remove ${escHtml(file.name)}" type="button">
+      <button class="icon-btn" type="button">
         <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>
       </button>
     `;
-    row.querySelector('button')!.addEventListener('click', reset);
+    showName(row.querySelector<HTMLElement>('.file-name')!, file.name);
+    const remove = row.querySelector('button')!;
+    remove.setAttribute('aria-label', `Remove ${file.name}`);
+    remove.addEventListener('click', reset);
     fileList.appendChild(row);
   }
 

@@ -398,6 +398,7 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { showName } from '../lib/fileName';
   import { workerDidNotLoad } from '../lib/didNotLoad';
   import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from '../lib/loadPart';
   import { attachThumb } from '../lib/thumbs';
@@ -512,7 +513,7 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
     repeat.value = '1';
     $('background-opt').hidden = true;
     $('ready-note').hidden = true;
-    $('file-name').textContent = file.name;
+    showName($('file-name'), file.name);
     $('file-sub').textContent = bytesText(file.size);
     const thumb = $('file-thumb');
     thumb.textContent = 'GIF';

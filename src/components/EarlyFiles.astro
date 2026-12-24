@@ -15,17 +15,22 @@
 //
 // It also puts a working "Reload the page" button by every later message that
 // part of the tool didn't load. See reloadPage.ts.
-import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from '../lib/loadPart';
+import { earlyStrings } from '../lib/converterStrings';
 import { offerReload, reloadPage } from '../lib/reloadPage';
 
-const wireReload = `(${offerReload})(document.currentScript.closest('.widget'), ${JSON.stringify(LOAD_FAILED_MESSAGE)}, ${reloadPage});`;
+export interface Props {
+  lang?: 'en' | 'es';
+}
+const s = earlyStrings[Astro.props.lang ?? 'en'];
+
+const wireReload = `(${offerReload})(document.currentScript.closest('.widget'), ${JSON.stringify(s)}, ${reloadPage});`;
 ---
 
-<div class="early-failed" data-early="failed" role="alert" hidden></div>
+<div class="early-failed" data-early="failed" data-wait={s.gettingReady} role="alert" hidden></div>
 <template>
-  <p class="early-title">{LOAD_FAILED_TITLE}</p>
-  <p>It has to download some code before it can open a file, and that didn't work. Check your connection and reload the page.</p>
-  <button class="btn btn-secondary" type="button" data-reload>Reload the page</button>
+  <p class="early-title">{s.notLoadedTitle}</p>
+  <p>{s.notLoaded}</p>
+  <button class="btn btn-secondary" type="button" data-reload>{s.reload}</button>
 </template>
 
 <script is:inline>
@@ -42,16 +47,9 @@ const wireReload = `(${offerReload})(document.currentScript.closest('.widget'), 
     // until it is ready, so nothing is opened or read twice.
     const on = (type, handler) =>
       widget.addEventListener(type, handler, { capture: true, signal: off.signal });
-    const inZone = (e) => zone.contains(e.target);
 
     const holding = () => {
-      if (input.files.length) title.textContent = 'Getting the tool ready…';
-    };
-    const pick = (e) => {
-      if (!inZone(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      input.click();
+      if (input.files.length) title.textContent = failed.dataset.wait;
     };
 
     on('dragover', (e) => {
@@ -68,9 +66,11 @@ const wireReload = `(${offerReload})(document.currentScript.closest('.widget'), 
       input.files = e.dataTransfer.files;
       holding();
     });
-    on('click', pick);
-    on('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') pick(e);
+    on('click', (e) => {
+      if (!zone.contains(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      input.click();
     });
     on('change', (e) => {
       if (e.target !== input) return;

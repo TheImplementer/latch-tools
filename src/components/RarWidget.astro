@@ -144,6 +144,7 @@ const accept = [
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { showName } from '../lib/fileName';
   import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from '../lib/loadPart';
   import type { Converted } from '../lib/rarToZip';
   import type { Reply, Request } from '../lib/rar.worker';
@@ -236,8 +237,7 @@ const accept = [
       }
       const first = files.find((f) => /\.(?:part0*1\.)?(?:rar|cbr|exe)$/i.test(f.name)) ?? files[0];
       el('file-type').textContent = (/\.([^.]{1,4})$/.exec(first.name)?.[1] ?? 'rar').toUpperCase();
-      el('file-name').textContent = first.name;
-      el('file-name').title = first.name;
+      showName(el('file-name'), first.name);
       el('file-size').textContent = files.length > 1 ? `${files.length} parts · ${size(bytes)}` : size(bytes);
       const comic = /\.cbr$/i.test(first.name);
       el('to').textContent = comic ? 'CBZ' : 'ZIP';

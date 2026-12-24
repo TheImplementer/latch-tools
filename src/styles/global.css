@@ -131,17 +131,26 @@ button {
 main:focus-visible {
   outline: none;
 }
-/* Some widgets draw focus as a shadow, which forced colours remove. Targets of
-   a scripted focus (tabindex -1) are left out: they aren't controls. */
+/* Targets of a scripted focus (tabindex -1) are left out: they aren't
+   controls. A list that scrolls sets its own offset, so nothing is cut off. */
 @media (forced-colors: active) {
   :focus-visible:not([tabindex="-1"]) {
     outline: 3px solid Highlight !important;
-    outline-offset: 2px !important;
   }
   .bar > i {
     forced-color-adjust: none;
     background: Highlight;
   }
+}
+
+/* For screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* First in the tab order on every page; on screen only while it has focus. */
@@ -410,6 +419,18 @@ body:not(:has(.widget, .tool-finder)) .noscript {
 }
 .btn svg {
   flex: 0 0 auto;
+}
+/* Busy, and still focusable: see withProgress() in saveFiles.ts. */
+.btn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* "Still not connected. Try the reload again" is wider than a phone. */
+.btn[data-reload] {
+  height: auto;
+  min-height: 48px;
+  padding-block: 10px;
+  white-space: normal;
 }
 .btn-primary {
   background: var(--accent);
@@ -889,12 +910,28 @@ h1.hero-h {
   min-width: 0;
   flex: 1;
 }
+/* Two parts, set by showName() in src/lib/fileName.ts. The start gives way with
+   an ellipsis. Only once that is gone is the end cut, and then from the left. */
 .file-name {
+  display: flex;
   font-weight: 600;
   font-size: 16px;
-  white-space: nowrap;
+  white-space: pre;
   overflow: hidden;
+}
+.name-start,
+.name-end {
+  min-width: 0;
+  overflow: hidden;
+}
+.name-start {
+  flex: 0 99999 auto;
   text-overflow: ellipsis;
+}
+.name-end {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: flex-end;
 }
 .file-sub {
   font-size: 14px;
@@ -1502,7 +1539,7 @@ details[open] .faq-q .pm {
   padding: 22px 24px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 .answer dl {
@@ -1922,6 +1959,26 @@ details[open] > summary > .tool-chevron {
   margin-top: 12px;
   color: var(--text-soft);
   font-size: 14px;
+}
+/* Files that weren't taken, and why: showLeftOut() in src/lib/leftOut.ts. */
+.left-out {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.left-out p {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+.left-out ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
 }
 
 /* ---- Grouped format hub (e.g. JPEG XL) ---- */

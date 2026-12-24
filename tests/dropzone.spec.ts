@@ -114,21 +114,40 @@ test("the browse button opens the picker exactly once", async ({ page }) => {
   ).toBe(2);
 });
 
-test("the drop zone is operable from the keyboard", async ({ page }) => {
+test("a file can be chosen with the keyboard alone", async ({ page }) => {
   await openTool(page, "/flatten-pdf/");
-  const zone = page.locator('[data-el="dropzone"]');
-
-  await zone.focus();
-  await expect(zone).toBeFocused();
+  const browse = page.locator('[data-el="browse-btn"]');
+  await browse.focus();
+  await expect(browse).toBeFocused();
 
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
   expect((await chooser).isMultiple()).toBe(false);
 
-  // Space is the other key a role="button" has to answer to.
   const second = page.waitForEvent("filechooser");
   await page.keyboard.press(" ");
   await second;
+});
+
+test("starting over puts the keyboard back on Browse", async ({ page }) => {
+  for (const path of [
+    "/sign-pdf/",
+    "/flatten-pdf/",
+    "/remove-metadata-from-pdf/",
+    "/pdf-metadata-viewer/",
+    "/check-pdf-redaction/",
+    "/extract-images-from-pdf/",
+  ]) {
+    await openTool(page, path);
+    await page.locator('[data-el="file-input"]').setInputFiles({
+      name: "bad.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("not a pdf"),
+    });
+    await expect(page.locator('[data-el="err-title"]')).toBeFocused();
+    await page.locator('[data-panel="error"] .actions button').first().press("Enter");
+    await expect(page.locator('[data-el="browse-btn"]'), path).toBeFocused();
+  }
 });
 
 test("the filmstrip's + adds to the batch while the drop zone replaces it", async ({

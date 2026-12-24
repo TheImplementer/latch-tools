@@ -19,6 +19,7 @@
 // -----------------------------------------------------------------------
 
 import { createDropzone } from "./dropzone";
+import { showName } from "./fileName";
 import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import {
   PdfOpenError,
@@ -359,7 +360,7 @@ export function initViewMetadataWidget(root: HTMLElement): void {
   function fillOptions() {
     if (!sourceFile || !reading) return;
     const p = reading.properties;
-    fileName.textContent = sourceFile.name;
+    showName(fileName, sourceFile.name);
     fileSub.textContent = `${formatBytes(sourceFile.size)} · ${plural(pages, "page")}${lockPassword !== null ? " · encrypted" : ""}`;
 
     for (const f of FIELDS) input(f).value = p.fields[f];
@@ -607,6 +608,7 @@ export function initViewMetadataWidget(root: HTMLElement): void {
     applyBtn.disabled = true;
     widgetTitle.textContent = initialTitle;
     showPanel("drop");
+    browseBtn.focus({ preventScroll: true });
   }
 
   function showError(title: string, message: string) {

@@ -114,7 +114,7 @@ for (const { path, suffix } of tools) {
     const one = await plainJpeg();
     await add(page, ...Array.from({ length: 12 }, (_, i) => photo(`p${i}.jpg`, one)));
     await expect(page.locator("#filelist .filerow")).toHaveCount(10);
-    await expect(page.locator("#left-out")).toHaveText(/10 at a time.*2 .*weren't added/);
+    await expect(page.locator("#left-out")).toHaveText(/2 of 12 files were left out.*Over the limit of 10 at a time \(2\): p10\.jpg, p11\.jpg/);
     await page.locator("#filelist .icon-btn").first().click();
     await add(page, photo("late.jpg", one));
     await expect(page.locator("#left-out")).toBeHidden();

@@ -5,6 +5,7 @@
 // and the like are filled in by the controller. To translate, add a function
 // with the same return type and TypeScript will list what's missing.
 
+import type { LeftOutWords } from "./leftOut";
 import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from "./loadPart";
 
 export interface Plural {
@@ -110,6 +111,64 @@ const list = (items: string[], word: string) =>
     ? items.join(` ${word} `)
     : `${items.slice(0, -1).join(", ")} ${word} ${items.at(-1)}`;
 
+/** Why a file was left out, for any tool with a list. `type` is for the wrong kind. */
+export const leftOutWords = (
+  type: string,
+  maxFiles: number,
+  maxMB: number,
+): LeftOutWords => ({
+  leftOut: {
+    one: "{n} of {total} files was left out",
+    other: "{n} of {total} files were left out",
+  },
+  reasonType: type,
+  reasonSize: `Over ${maxMB} MB`,
+  reasonDuplicate: "The same file chosen twice",
+  reasonLimit: `Over the limit of ${maxFiles} at a time`,
+  reasonMixed: "A different type from the first file",
+  andMore: "and {n} more",
+});
+
+/**
+ * What EarlyFiles.astro says while a tool is still loading, and by any message
+ * that part of it didn't load.
+ */
+export interface EarlyStrings {
+  gettingReady: string;
+  notLoadedTitle: string;
+  /** Before a file has been opened. */
+  notLoaded: string;
+  /** How the tool's own message begins, once one has. */
+  message: string;
+  reload: string;
+  reloading: string;
+  notConnected: string;
+}
+
+export const earlyStrings: Record<"en" | "es", EarlyStrings> = {
+  en: {
+    gettingReady: "Getting the tool ready…",
+    notLoadedTitle: LOAD_FAILED_TITLE,
+    notLoaded:
+      "It has to download some code before it can open a file, and that didn't work. Check your connection and reload the page.",
+    message: LOAD_FAILED_MESSAGE,
+    reload: "Reload the page",
+    reloading: "Reloading…",
+    notConnected: "Still not connected. Try the reload again",
+  },
+  es: {
+    gettingReady: "Preparando la herramienta…",
+    notLoadedTitle: "Una parte de la herramienta no se cargó",
+    notLoaded:
+      "Necesita descargar código antes de poder abrir un archivo, y eso no funcionó. Comprueba tu conexión y recarga la página.",
+    message:
+      "Tu archivo está bien. La herramienta necesita descargar código la primera vez que la usas, y eso no funcionó. Comprueba tu conexión, recarga la página e inténtalo de nuevo.",
+    reload: "Recargar la página",
+    reloading: "Recargando…",
+    notConnected: "Sigue sin haber conexión. Vuelve a intentarlo",
+  },
+};
+
 export function english(
   { from, to, extensions, maxFiles, maxMB }: Wording,
   noun: "image" | "photo" = "image",
@@ -137,16 +196,7 @@ export function english(
       one: `Convert to ${to}`,
       other: `Convert {n} ${noun}s to ${to}`,
     },
-    leftOut: {
-      one: "{n} of {total} files was left out",
-      other: "{n} of {total} files were left out",
-    },
-    reasonType: `Not a ${list(extensions, "or")} file`,
-    reasonSize: `Over ${maxMB} MB`,
-    reasonDuplicate: "The same file chosen twice",
-    reasonLimit: `Over the limit of ${maxFiles} at a time`,
-    reasonMixed: "A different type from the first file",
-    andMore: "and {n} more",
+    ...leftOutWords(`Not a ${list(extensions, "or")} file`, maxFiles, maxMB),
 
     quality: "Quality",
     qualityHigh: "high quality",
@@ -201,7 +251,7 @@ export function english(
     details: "Technical details",
     removeAndContinue: "Remove & continue",
     tryAnother: "Try another file",
-    reload: "Reload page",
+    reload: earlyStrings.en.reload,
   };
 }
 
@@ -289,13 +339,12 @@ export function spanish({
     damaged: `Parece estar dañado o no es una imagen ${from} válida.`,
     cantSave: `La imagen se abrió, pero este navegador no pudo guardarla como ${to}. Una imagen muy grande puede agotar la memoria disponible.`,
     othersFine: "Tus otras imágenes no se han visto afectadas.",
-    notLoadedTitle: "Una parte de la herramienta no se cargó",
-    notLoaded:
-      "Tu archivo está bien. La herramienta necesita descargar código la primera vez que la usas, y eso no funcionó. Comprueba tu conexión, recarga la página e inténtalo de nuevo.",
+    notLoadedTitle: earlyStrings.es.notLoadedTitle,
+    notLoaded: earlyStrings.es.message,
     originalSafe: "El archivo original no se ha modificado.",
     details: "Detalles técnicos",
     removeAndContinue: "Quitar y continuar",
     tryAnother: "Probar con otro archivo",
-    reload: "Recargar la página",
+    reload: earlyStrings.es.reload,
   };
 }

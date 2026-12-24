@@ -11,7 +11,9 @@
 // -----------------------------------------------------------------------
 
 import { createDropzone } from "./dropzone";
+import { showName } from "./fileName";
 import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
+import { packing, saveBlob, withProgress, zipFiles, type NamedBlob } from "./saveFiles";
 import {
   PdfOpenError,
   fitScale,
@@ -186,7 +188,7 @@ export function initExtractImagesWidget(root: HTMLElement): void {
     found = next;
 
     const n = next.images.length;
-    el("file-name").textContent = file.name;
+    showName(el("file-name"), file.name);
     el("file-sub").textContent =
       `${formatBytes(file.size)} · ${plural(next.pageCount, "page")} · ${plural(n, "image")}${locked ? " · encrypted" : ""}`;
     el("img-format").hidden = !n;
@@ -255,9 +257,10 @@ export function initExtractImagesWidget(root: HTMLElement): void {
     const format = q<HTMLInputElement>('input[name="img-format"]:checked').value as ImageFormat;
     const total = found.images.length;
     const progress = (done: number) => {
-      const pct = Math.round((done / total) * 100) + "%";
-      el("proc-fill").style.width = pct;
-      el("proc-pct").textContent = pct;
+      const pct = Math.round((done / total) * 100);
+      el("proc-fill").style.width = `${pct}%`;
+      el("proc-bar").setAttribute("aria-valuenow", String(pct));
+      el("proc-pct").textContent = `${pct}%`;
       el("proc-count").textContent = `${done} of ${total}`;
     };
     working(`Extracting ${plural(total, "image")}`, "Getting each one out of the file", true);
@@ -361,7 +364,7 @@ export function initExtractImagesWidget(root: HTMLElement): void {
         one.className = "save";
         one.textContent = "Save this one";
         one.setAttribute("aria-label", `Save image ${i + 1}`);
-        one.addEventListener("click", () => saveBlob(image.blob, names[i]));
+        one.addEventListener("click", () => save({ name: names[i], blob: image.blob }));
         li.append(label, one);
         return li;
       }),
@@ -389,40 +392,36 @@ export function initExtractImagesWidget(root: HTMLElement): void {
     updateSelection();
   }
 
-  function saveBlob(blob: Blob, name: string) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  const say = (message: string) => (el("img-status").textContent = message);
+  function save(file: NamedBlob) {
+    saveBlob(file);
+    say(`Download started: ${file.name}`);
   }
 
   async function download() {
     const p = picked();
-    if (p.length === 1) return saveBlob(images[p[0]].blob, names[p[0]]);
+    const files = p.map((i) => ({ name: names[i], blob: images[i].blob }));
+    if (files.length === 1) return save(files[0]);
     const mine = job;
     const stem = sourceFile!.name.replace(/\.pdf$/i, "") || "document";
-    downloadBtn.disabled = true;
-    downloadLabel.textContent = "Making the ZIP…";
     saveError.hidden = true;
     try {
-      const { default: JSZip } = await loadPart(() => import("jszip"));
-      const zip = new JSZip();
-      for (const i of p) zip.file(names[i], images[i].blob);
-      // JPG and PNG are compressed already.
-      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
-      if (mine === job) saveBlob(blob, `${stem}-images.zip`);
+      const blob = await withProgress(
+        downloadBtn,
+        { label: downloadLabel, start: packing(0), say, current: () => mine === job },
+        (show) => zipFiles(files, (percent) => show(packing(percent))),
+      );
+      if (blob) save({ name: `${stem}-images.zip`, blob });
     } catch (e) {
       console.error("[extract-images] zip failed", e);
-      if (mine === job) {
-        saveError.textContent =
-          e instanceof PartLoadError
-            ? LOAD_FAILED_MESSAGE
-            : "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer images at a time.";
-        saveError.hidden = false;
-      }
+      saveError.textContent =
+        e instanceof PartLoadError
+          ? `${LOAD_FAILED_MESSAGE} You can still save the images one at a time.`
+          : "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer images at a time.";
+      saveError.hidden = false;
     }
-    if (mine === job) updateSelection();
+    // Other images may have been ticked meanwhile.
+    if (mine === job && !downloadBtn.hasAttribute("aria-disabled")) updateSelection();
   }
 
   // ---- Reset ----
@@ -443,6 +442,7 @@ export function initExtractImagesWidget(root: HTMLElement): void {
     fileThumb.replaceChildren();
     note(null);
     showPanel("drop", initialTitle);
+    el("browse-btn").focus({ preventScroll: true });
   }
   function showError(title: string, message: string) {
     release();
