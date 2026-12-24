@@ -165,7 +165,7 @@ test("a one-page document skips the review, and both qualities do what they say"
   await dragBox(page, el(page, "stage"), DISPLACED_RECTS.name1);
   const quality = page.getByLabel("Quality");
   await expect(quality.locator("option")).toHaveText([
-    "Standard, for screen and email (150 DPI)",
+    "Standard, for screens (150 DPI)",
     "High, for printing (300 DPI)",
   ]);
   const widths: number[] = [];

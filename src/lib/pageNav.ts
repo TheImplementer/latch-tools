@@ -26,7 +26,11 @@ export function createPageNav({ root, onGo }: PageNavOptions): PageNav {
   };
   prev.addEventListener("click", () => go(active - 1));
   next.addEventListener("click", () => go(active + 1));
-  input.addEventListener("focus", () => input.select());
+  input.addEventListener("focus", () => {
+    input.select();
+    // In Safari, selecting stops it scrolling to the field by itself.
+    input.scrollIntoView({ block: "nearest" });
+  });
   input.addEventListener("change", () => {
     const n = parseInt(input.value, 10);
     const to = Math.min(Math.max(n, 1), total) - 1;

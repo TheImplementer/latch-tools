@@ -152,6 +152,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const procTitle = q('[data-el="proc-title"]');
   const procSub = q('[data-el="proc-sub"]');
   const procMeter = q('[data-el="proc-meter"]');
+  const procBar = q('[data-el="proc-bar"]');
   const procFill = q('[data-el="proc-fill"]');
   const procCount = q('[data-el="proc-count"]');
   const procPct = q('[data-el="proc-pct"]');
@@ -436,6 +437,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   function setProgress(done: number, total: number, label: string) {
     const pct = total ? Math.round((done / total) * 100) : 0;
     procFill.style.width = pct + "%";
+    procBar.setAttribute("aria-valuenow", String(pct));
     procCount.textContent = label;
     procPct.textContent = pct + "%";
   }
