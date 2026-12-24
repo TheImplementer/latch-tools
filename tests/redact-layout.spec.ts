@@ -162,7 +162,10 @@ for (const path of ["/redact-pdf/", "/redact-image/"]) {
     const zone = page.locator(".dropzone");
     await expect(zone).not.toHaveAttribute("role");
     await expect(zone).not.toHaveAttribute("tabindex");
-    const buttons = zone.getByRole("button");
+    // The example is made here, so its button isn't another way to choose one.
+    const example = page.locator('[data-el="example-btn"]');
+    await expect(example).toHaveCount(path === "/redact-pdf/" ? 1 : 0);
+    const buttons = zone.locator('button:not([data-el="example-btn"])');
     await expect(buttons).toHaveCount(1);
     await expect(buttons).toHaveAccessibleDescription(/^Accepts /);
 
@@ -214,4 +217,34 @@ test("headings don't skip a level in any state of the tool", async ({
   await el(page, "review-create").click();
   await expect(panel(page, "done")).toBeVisible();
   expect(await skips()).toEqual([]);
+});
+
+test("beside the paper, the hint keeps clear of what scrolls under it, and the quality can be read", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await open(page, await makeDirectoryPdf());
+  await findEmails(page);
+  const side = page.locator(".redact-side-scroll");
+  await side.evaluate((s) => s.scrollTo(0, 150));
+  const { gap, edge } = await side.evaluate((s) => {
+    const text = document.createRange();
+    text.selectNodeContents(document.querySelector('[data-el="editor-hint"]')!);
+    return {
+      gap: s.getBoundingClientRect().top - text.getBoundingClientRect().bottom,
+      edge: getComputedStyle(s).borderTopWidth,
+    };
+  });
+  expect(gap).toBeGreaterThanOrEqual(8);
+  expect(edge).toBe("1px");
+
+  // A menu cuts its label off without saying so. Leave room for the arrow.
+  const spare = await el(page, "quality").evaluate((s: HTMLSelectElement) => {
+    const css = getComputedStyle(s);
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    const widest = Math.max(...[...s.options].map((o) => ctx.measureText(o.text).width));
+    return s.clientWidth - parseFloat(css.paddingLeft) * 2 - widest;
+  });
+  expect(spare).toBeGreaterThan(24);
 });

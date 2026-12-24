@@ -66,6 +66,7 @@ import {
   type Rect,
 } from "./regions";
 import { createEditorTools, isTouch, toolOf } from "./editorTools";
+import { checkCopy, type CopyCheck } from "./copyCheck";
 import { createCopyPreview } from "./copyPreview";
 import { uniqueName } from "./outputNames";
 import { createPageNav } from "./pageNav";
@@ -143,6 +144,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const fileInput = q<HTMLInputElement>('[data-el="file-input"]');
   const browseBtn = q('[data-el="browse-btn"]');
   const dzTitle = q('[data-el="dz-title"]');
+  /** Only on the pages that offer the example. */
+  const exampleBtn = root.querySelector<HTMLButtonElement>(
+    '[data-el="example-btn"]',
+  );
+  const exampleNote = root.querySelector<HTMLElement>(
+    '[data-el="example-note"]',
+  );
   const stage = q<HTMLCanvasElement>('[data-el="stage"]');
   const qualityInput = q<HTMLSelectElement>('[data-el="quality"]');
   const undoBtn = q<HTMLButtonElement>('[data-el="undo-btn"]');
@@ -162,6 +170,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const procPct = q('[data-el="proc-pct"]');
   const cancelRow = root.querySelector<HTMLElement>('[data-el="cancel-row"]');
   const cancelBtn = root.querySelector<HTMLButtonElement>('[data-el="cancel"]');
+  const cancelNote = q('[data-el="cancel-note"]');
   const pwForm = q<HTMLFormElement>('[data-el="pw-form"]');
   const pwInput = q<HTMLInputElement>('[data-el="pw-input"]');
   const pwMessage = q('[data-el="pw-message"]');
@@ -172,6 +181,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const reviewList = q('[data-el="review-groups"]');
   const reviewCost = q('[data-el="review-cost"]');
   const doneOld = q('[data-el="done-old"]');
+  const doneCheck = q('[data-el="done-check"]');
   const checkName = q('[data-el="check-name"]');
   const doneTitle = q('[data-el="done-title"]');
   const doneSub = q('[data-el="done-sub"]');
@@ -227,6 +237,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   /** Something this document needs didn't download; see intact(). */
   let lost = false;
   let cancelled = false;
+  /** Set while the finished copy is being checked, to skip the rest of that. */
+  let checking: AbortController | null = null;
   let busy = false;
   // Find: each page's text is read once per document and kept, so a second
   // search doesn't re-parse every page. `docGen` changes whenever the document
@@ -361,7 +373,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   // ---- Copy ----
-  function updateHint(note?: string) {
+  /** `alert`: something went wrong, so don't let it pass for a tip. */
+  function updateHint(note?: string, alert = false) {
+    editorHint.classList.toggle("is-alert", alert);
     const n = regions().length;
     const where = pages.length > 1 ? ` on page ${active + 1}` : "";
     let hint: string;
@@ -497,7 +511,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     return f.type === "application/pdf" || /\.pdf$/i.test(f.name);
   }
 
-  async function acceptFile(file: File) {
+  async function acceptFile(file: File, example = false) {
+    if (exampleNote) exampleNote.hidden = !example;
     if (!isPdf(file)) {
       showError(
         "That isn't a PDF",
@@ -514,6 +529,37 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
     sourceFile = file;
     await openAndBuild();
+  }
+
+  /** Make the example here, then open it like any other file. */
+  async function openExample() {
+    procTitle.textContent = "Making the example";
+    procSub.textContent = "A two-page statement, made in your browser";
+    procMeter.hidden = true;
+    widgetTitle.textContent = "Opening…";
+    showPanel("processing");
+    let file: File;
+    try {
+      const { makeExampleStatement } = await loadPart(
+        () => import("./exampleStatement"),
+      );
+      file = await makeExampleStatement();
+    } catch (e) {
+      console.error("[redact-pdf] could not make the example", e);
+      if (e instanceof PartLoadError)
+        showError(
+          LOAD_FAILED_TITLE,
+          "The example is made by some code that didn't download. Check your connection, reload the page and try again.",
+          true,
+        );
+      else
+        showError(
+          "We couldn't make the example",
+          "Something went wrong in your browser. You can still use a PDF of your own.",
+        );
+      return;
+    }
+    await acceptFile(file, true);
   }
 
   /**
@@ -880,7 +926,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     procSub.textContent =
       "Baking the bars into the pixels and rebuilding the file";
     procMeter.hidden = false;
-    if (cancelRow) cancelRow.hidden = false;
+    offerStop("Stop", STOP_NOTE);
     setProgress(0, total, `0 of ${total}`);
     widgetTitle.textContent = "Redacting…";
     showPanel("processing");
@@ -891,6 +937,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
     // Why nothing was exported, if nothing was.
     let stopped = "";
+    let failed = true;
     const marked = pages.findIndex((p) => p.regions.length > 0);
     try {
       const out = await rasterisePdf(opened!.doc, {
@@ -923,6 +970,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       });
 
       if (!out.ok) {
+        failed = false;
         stopped =
           "Stopped. Nothing was exported, and your boxes are still here.";
       } else {
@@ -933,7 +981,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
           // would number this one and leave the two hard to tell apart.
           name: uniqueName(`${stem}-redacted.pdf`, new Set(handedOut)),
         };
-        showDone(out.preview, marked);
+        const check = await readBack(result.blob, total);
+        if (check.result === "text" || check.result === "pages") {
+          dropCopy();
+          stopped = describeFailure(check, total);
+        } else showDone(out.preview, marked, check.result);
       }
     } catch (e) {
       // The user gets plain language; a developer gets the cause. Swallowing it
@@ -952,11 +1004,69 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
     // Back to the editor, never showError: its only exit is reset(), which
     // would throw away every box the user drew.
-    await backToEditor(stopped);
+    await backToEditor(stopped, failed);
+  }
+
+  const STOP_NOTE = cancelNote.textContent!.trim();
+
+  function offerStop(label: string, note: string) {
+    if (!cancelRow || !cancelBtn) return;
+    cancelBtn.textContent = label;
+    cancelNote.textContent = note;
+    cancelRow.hidden = false;
+  }
+
+  /** Check the copy, saying so if it takes long enough to notice. */
+  async function readBack(copy: Blob, total: number): Promise<CopyCheck> {
+    checking = new AbortController();
+    // The copy exists now, so Stop would no longer do what it says.
+    if (document.activeElement === cancelBtn)
+      procTitle.focus({ preventScroll: true });
+    if (cancelRow) cancelRow.hidden = true;
+    let done = 0;
+    let shown = false;
+    const progress = () => setProgress(done, total, `${done + 1} of ${total}`);
+    const timer = setTimeout(() => {
+      shown = true;
+      procTitle.textContent = "Checking the copy";
+      procSub.textContent = "Opening it again to count its pages and look for text";
+      progress();
+      offerStop(
+        "Skip the check",
+        "Your copy is finished. You can download it without this check.",
+      );
+    }, 300);
+    try {
+      return await checkCopy(copy, {
+        pages: total,
+        signal: checking.signal,
+        onProgress: (n) => {
+          done = n;
+          if (shown) progress();
+        },
+      });
+    } finally {
+      clearTimeout(timer);
+      checking = null;
+    }
+  }
+
+  /** Why a finished copy was thrown away, and what to do about it. */
+  function describeFailure(
+    check: Extract<CopyCheck, { result: "text" | "pages" }>,
+    total: number,
+  ): string {
+    const what =
+      check.result === "pages"
+        ? `it has ${plural(check.found, "page")} instead of ${total}`
+        : total > 1
+          ? `page ${check.page} still has text in it`
+          : "it still has text in it";
+    return `We checked the copy and ${what}, so you can't download it. Your boxes are still here. Create the copy again. If this happens again, try another browser, and don't send the PDF until a copy passes.`;
   }
 
   /** Same page, same place, with focus on the button that was pressed. */
-  async function backToEditor(note?: string) {
+  async function backToEditor(note?: string, alert = false) {
     showPanel("editor");
     setTitle();
     refresh();
@@ -964,7 +1074,17 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     applyBtn.focus({ preventScroll: true });
     // A live region only speaks about changes made while it is showing.
     await raf();
-    if (note) updateHint(note);
+    if (note) {
+      updateHint(note, alert);
+      // On a phone it can be a screen away from the button.
+      editorHint.scrollIntoView({ block: "nearest", behavior: "instant" });
+      // Safari doesn't leave room for the button over the end of the screen.
+      const under =
+        editorHint.getBoundingClientRect().bottom -
+        applyBtn.parentElement!.getBoundingClientRect().top;
+      if (under > 0)
+        window.scrollBy({ top: under + 8, behavior: "instant" });
+    }
     if (!intact()) loadAgainBtn.focus({ preventScroll: true });
   }
 
@@ -1021,7 +1141,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     );
   }
 
-  function showDone(preview: Blob | null, previewPage: number) {
+  function showDone(
+    preview: Blob | null,
+    previewPage: number,
+    check: "clean" | "unknown" | "skipped",
+  ) {
     if (!result) return;
     copyPreview.open(
       result.blob,
@@ -1037,13 +1161,23 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     doneOld.textContent = handedOut.size
       ? "This replaces the copy you downloaded earlier. Delete that one, so it isn't sent by mistake."
       : "";
-    doneTitle.textContent = "Your redacted PDF is ready";
+    const clean = check === "clean";
+    panels.done.dataset.check = check;
+    doneTitle.textContent = clean
+      ? "Your redacted PDF is ready"
+      : "Your redacted PDF is made, but not checked";
+    const n = pages.length;
+    doneCheck.textContent = clean
+      ? `We opened the copy again: it has ${n === 1 ? "1 page, with no" : `${n} pages, and none has`} text that can be selected or searched.`
+      : `${check === "skipped" ? "You skipped the check, so we don't know if this copy has any text left in it." : "We couldn't check if this copy has any text left in it."} You can still download it, but use the checker below before you send it.`;
     doneSub.textContent =
       `${pl(totalRegions(), "box", "boxes")} on ` +
       (pages.length > 1
         ? `${markedPages()} of ${pages.length} pages`
         : "1 page") +
-      ". What was under them isn't in this copy, and your original is unchanged.";
+      (clean
+        ? ". What was under them isn't in this copy, and your original is unchanged."
+        : ". Your original is unchanged.");
     doneFile.textContent = `${result.name} · ${formatBytes(result.blob.size)}`;
     doneStatus.textContent = "";
     downloadLabelEl.textContent = "Download redacted PDF";
@@ -1586,7 +1720,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     void edit(() => removeFound(() => true)),
   );
   cancelBtn?.addEventListener("click", () => {
-    cancelled = true;
+    if (checking) checking.abort();
+    else cancelled = true;
   });
   downloadBtn.addEventListener("click", () => {
     if (!result) return;
@@ -1625,6 +1760,15 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     dropLabel: "Drop to open your PDF",
     onFiles: (files) => void acceptFile(files[0]),
   });
+
+  if (exampleBtn) {
+    exampleBtn.addEventListener("click", (e) => {
+      // The area around it opens the file picker.
+      e.stopPropagation();
+      void openExample();
+    });
+    exampleBtn.disabled = false;
+  }
 
   updateHint();
 }
