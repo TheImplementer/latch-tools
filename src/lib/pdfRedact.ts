@@ -30,9 +30,9 @@ import {
   fitScale,
   pageSize,
   renderPage,
-  type OpenedPdf,
+  SMALL_CANVAS_PIXELS,
 } from "./pdf";
-import { openPdf } from "./pdfParts";
+import { openWatchedPdf, type WatchedPdf } from "./pdfWatch";
 import {
   LOAD_FAILED_MESSAGE,
   LOAD_FAILED_TITLE,
@@ -44,6 +44,7 @@ import {
   DPI_HIGH,
   DPI_STANDARD,
   canvasToBlob,
+  dpiWithin,
   rasterisePdf,
 } from "./pdfRaster";
 import {
@@ -110,6 +111,9 @@ const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 // download, so this is a real ceiling rather than a guess. Stated up front in
 // the drop-zone copy so nobody discovers it after a two-minute wait.
 const MAX_PAGES = 150;
+
+/** The most pixels a page may have in the copy. A2 at 300 DPI, or A0 at 150. */
+const PAGE_PIXELS = 40_000_000;
 
 /** plural() for words that don't just take an "s" ("box" → "boxes"). */
 const pl = (n: number, one: string, many: string) =>
@@ -198,11 +202,15 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     root.querySelectorAll<HTMLInputElement>("[data-find-kind]"),
   );
 
+  const lostNote = q('[data-el="lost"]');
+  const lostText = q('[data-el="lost-text"]');
+  const loadAgainBtn = q<HTMLButtonElement>('[data-el="load-again"]');
+
   /** The page's own heading for the widget, to go back to on reset. */
   const restingTitle = widgetTitle.textContent;
 
   // ---- State ----
-  let opened: OpenedPdf | null = null;
+  let opened: WatchedPdf | null = null;
   let sourceFile: File | null = null;
   let pages: Page[] = [];
   let active = -1;
@@ -212,6 +220,12 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   let handedOut = new Set<string>();
   /** The original asks for a password. The copy won't. */
   let locked = false;
+  // Two canvases this size are alive while a page's boxes are put on it.
+  const pagePixels = isTouch() ? SMALL_CANVAS_PIXELS : PAGE_PIXELS;
+  /** Kept while the document is open, to open it again; see loadAgain(). */
+  let password: string | undefined;
+  /** Something this document needs didn't download; see intact(). */
+  let lost = false;
   let cancelled = false;
   let busy = false;
   // Find: each page's text is read once per document and kept, so a second
@@ -382,7 +396,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     copyNote.textContent = copyNote.hidden ? "" : describeCopy(n);
 
     const total = totalRegions();
-    applyBtn.disabled = total === 0 || busy || finding;
+    applyBtn.disabled = total === 0 || busy || finding || lost;
+    findBtn.disabled = lost;
     // A longer document says this in the review instead.
     costNote.hidden = pages.length !== 1;
     costNote.textContent = costNote.hidden ? "" : describeCost();
@@ -394,8 +409,24 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       "Every page of the copy is a picture, so its text can't be selected, searched or read by a screen reader. The file may be larger than the original." +
       (locked
         ? " The original needs a password to open, but the copy won't."
-        : "")
+        : "") +
+      describeLarge()
     );
+  }
+
+  /** Which pages are too large for the chosen quality, and what they get. */
+  function describeLarge(): string {
+    const large = pages
+      .map((p) => ({ n: p.n, dpi: dpiWithin(p.ptW, p.ptH, dpi(), pagePixels) }))
+      .filter((p) => Math.round(p.dpi) < dpi());
+    if (!large.length) return "";
+    const least = Math.floor(Math.min(...large.map((p) => p.dpi)));
+    const many = large.length > 1;
+    const who =
+      pages.length === 1
+        ? "This page is"
+        : `${listPages(large.map((p) => p.n)).replace(/^p/, "P")} ${many ? "are" : "is"}`;
+    return ` ${who} very large, so ${many ? "they" : "it"} will be made at ${many ? "as little as " : ""}${least} DPI to fit in your browser's memory.`;
   }
 
   /** What "Copy boxes to all pages" is about to do. */
@@ -492,7 +523,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
    * bytes are re-read from the File every time: pdf.js transfers the buffer it
    * is given, so the previous attempt's array is detached.
    */
-  async function openAndBuild(password?: string) {
+  async function openAndBuild(withPassword?: string) {
     if (!sourceFile) return;
     procTitle.textContent = "Opening your PDF";
     procSub.textContent = "Opening your PDF…";
@@ -502,10 +533,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     await raf();
 
     await releaseDoc();
-    let next: OpenedPdf;
+    let next: WatchedPdf;
     try {
       const bytes = new Uint8Array(await sourceFile.arrayBuffer());
-      next = await openPdf(bytes, password);
+      next = await openWatchedPdf(bytes, withPassword);
       // Only the export needs this, but fetch it now. Browsers remember a
       // failed import until the page is reloaded, and a reload at that point
       // would cost every box the person had drawn.
@@ -528,10 +559,15 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
 
     opened = next;
+    password = withPassword;
     locked = password !== undefined;
     try {
       await buildPages();
-    } catch {
+    } catch (e) {
+      if (e instanceof PartLoadError) {
+        showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE, true);
+        return;
+      }
       showError(
         "We couldn't read that PDF",
         "The file opened but its pages could not be rendered. It may be damaged.",
@@ -541,6 +577,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     history.reset();
     await setActive(0);
     showPanel("editor", true);
+    void fillStrip();
   }
 
   function handleOpenFailure(e: unknown) {
@@ -576,43 +613,173 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     );
   }
 
-  /** Render every page small, for the strip and to learn each page's size. */
+  /** Learn each page's size. Their pictures come later: see fillStrip(). */
   async function buildPages() {
     const doc = opened!.doc;
     const total = doc.numPages;
     pages = [];
 
-    const metered = total > 1;
     procTitle.textContent = `Reading ${plural(total, "page")}`;
-    procSub.textContent =
-      "Rendering page previews…";
-    procMeter.hidden = !metered;
-    if (metered) setProgress(0, total, `0 of ${total}`);
-    showPanel("processing");
-    await raf();
-
+    procSub.textContent = "This doesn't take long.";
+    procMeter.hidden = total < 2;
     for (let i = 1; i <= total; i++) {
-      if (metered) {
+      if (i % 10 === 1) {
         setProgress(i - 1, total, `${i} of ${total}`);
         await raf();
       }
       const page = await doc.getPage(i);
-      const { ptW, ptH } = pageSize(page);
-      let thumbUrl = "";
-      try {
-        const canvas = await renderPage(page, fitScale(ptW, ptH, THUMB, 1));
-        const blob = await canvasToBlob(canvas, "image/jpeg", 0.7);
-        releaseCanvas(canvas);
-        thumbUrl = URL.createObjectURL(blob);
-      } catch {
-        // A page whose preview won't render is not fatal — it still gets a
-        // strip entry, and export will report properly if it fails there too.
-        thumbUrl = "";
-      }
+      pages.push({ n: i, ...pageSize(page), thumbUrl: "", regions: [] });
       page.cleanup();
-      pages.push({ n: i, ptW, ptH, thumbUrl, regions: [] });
     }
     setProgress(total, total, "");
+  }
+
+  /**
+   * Draw the strip's pictures while the person is already working, nearest to
+   * the page they're on first. Anything they're waiting for goes before it.
+   */
+  async function fillStrip() {
+    if (pages.length < 2) return;
+    const gen = docGen;
+    const from = opened!;
+    const left = new Set(pages.keys());
+    const stale = () => gen !== docGen || from !== opened || lost;
+    while (left.size) {
+      while (!stale() && (busy || finding || viewLoading || !editor.isIdle()))
+        await new Promise((r) => setTimeout(r, 100));
+      if (stale()) return;
+      let i = -1;
+      for (const k of left)
+        if (i < 0 || Math.abs(k - active) < Math.abs(i - active)) i = k;
+      left.delete(i);
+      let thumbUrl: string;
+      try {
+        ({ thumbUrl } = await makeThumb(from, i + 1));
+      } catch {
+        if (!stale()) intact();
+        return;
+      }
+      if (stale()) return URL.revokeObjectURL(thumbUrl);
+      pages[i].thumbUrl = thumbUrl;
+      pageStrip.refresh(i);
+      await raf();
+    }
+  }
+
+  /** One page's size and small picture. Throws if part of it is missing. */
+  async function makeThumb(from: WatchedPdf, n: number) {
+    const page = await from.doc.getPage(n);
+    const { ptW, ptH } = pageSize(page);
+    let thumbUrl = "";
+    try {
+      const canvas = await renderPage(page, fitScale(ptW, ptH, THUMB, 1));
+      const blob = await canvasToBlob(canvas, "image/jpeg", 0.7);
+      releaseCanvas(canvas);
+      thumbUrl = URL.createObjectURL(blob);
+    } catch {
+      // A page whose preview won't render is not fatal — it still gets a
+      // strip entry, and export will report properly if it fails there too.
+    }
+    page.cleanup();
+    try {
+      from.assertComplete();
+    } catch (e) {
+      if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+      throw e;
+    }
+    return { ptW, ptH, thumbUrl };
+  }
+
+  // ---- Missing parts ----
+  //
+  // pdf.js downloads character maps, symbol fonts and picture decoders when a
+  // page needs one, and leaves out whatever did if it can't. A name that isn't
+  // on the screen won't be marked, and a search that never got the text would
+  // call it not found. pdf.js doesn't say which page suffered, so the whole
+  // document is stopped: no search and no export until all of it is here.
+
+  /** Whether everything drawn or read so far was complete. */
+  function intact(): boolean {
+    if (lost) return false;
+    try {
+      opened?.assertComplete();
+      return true;
+    } catch {
+      lost = true;
+      setLost(
+        "Part of this tool didn't download, so some of this PDF may not be showing. You can't search it or create a copy until it's all here. Your boxes are kept.",
+      );
+      return false;
+    }
+  }
+
+  function setLost(text: string) {
+    const held = document.activeElement;
+    lostText.textContent = text;
+    lostNote.hidden = !text;
+    syncControls();
+    // Those two are disabled now, which would drop focus.
+    if (text && (held === findBtn || held === applyBtn)) loadAgainBtn.focus();
+  }
+
+  /**
+   * Open the document a second time, which downloads again what is missing.
+   * A failed import() needs the page reloaded, but these are plain downloads,
+   * and a reload would cost every box. Every page is drawn before the new one
+   * is used, so that nothing can turn up later that wasn't on the screen.
+   */
+  async function loadAgain() {
+    if (!lost || !sourceFile || loadAgainBtn.ariaDisabled === "true") return;
+    const gen = docGen;
+    loadAgainBtn.ariaDisabled = "true";
+    loadAgainBtn.textContent = "Trying again…";
+    let next: WatchedPdf | undefined;
+    const thumbs: string[] = [];
+    try {
+      const bytes = new Uint8Array(await sourceFile.arrayBuffer());
+      next = await openWatchedPdf(bytes, password);
+      for (const pg of pages) {
+        if (gen !== docGen) break;
+        thumbs.push((await makeThumb(next, pg.n)).thumbUrl);
+      }
+    } catch (e) {
+      console.error("[redact-pdf] still missing a part", e);
+      thumbs.forEach((u) => u && URL.revokeObjectURL(u));
+      await next?.close().catch(() => {});
+      next = undefined;
+    }
+    loadAgainBtn.ariaDisabled = null;
+    loadAgainBtn.textContent = "Try again";
+    if (gen !== docGen) {
+      if (next) {
+        thumbs.forEach((u) => u && URL.revokeObjectURL(u));
+        await next.close().catch(() => {});
+      }
+      return;
+    }
+    if (!next) {
+      setLost(
+        "It still didn't download. Check your connection, then try again. Your boxes are kept.",
+      );
+      return;
+    }
+
+    const old = opened;
+    opened = next;
+    pages.forEach((pg, i) => {
+      if (pg.thumbUrl) URL.revokeObjectURL(pg.thumbUrl);
+      pg.thumbUrl = thumbs[i];
+    });
+    textCache = [];
+    noText.clear();
+    lost = false;
+    setLost("");
+    await setActive(active);
+    void old?.close().catch(() => {});
+    updateHint(
+      "All of the PDF is here now. Look through every page again, because parts of it may have been missing.",
+    );
+    stage.focus({ preventScroll: true });
   }
 
   /** Put one page on the stage at preview resolution. */
@@ -659,6 +826,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     renderStrip();
     updateHint();
     editor.draw();
+    intact();
   }
 
   function putOnStage(canvas: HTMLCanvasElement) {
@@ -688,6 +856,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       if (gen !== viewGen) return releaseCanvas(canvas);
       putOnStage(canvas);
       editor.draw();
+      intact();
     } catch (e) {
       // What's there is still right, only softer.
       console.error("[redact-pdf] could not sharpen the page", e);
@@ -701,7 +870,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   // through un-redacted is a leak that looks like success. ./pdfRaster owns
   // that rule — it writes nothing until every page has rendered.
   async function exportPdf() {
-    if (totalRegions() === 0 || busy) return;
+    if (totalRegions() === 0 || busy || !intact()) return;
     busy = true;
     cancelled = false;
     dropCopy();
@@ -726,12 +895,14 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     try {
       const out = await rasterisePdf(opened!.doc, {
         dpi: dpi(),
+        maxPixels: pagePixels,
         previewPage: marked,
         // The bars are composited into the page's own pixels here, at export
         // resolution. bakeRegions always returns a new canvas; pdfRaster
         // releases whichever of the two it ends up encoding.
-        transform: (canvas, i) =>
-          pages[i].regions.length
+        transform: (canvas, i) => {
+          opened!.assertComplete();
+          return pages[i].regions.length
             ? bakeRegions(
                 canvas,
                 canvas.width,
@@ -740,7 +911,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
                 "blackout",
                 1,
               )
-            : canvas,
+            : canvas;
+        },
         onProgress: (done) =>
           setProgress(
             done,
@@ -769,7 +941,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       // report, and there is nothing sensitive in a canvas or pdf-lib error.
       console.error("[redact-pdf] export failed", e);
       stopped =
-        "We couldn't finish redacting that document, so nothing was exported. Your boxes are still here. Try the Standard quality setting, which uses less memory.";
+        e instanceof PartLoadError
+          ? "Part of this tool didn't download, so nothing was exported. Your boxes are still here."
+          : `We couldn't finish redacting that document, so nothing was exported. Your boxes are still here. ${dpi() > DPI_STANDARD ? "Try the Standard quality setting, which uses less memory." : "Your browser may be short of memory: close other tabs, then try again."}`;
     } finally {
       busy = false;
       if (cancelRow) cancelRow.hidden = true;
@@ -791,6 +965,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     // A live region only speaks about changes made while it is showing.
     await raf();
     if (note) updateHint(note);
+    if (!intact()) loadAgainBtn.focus({ preventScroll: true });
   }
 
   // ---- Review ----
@@ -800,7 +975,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   let editorScroll = 0;
 
   function create() {
-    if (totalRegions() === 0 || busy || finding) return;
+    if (totalRegions() === 0 || busy || finding || !intact()) return;
     editorScroll = window.scrollY;
     if (pages.length < 2) return void exportPdf();
     const boxes = pages.map((p) => p.regions.length);
@@ -1154,7 +1329,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       stopFind = true;
       return;
     }
-    if (!opened || busy || !pages.length) return;
+    if (!opened || busy || !pages.length || !intact()) return;
     const query = findInput.value.trim();
     const kinds = chosenKinds();
     if (!kinds.length && query.length < 2) {
@@ -1167,7 +1342,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
 
     const gen = docGen;
-    const doc = opened.doc;
+    const from = opened;
     finding = true;
     stopFind = false;
     findLabel.textContent = "Stop searching";
@@ -1181,6 +1356,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     let matches = 0;
     let searched = 0;
     let failed = false;
+    let missing = false;
 
     try {
       for (let i = 0; i < pages.length; i++) {
@@ -1188,11 +1364,17 @@ export function initPdfRedactWidget(root: HTMLElement): void {
         if (pages.length > 1) setFindStatus(`Searching page ${i + 1} of ${pages.length}…`);
         await raf();
         const pg = pages[i];
-        const page = await doc.getPage(pg.n);
+        const page = await from.doc.getPage(pg.n);
         try {
-          const pt = (textCache[i] ??= await readPageText(page));
+          const pt = textCache[i] ?? (await readPageText(page));
           if (gen !== docGen) break;
-          if (pt.readable === "garbled" || (pt.readable === "none" && (await pageHasInk(i)))) {
+          from.assertComplete();
+          textCache[i] = pt;
+          const blind =
+            pt.readable === "garbled" ||
+            (pt.readable === "none" && (await pageHasInk(i)));
+          from.assertComplete();
+          if (blind) {
             unreadable.push(i + 1);
             noText.add(i);
           }
@@ -1205,6 +1387,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
             const canvas = await renderPage(page, scale);
             const ink = inkOf(canvas);
             releaseCanvas(canvas);
+            from.assertComplete();
             const vp = page.getViewport({ scale });
             const rects: Rect[] = [];
             for (const m of found) {
@@ -1229,6 +1412,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     } catch (e) {
       console.error("[redact-pdf] find failed", e);
       failed = true;
+      missing = e instanceof PartLoadError;
     }
 
     if (gen !== docGen) return; // the document went away mid-search
@@ -1271,7 +1455,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     let tail = check;
     if (failed) {
       tail = `The search failed${searched ? ` after page ${searched}` : ""}, so check the rest by hand.`;
-      status = `Something went wrong while searching${searched ? ` after page ${searched}` : ""}. Any boxes added so far are on the pages. Draw the rest by hand.`;
+      status = missing
+        ? `The search stopped${searched ? ` after page ${searched}` : ""}, because part of this tool didn't download. Any boxes added so far are on the pages.`
+        : `Something went wrong while searching${searched ? ` after page ${searched}` : ""}. Any boxes added so far are on the pages. Draw the rest by hand.`;
     } else if (!matches) {
       status = stoppedEarly
         ? `Stopped after ${plural(searched, "page")}. Nothing found so far.`
@@ -1293,6 +1479,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       unreadable,
     };
     changed("the search");
+    intact();
   }
 
   // ---- Reset ----
@@ -1308,6 +1495,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     noText.clear();
     handedOut = new Set();
     locked = false;
+    password = undefined;
+    lost = false;
+    lostNote.hidden = true;
     dropCopy();
     resetFindUi();
     for (const p of pages) if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl);
@@ -1381,7 +1571,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   applyBtn.addEventListener("click", create);
   q('[data-el="review-create"]').addEventListener("click", () =>
-    void exportPdf(),
+    void (intact() ? exportPdf() : backToEditor()),
   );
   q('[data-el="review-back"]').addEventListener("click", () =>
     void backToEditor(),
@@ -1407,6 +1597,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     doneStatus.textContent = `Download started: ${result.name}. If it doesn't appear in your downloads, press Download again.`;
     downloadLabelEl.textContent = "Download again";
   });
+  loadAgainBtn.addEventListener("click", () => void loadAgain());
   reloadBtn.addEventListener("click", async () => {
     if (!(await reloadPage()))
       errMessage.textContent =

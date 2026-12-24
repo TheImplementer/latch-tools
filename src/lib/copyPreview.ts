@@ -3,8 +3,15 @@
 
 import { MAX_STAGE, releaseCanvas } from "./regions";
 import { createPageNav } from "./pageNav";
-import { fitScale, pageSize, renderPage, type OpenedPdf } from "./pdf";
-import { openPdf } from "./pdfParts";
+// Not the watched kind: a finished copy is only JPEGs, which pdf.js reads
+// without downloading anything more.
+import {
+  fitScale,
+  openPdf,
+  pageSize,
+  renderPage,
+  type OpenedPdf,
+} from "./pdf";
 
 export interface CopyPreviewOptions {
   figure: HTMLElement;

@@ -134,6 +134,14 @@ for (const [shape, size] of [
         width: viewport.width - 30,
         height: viewport.height - 60,
       });
+      // The zoom reads the same before and after, so wait for the page itself
+      // to have been measured again.
+      await page.evaluate(async (w) => {
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        while (innerWidth !== w) await frame();
+        await frame();
+        await frame();
+      }, viewport.width - 30);
       await expect(level).toHaveText("300%");
       await panTo(page, name);
       await drag(

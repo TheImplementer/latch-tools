@@ -143,6 +143,12 @@ const surface = isPdf ? 'page' : 'image';
         </div>
         <button class="btn-icon-text" type="button" data-el="clear-btn" disabled>Clear {surface}</button>
       </div>
+      {isPdf && (
+        <div class="lost-note" data-el="lost" role="alert" hidden>
+          <p data-el="lost-text"></p>
+          <button class="btn-icon-text" type="button" data-el="load-again">Try again</button>
+        </div>
+      )}
       <div class="redact-stage-wrap" data-el="stage-wrap">
         <canvas class="redact-stage" data-el="stage" tabindex="0" role="application" aria-label={isPdf ? 'Page' : 'Image'} aria-describedby="redact-keys"></canvas>
       </div>
@@ -373,6 +379,32 @@ const surface = isPdf ? 'page' : 'image';
   .redact-stage-wrap.is-zoomed .redact-stage {
     flex: none;
     max-width: none;
+  }
+
+  .lost-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    background: var(--danger-soft);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .lost-note[hidden] {
+    display: none;
+  }
+  .lost-note p {
+    flex: 1 1 260px;
+    margin: 0;
+  }
+  .lost-note .btn-icon-text {
+    border-color: var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
   }
 
   /* Tools for the page, above it. */
