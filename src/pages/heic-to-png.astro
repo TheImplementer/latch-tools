@@ -14,12 +14,12 @@ const steps: Step[] = [
     text: "Drop photos on the box above, or click Browse.",
   },
   {
-    name: "Lossless PNG output",
+    name: "Press Convert to PNG",
     text: "The photo is decoded from HEIC and saved as a PNG, which adds no compression loss of its own.",
   },
   {
     name: "Download your PNGs",
-    text: "Download each one on its own, or all of them in a single zip.",
+    text: "Press Download PNG. Several files come in one ZIP, or you can save them one at a time.",
   },
 ];
 
@@ -118,7 +118,6 @@ const structuredData = {
       <div class="sec-head">
         <div>
           <h2 class="sec-title" style="font-size:26px">How to convert HEIC to PNG</h2>
-          <p class="sec-desc">Allow about ten seconds for the whole thing.</p>
         </div>
       </div>
       <HowToSteps steps={steps} />

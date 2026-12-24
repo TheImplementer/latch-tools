@@ -232,6 +232,7 @@ const related = [
           </div>
 
           <p class="notice notice--bad" id="save-error" role="alert" hidden></p>
+          <p class="sr-only" id="save-status" role="status"></p>
           <div class="actions">
             <button class="btn btn-secondary" type="button" id="another-btn">Split another GIF</button>
             <button class="btn btn-primary grow" type="button" id="download-btn">
@@ -450,9 +451,9 @@ const related = [
     cursor: pointer;
   }
   .fmt label:has(input:checked) { border-color: var(--accent); background: var(--accent-weak); }
-  .fmt label:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--ring); }
+  .fmt label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
   .fmt input { margin: 2px 0 0; accent-color: var(--accent); }
-  .fmt input:focus-visible { box-shadow: none; }
+  .fmt input:focus-visible { outline: none; }
   .fmt strong { display: block; font-size: 14.5px; color: var(--text); }
   .bg-row {
     display: flex;
@@ -583,7 +584,6 @@ const related = [
     -webkit-user-select: none;
   }
   .frames :global(.cell.is-current) { border-color: var(--accent); }
-  .frames :global(.cell:focus-visible) { box-shadow: 0 0 0 3px var(--ring); border-radius: var(--r-sm); }
   .frames :global(.pic) { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
   .frames :global(.cap) {
     display: flex;
@@ -637,7 +637,9 @@ const related = [
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { showName } from '../lib/fileName';
   import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
+  import { packing, saveBlob, withProgress, zipFiles, type NamedBlob } from '../lib/saveFiles';
   import { attachThumb } from '../lib/thumbs';
   import type { FrameFormat, GifSummary, SplitFrame } from '../lib/gifFrames';
   import type { SplitReply, SplitRequest } from '../lib/gifFrames.worker';
@@ -796,7 +798,7 @@ const related = [
       total += ms;
     }
     const n = lengths.length;
-    $('file-name').textContent = picked.name;
+    showName($('file-name'), picked.name);
     $('file-sub').textContent = [
       formatBytes(picked.size),
       `${width} × ${height}`,
@@ -1096,17 +1098,15 @@ const related = [
 
   // ---- Saving ----
 
-  function save(blob: Blob, name: string) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  const say = (message: string) => ($('save-status').textContent = message);
+  function save(what: NamedBlob) {
+    saveBlob(what);
+    say(`Download started: ${what.name}`);
   }
 
   async function saveFrame(i: number) {
     const { frameName } = await engine();
-    if (file && frames[i]) save(frames[i].blob, frameName(file.name, i, frames.length, format));
+    if (file && frames[i]) save({ name: frameName(file.name, i, frames.length, format), blob: frames[i].blob });
   }
 
   $('save-one-btn').addEventListener('click', () => saveFrame(current));
@@ -1119,30 +1119,30 @@ const related = [
     }
     const mine = job;
     const source = file!.name;
-    const label = $('download-label');
-    downloadBtn.disabled = true;
-    label.textContent = 'Making the ZIP…';
+    const all = frames;
+    const kind = format;
     $('save-error').hidden = true;
     try {
-      const [{ default: JSZip }, { frameName }] = await Promise.all([loadPart(() => import('jszip')), engine()]);
-      const zip = new JSZip();
-      for (const i of picks) zip.file(frameName(source, i, frames.length, format), frames[i].blob);
-      // PNG and JPG are already compressed, so the ZIP only holds them together.
-      const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }, (m) => {
-        if (mine === job) label.textContent = `Making the ZIP… ${Math.round(m.percent)}%`;
-      });
-      if (mine === job) save(blob, `${source.replace(/\.gif$/i, '') || 'gif'}-frames.zip`);
+      const blob = await withProgress(
+        downloadBtn,
+        { label: $('download-label'), start: packing(0), say, current: () => mine === job },
+        async (show) => {
+          const { frameName } = await engine();
+          const files = picks.map((i) => ({ name: frameName(source, i, all.length, kind), blob: all[i].blob }));
+          return zipFiles(files, (percent) => show(packing(percent)));
+        },
+      );
+      if (blob) save({ name: `${source.replace(/\.gif$/i, '') || 'gif'}-frames.zip`, blob });
     } catch (err) {
       console.error(err);
-      if (mine === job) {
-        $('save-error').textContent =
-          err instanceof PartLoadError
-            ? `${LOAD_FAILED_MESSAGE} You can still save frames one at a time.`
-            : "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer frames at a time.";
-        $('save-error').hidden = false;
-      }
+      $('save-error').textContent =
+        err instanceof PartLoadError
+          ? `${LOAD_FAILED_MESSAGE} You can still save frames one at a time.`
+          : "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer frames at a time.";
+      $('save-error').hidden = false;
     }
-    if (mine === job) updateSelection();
+    // Other frames may have been picked meanwhile.
+    if (mine === job && !downloadBtn.hasAttribute('aria-disabled')) updateSelection();
   });
 
   // ---- Moving between states ----

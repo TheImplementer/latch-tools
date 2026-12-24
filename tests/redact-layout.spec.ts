@@ -248,3 +248,30 @@ test("beside the paper, the hint keeps clear of what scrolls under it, and the q
   });
   expect(spare).toBeGreaterThan(24);
 });
+
+test("on a phone everything in the search panel is big enough for a thumb", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, await makeDirectoryPdf());
+  await findEmails(page);
+  await expect(el(page, "find-clear")).toBeVisible();
+  const targets = await page.locator('[data-el="find-list"]').evaluate((list) => {
+    const panel = list.closest(".find")!;
+    // One result is enough: the rows are all alike.
+    const rows = [...list.children].slice(1);
+    return [...panel.querySelectorAll("button, .find-input, .find-kind")]
+      .filter((e) => !rows.some((row) => row.contains(e)))
+      .filter((e) => e.checkVisibility())
+      .map((e) => {
+        const { width, height } = e.getBoundingClientRect();
+        return { what: e.outerHTML.slice(0, 80), width, height };
+      });
+  });
+  // The field, the kinds, the search, a result's own buttons, and remove all.
+  expect(targets.length).toBeGreaterThan(8);
+  for (const { what, width, height } of targets) {
+    expect(height, what).toBeGreaterThanOrEqual(44);
+    expect(width, what).toBeGreaterThanOrEqual(44);
+  }
+});

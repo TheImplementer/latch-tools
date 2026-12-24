@@ -15,11 +15,11 @@ const steps: Step[] = [
   },
   {
     name: "Check the quality",
-    text: "Keep the default, or nudge the quality slider to balance sharpness against file size.",
+    text: "Keep the default, or nudge the quality slider to balance sharpness against file size. Then press Convert to JPG.",
   },
   {
     name: "Download your JPGs",
-    text: "Download each one on its own, or all of them in a single zip.",
+    text: "Press Download JPG. Several files come in one ZIP, or you can save them one at a time.",
   },
 ];
 
@@ -72,7 +72,7 @@ const structuredData = {
 ---
 <Layout
   title="HEIC to JPG Converter — Convert Free in Your Browser · Latch Tools"
-  description="Convert Apple HEIC photos to JPG instantly in your browser. No uploads, no sign-up, no quality loss. Your files never leave your device."
+  description="Convert Apple HEIC photos to JPG in your browser and choose the quality yourself. No uploads and no sign-up. Your files never leave your device."
   ogImage="/og/heic-to-jpg.png"
 >
   <Fragment slot="head">
@@ -120,7 +120,6 @@ const structuredData = {
       <div class="sec-head">
         <div>
           <h2 class="sec-title" style="font-size:26px">How to convert HEIC to JPG</h2>
-          <p class="sec-desc">From drop to download takes about ten seconds.</p>
         </div>
       </div>
       <HowToSteps steps={steps} />

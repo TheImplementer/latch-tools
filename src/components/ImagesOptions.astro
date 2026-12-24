@@ -39,9 +39,9 @@
     cursor: pointer;
   }
   .fmt label:has(input:checked) { border-color: var(--accent); background: var(--accent-weak); }
-  .fmt label:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--ring); }
+  .fmt label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
   .fmt input { margin: 2px 0 0; accent-color: var(--accent); }
-  .fmt input:focus-visible { box-shadow: none; }
+  .fmt input:focus-visible { outline: none; }
   .fmt strong { display: block; font-size: 14.5px; color: var(--text); }
   .warn {
     margin: 14px 0 0;

@@ -12,9 +12,8 @@
 //     outside the window leaves the zone stuck in its "drop it" state.
 //   - stopPropagation on the browse button stops the dropzone's own click
 //     handler firing after it and opening the picker a second time.
-//   - Enter and Space are what make a div with role="button" actually operable
-//     from the keyboard, which is a requirement, not a nicety. ConverterWidget
-//     leaves the role off, so there the button inside is the only control.
+//   - The zone itself is not a control. The browse button inside it is a real
+//     <button>, and the only thing the keyboard or a screen reader needs.
 //   - Clearing fileInput.value after every change is what lets someone pick the
 //     same file again after a reset. Without it the second pick is silent.
 // -----------------------------------------------------------------------
@@ -81,16 +80,6 @@ export function createDropzone(opts: DropzoneOptions): DropzoneHandle {
   });
 
   dropzone.addEventListener("click", freshPick);
-  dropzone.addEventListener("keydown", (e) => {
-    // Keys pressed on the button inside are its own business: it is a real
-    // <button>, and its click handler below does the opening.
-    if (e.target !== dropzone) return;
-    const ke = e as KeyboardEvent;
-    if (ke.key === "Enter" || ke.key === " ") {
-      e.preventDefault();
-      freshPick();
-    }
-  });
   browseBtn.addEventListener("click", (e) => {
     // Otherwise the dropzone's own click handler runs next and reopens it.
     e.stopPropagation();

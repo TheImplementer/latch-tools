@@ -21,7 +21,7 @@ grep -rn "WebSocket"      src/
 grep -rn "fetch("         src/
 ```
 
-All three `fetch(` calls are a **GET for a static file on this site's own origin**: the face-detection model weights in [`public/models/`](public/models/), the WebAssembly file that reads RAR archives, and the page's own code, downloaded again when part of a tool didn't load. None has a request body. The redaction checker also wraps `fetch` inside its PDF reader (`src/lib/pdfWatch.worker.ts`), only to notice when one of those static files didn't arrive.
+All three `fetch(` calls are a **GET for a static file on this site's own origin**: the face-detection model weights in [`public/models/`](public/models/), the WebAssembly file that reads RAR archives, and the page's own code, downloaded again when part of a tool didn't load. None has a request body. The tools that redact, check, sign and flatten PDFs, or take images out of them, also wrap `fetch` inside their PDF reader (`src/lib/pdfWatch.worker.ts`), only to notice when one of those static files didn't arrive.
 
 The greps don't show everything the browser downloads. Tools also load code with dynamic `import()`, and start workers, when you first need them: the PDF reader when you open a PDF, a codec when you convert, JSZip when you save a batch. Those are GET requests for this site's own files too.
 

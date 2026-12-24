@@ -18,6 +18,7 @@
 // -----------------------------------------------------------------------
 
 import { createDropzone } from "./dropzone";
+import { showName } from "./fileName";
 import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import {
   PdfOpenError,
@@ -290,7 +291,7 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
     const f = found;
     // Already loaded by inspect(); this resolves at once.
     const { has } = await loadPart(() => import("./pdfMetadata"));
-    fileName.textContent = sourceFile.name;
+    showName(fileName, sourceFile.name);
     fileSub.textContent = `${formatBytes(sourceFile.size)} · ${plural(pages, "page")}${lockPassword !== null ? " · encrypted" : ""}`;
 
     for (const c of CATS) {
@@ -561,6 +562,7 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
     syncControls();
     widgetTitle.textContent = initialTitle;
     showPanel("drop");
+    browseBtn.focus({ preventScroll: true });
   }
 
   function showError(title: string, message: string) {

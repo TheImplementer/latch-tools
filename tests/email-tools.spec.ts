@@ -118,7 +118,7 @@ test("an EML opens, runs nothing, loads nothing, and saves as a searchable PDF",
 
   const pdf = await savePdf(page);
   expect(pdf.name).toBe("Quote.pdf");
-  await expect(el(page, "status")).toContainText("Saved Quote.pdf · 1 page");
+  await expect(el(page, "status")).toContainText("Download started: Quote.pdf · 1 page");
   // The attached files are only named in the PDF, and the picture in the
   // message, which is in it, isn't counted as one of them.
   await expect(el(page, "status")).toContainText(/(The attachment isn't|The \d attachments aren't) in the PDF/);
@@ -479,7 +479,7 @@ test("the next step appears once a PDF is saved, and goes with the email it was 
   await openFile(page, "/eml-to-pdf/", "plain.eml", makeEml({ text: "No files here." }));
   await expect(el(page, "next")).toBeHidden();
   await savePdf(page);
-  await expect(el(page, "status")).toHaveText(/^Saved plain\.pdf · 1 page, [\d.]+ KB\.$/);
+  await expect(el(page, "status")).toHaveText(/^Download started: plain\.pdf · 1 page, [\d.]+ KB\.$/);
   await expect(el(page, "next")).toBeVisible();
   await el(page, "again-btn").click();
   await el(page, "file-input").setInputFiles({ name: "b.eml", mimeType: "", buffer: Buffer.from(EML) });

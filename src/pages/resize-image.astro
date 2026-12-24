@@ -19,11 +19,11 @@ const steps: Step[] = [
   },
   {
     name: "Pick a fit mode",
-    text: "<strong>Crop to fill</strong> fills the exact frame and trims edges. <strong>Fit with padding</strong> scales the image down and adds white space to fill the rest.",
+    text: "<strong>Crop to fill</strong> fills the exact frame and trims edges. <strong>Fit with padding</strong> scales the image down and adds white space to fill the rest. Then press Resize image.",
   },
   {
     name: "Download and verify",
-    text: "Save your resized image. Always check the exact pixel dimensions and any other requirements before submitting an official document photo.",
+    text: "Press Download to save your resized image. Always check the exact pixel dimensions and any other requirements before submitting an official document photo.",
   },
 ];
 
@@ -131,8 +131,8 @@ const structuredData = {
 
         <!-- STATE: selected -->
         <div id="state-selected" class="widget-state" hidden>
+          <div class="left-out" id="left-out" hidden></div>
           <div class="filelist" id="filelist" aria-live="polite" aria-label="Selected files"></div>
-          <p class="help-text" id="left-out" role="status" hidden></p>
           <div class="opts">
             <div class="opt">
               <label for="preset-select">Resize to</label>
@@ -176,14 +176,14 @@ const structuredData = {
             <div class="proc-row">
               <div class="spinner" aria-hidden="true"></div>
               <div>
-                <div class="pt">Resizing your images</div>
+                <div class="pt" id="proc-title">Resizing your images</div>
                 <div class="ps" id="proc-status" role="status"></div>
               </div>
             </div>
-            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+            <div class="bar" role="progressbar" aria-labelledby="proc-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
               <i id="progress-fill" style="width:0%"></i>
             </div>
-            <div class="proc-pct" id="proc-pct-row">
+            <div class="proc-pct" id="proc-pct-row" aria-hidden="true">
               <span id="proc-pct">0%</span>
               <span>Resizing…</span>
             </div>
@@ -227,6 +227,7 @@ const structuredData = {
             <div>
               <div class="et" id="err-title" tabindex="-1">We couldn't resize that file</div>
               <div class="es" id="err-message"></div>
+              <div class="left-out" id="err-left-out" hidden></div>
               <p class="help-text">The original file has not been changed.</p>
               <details class="support-details" id="err-support" hidden>
                 <summary>Technical details</summary>
@@ -242,6 +243,7 @@ const structuredData = {
             </button>
           </div>
         </div>
+        <p class="sr-only" id="widget-status" role="status"></p>
         <!-- hidden file input -->
         <input type="file" id="file-input" accept="image/*" multiple hidden aria-hidden="true" />
         <EarlyFiles />
@@ -351,15 +353,14 @@ const structuredData = {
     padding: 0 36px 0 12px;
     height: 40px;
     font-family: var(--font-body);
-    font-size: 14px;
+    font-size: 16px;
     color: var(--text);
     cursor: pointer;
-    min-width: 260px;
+    min-width: min(260px, 100%);
+    max-width: 100%;
   }
   .select:focus {
-    outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--ring);
   }
 
   .dim-inputs {
@@ -374,21 +375,20 @@ const structuredData = {
     border-radius: var(--r-sm);
     padding: 0 10px;
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: 16px;
     color: var(--text);
     background: var(--surface);
     text-align: center;
   }
   .num-input:focus {
-    outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--ring);
   }
   .dim-sep { font-weight: 600; color: var(--text-3); }
-  .dim-label { font-size: 13px; color: var(--text-3); }
+  .dim-label { font-size: 14px; color: var(--text-3); }
 
   .fit-toggle {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
   }
   .fit-btn {
@@ -399,7 +399,7 @@ const structuredData = {
     background: var(--surface);
     color: var(--text-2);
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: 16px;
     cursor: pointer;
     transition: background .12s, color .12s, border-color .12s;
   }
@@ -408,10 +408,6 @@ const structuredData = {
     background: var(--accent-weak);
     color: var(--accent-text);
     border-color: var(--accent);
-  }
-  .fit-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--ring);
   }
 
   .spec-table {
@@ -432,18 +428,17 @@ const structuredData = {
   .spec-head-row {
     background: var(--surface-2);
     font-weight: 600;
-    font-size: 12px;
     color: var(--text-2);
-    text-transform: uppercase;
-    letter-spacing: .04em;
   }
   .spec-note {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-3);
     margin: 0;
   }
 
   @media (max-width: 580px) {
+    .opt { flex-wrap: wrap; min-width: 0; }
+    .select { width: 100%; min-width: 0; }
     .spec-row { grid-template-columns: 1fr 1fr; row-gap: 2px; }
     .spec-row span:nth-child(3),
     .spec-row span:nth-child(4) { color: var(--text-2); }
@@ -453,8 +448,12 @@ const structuredData = {
 </style>
 
 <script>
-  import { LOAD_FAILED_MESSAGE, PartLoadError, loadPart } from '../lib/loadPart';
+  import { leftOutWords } from '../lib/converterStrings';
+  import { showName } from '../lib/fileName';
+  import { showLeftOut, sortFiles } from '../lib/leftOut';
+  import { LOAD_FAILED_MESSAGE, PartLoadError } from '../lib/loadPart';
   import { uniqueName } from '../lib/outputNames';
+  import { packing, saveBlob, withProgress, zipFiles } from '../lib/saveFiles';
   import { attachThumb } from '../lib/thumbs';
   // -----------------------------------------------------------------------
   // Resize Image — client-side widget controller
@@ -467,8 +466,8 @@ const structuredData = {
   type ResultEntry = { name: string; blob: Blob; originalSize: number; w: number; h: number };
 
   const MAX_SIZE_MB = 50;
-  const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
   const MAX_FILES = 10;
+  const LEFT_OUT = leftOutWords('Not an image', MAX_FILES, MAX_SIZE_MB);
   /** The most the two size fields allow. */
   const MAX_SIDE = 8000;
 
@@ -562,6 +561,7 @@ const structuredData = {
   const removeAndContinueBtn = $('remove-continue-btn');
   const tryAnotherBtn = $('try-another-btn');
   const widgetTitle = $('widget-title');
+  const say = (message: string) => ($('widget-status').textContent = message);
   const pillSize = $('pill-size');
 
   // ---- Preset select ----
@@ -635,43 +635,38 @@ const structuredData = {
     return (b / (1024 * 1024)).toFixed(1) + ' MB';
   }
 
-  function escHtml(s: string) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
+  const accepts = (f: File) => f.type.startsWith('image/');
 
+  /** New files join the ones already in the list. */
   function addFiles(incoming: File[]) {
-    const valid = incoming.filter((f) => f.type.startsWith('image/'));
+    if (!incoming.length) return;
+    const { added, left } = sortFiles(incoming, {
+      kept: files.map((e) => e.file),
+      maxFiles: MAX_FILES,
+      maxMB: MAX_SIZE_MB,
+      accepts,
+    });
 
-    if (valid.length === 0 && incoming.length > 0) {
-      showError('Unsupported file type', 'Please drop an image file (JPEG, PNG, or WebP).', files, 'UNSUPPORTED_FILE_TYPE');
+    // Files the list already has, or has no room for, are no reason to leave it.
+    if (!added.length && !left.has('Duplicate') && !left.has('Limit')) {
+      if (!left.has('Size')) showError('Unsupported file type', 'Please drop an image file (JPEG, PNG, or WebP).', files, 'UNSUPPORTED_FILE_TYPE');
+      else if (left.has('Type')) showError("Those files can't be used here", 'None of them could be added.', files, 'NO_USABLE_FILES');
+      else
+        showError(
+          incoming.length === 1 ? 'File too large' : 'Files too large',
+          `${incoming.length === 1 ? incoming[0].name : 'Each one'} must be under ${MAX_SIZE_MB} MB.`,
+          files,
+          'FILE_TOO_LARGE',
+        );
+      if (incoming.length > 1) showLeftOut($('err-left-out'), left, incoming.length, LEFT_OUT);
       return;
     }
-    if (valid.length === 0) return;
 
-    const oversized = valid.find((f) => f.size > MAX_SIZE_BYTES);
-    if (oversized) {
-      showError('File too large', `${oversized.name} must be under ${MAX_SIZE_MB} MB.`, files, 'FILE_TOO_LARGE');
-      return;
-    }
-
-    // The same name isn't enough: every folder can have an IMG_0001.jpg.
-    const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
-    const fresh = valid.filter((f) => !files.some((e) => same(e.file, f)));
-    const all = [...files, ...fresh.map((f) => ({ file: f }))];
-    files = all.slice(0, MAX_FILES);
-    const wrongType = incoming.length - valid.length;
-    const tooMany = all.length - files.length;
-    const count = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
-    const were = (n: number) => (n === 1 ? "wasn't" : "weren't");
-    const notes: string[] = [];
-    if (tooMany) notes.push(`This tool takes ${MAX_FILES} at a time, so ${count(tooMany)} ${were(tooMany)} added.`);
-    if (wrongType) notes.push(`${count(wrongType)} ${were(wrongType)} added because the type isn't supported.`);
-    $('left-out').textContent = notes.join(' ');
-    $('left-out').hidden = notes.length === 0;
-
+    files = [...files, ...added.map((file) => ({ file }))];
     renderFileList();
     widgetTitle.textContent = files.length === 1 ? 'Image ready' : `${files.length} images ready`;
     showState('selected');
+    say(showLeftOut($('left-out'), left, incoming.length, LEFT_OUT));
   }
 
   function removeFile(index: number) {
@@ -718,15 +713,18 @@ const structuredData = {
       row.innerHTML = `
         <span class="file-thumb">IMG</span>
         <div class="file-meta">
-          <div class="file-name">${escHtml(entry.file.name)}</div>
+          <div class="file-name"></div>
           <div class="file-sub">${formatBytes(entry.file.size)}</div>
         </div>
-        <button class="icon-btn" aria-label="Remove ${escHtml(entry.file.name)}" data-index="${i}">
+        <button class="icon-btn" type="button">
           <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>
         </button>
       `;
       attachThumb(row.querySelector('.file-thumb'), entry.file);
-      row.querySelector('button')!.addEventListener('click', () => removeFile(i));
+      showName(row.querySelector<HTMLElement>('.file-name')!, entry.file.name);
+      const remove = row.querySelector('button')!;
+      remove.setAttribute('aria-label', `Remove ${entry.file.name}`);
+      remove.addEventListener('click', () => removeFile(i));
       fileList.appendChild(row);
     });
   }
@@ -866,16 +864,19 @@ const structuredData = {
       row.innerHTML = `
         <span class="file-thumb done">JPG</span>
         <div class="file-meta">
-          <div class="file-name">${escHtml(r.name)}</div>
+          <div class="file-name"></div>
           <div class="file-sub">${formatBytes(r.blob.size)} · ${r.w}×${r.h} px</div>
         </div>
-        ${count > 1 ? `<button class="btn btn-secondary" type="button" style="height:40px;padding:0 16px" data-name="${escHtml(r.name)}">
+        ${count > 1 ? `<button class="btn btn-secondary" type="button" style="height:40px;padding:0 16px">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/></svg>
           Save
         </button>` : ''}
       `;
       attachThumb(row.querySelector('.file-thumb'), r.blob);
-      row.querySelector('button')?.addEventListener('click', () => downloadOne(r));
+      showName(row.querySelector<HTMLElement>('.file-name')!, r.name, `-${r.w}x${r.h}`);
+      const one = row.querySelector('button');
+      one?.setAttribute('aria-label', `Save ${r.name}`);
+      one?.addEventListener('click', () => downloadOne(r));
       resultsList.appendChild(row);
     });
     widgetTitle.textContent = 'Ready to download';
@@ -886,11 +887,8 @@ const structuredData = {
   }
 
   function downloadOne(r: ResultEntry) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(r.blob);
-    a.download = r.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    saveBlob(r);
+    say(`Download started: ${r.name}`);
   }
 
   async function downloadAll() {
@@ -898,18 +896,16 @@ const structuredData = {
     const mine = run;
     $('save-error').hidden = true;
     try {
-      const { default: JSZip } = await loadPart(() => import('jszip'));
-      const zip = new JSZip();
-      for (const r of results) zip.file(r.name, r.blob);
-      const zipBlob = await zip.generateAsync({ type: 'blob' });
-      if (mine !== run) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(zipBlob);
-      a.download = 'resized-images.zip';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      const blob = await withProgress(
+        downloadAllBtn,
+        { label: $('download-all-label'), start: packing(0), say, current: () => mine === run },
+        (show) => zipFiles(results, (percent) => show(packing(percent))),
+      );
+      if (!blob) return;
+      const name = 'resized-images.zip';
+      saveBlob({ name, blob });
+      say(`Download started: ${name}`);
     } catch (e) {
-      if (mine !== run) return;
       $('save-error').textContent =
         (e instanceof PartLoadError
           ? LOAD_FAILED_MESSAGE
@@ -941,6 +937,7 @@ const structuredData = {
     run++;
     $('err-title').textContent = title;
     $('err-message').textContent = message;
+    $('err-left-out').hidden = true;
     $('err-code').textContent = code;
     $('err-support').hidden = false;
     // Only a photo from the list is being left out. One that was refused never got in.

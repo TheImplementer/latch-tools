@@ -4,12 +4,13 @@
 // a damaged file.
 
 import { expect, test, type Page } from "@playwright/test";
+import { earlyStrings } from "../src/lib/converterStrings";
 import { makeCr2 } from "./canon-raw-fixtures";
 import { makeEml } from "./email-fixtures";
 import { makeTextPdf } from "./fixtures";
 import { threeColourGif } from "./gif-fixtures";
 import { openTool } from "./helpers";
-import { FULL, exifBlock, jpeg, plainJpeg, plainTiff } from "./photo-fixtures";
+import { FULL, clearWebp, exifBlock, jpeg, plainJpeg, plainTiff } from "./photo-fixtures";
 import { makeRar } from "./rar-fixtures";
 
 const TITLE = "Part of this tool didn't load";
@@ -24,6 +25,13 @@ const file = (name: string, bytes: Uint8Array, mimeType = ""): Made => ({
 const pdf = async () => file("report.pdf", await makeTextPdf(1), "application/pdf");
 const gif = async () => file("cat.gif", threeColourGif(), "image/gif");
 const jpg = async () => file("photo.jpg", await plainJpeg(), "image/jpeg");
+const webp = async () => file("photo.webp", await clearWebp(), "image/webp");
+const svg = async () =>
+  file(
+    "dot.svg",
+    Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20"/></svg>'),
+    "image/svg+xml",
+  );
 const eml = async () => file("note.eml", makeEml({ text: "Hello there", headers: [] } as never));
 
 const input = (page: Page) => page.locator('[data-el="file-input"], #file-input').first();
@@ -196,7 +204,11 @@ for (const [path, make, shown] of [
   ["/gif-compressor/", gif, "#state-ready"],
   ["/remove-exif/", jpg, "#state-selected"],
   ["/resize-image/", jpg, "#state-selected"],
+  ["/webp-to-png/", webp, "#state-selected"],
+  ["/svg-to-png/", svg, "#state-selected"],
+  ["/webp-a-png/", webp, "#state-selected"],
 ] as const) {
+  const s = earlyStrings[path === "/webp-a-png/" ? "es" : "en"];
   test(`${path} keeps a file dropped before the tool has loaded`, async ({ page }) => {
     let open = () => {};
     const gate = new Promise<void>((resolve) => (open = resolve));
@@ -210,10 +222,12 @@ for (const [path, make, shown] of [
 
     // Not cancelling the drop makes the browser leave the page for the file.
     expect(await dropEarly(page, await make())).toBe(true);
-    await expect(page.locator(".dz-title")).toHaveText("Getting the tool ready…");
+    const title = page.locator(".dz-title");
+    const idle = path === "/webp-a-png/" ? /^Arrastra/ : /^Drag & drop/;
+    await expect(title).toHaveText(s.gettingReady);
     open();
     await expect(page.locator(shown)).toBeVisible();
-    await expect(page.locator(".dz-title")).toHaveText(/^Drag & drop/);
+    await expect(title).toHaveText(idle);
   });
 
   test(`${path} says so when the tool itself doesn't load`, async ({ page }) => {
@@ -221,12 +235,22 @@ for (const [path, make, shown] of [
     await page.goto(path);
     const notice = page.locator('[data-early="failed"]');
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText(TITLE);
-    await expect(notice).toContainText("Check your connection");
-    await expect(page.getByRole("button", { name: /Browse/ })).toHaveCount(0);
+    await expect(notice).toContainText(s.notLoadedTitle);
+    await expect(notice).toContainText(s.notLoaded);
+    await expect(page.locator(".dropzone button")).toBeHidden();
 
-    await page.unroute(/\/_astro\/.*\.js/);
-    await page.getByRole("button", { name: "Reload the page" }).click();
+    const reload = notice.getByRole("button", { name: s.reload });
+    await page.route(/^https?:/, (r) => r.abort());
+    await reload.click();
+    await expect(notice.getByRole("button")).toHaveText(s.notConnected);
+    // The longest thing the button says still fits a small phone.
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+
+    await page.unrouteAll();
+    await notice.getByRole("button").click();
     await page.locator('[data-ready="true"]').first().waitFor({ state: "attached" });
     await input(page).setInputFiles(await make());
     await expect(page.locator(shown)).toBeVisible();

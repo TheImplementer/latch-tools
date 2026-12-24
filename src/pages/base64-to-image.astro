@@ -14,11 +14,11 @@ const steps: Step[] = [
   },
   {
     name: "Decode locally",
-    text: "Latch turns the string back into an image. This works offline too, once the page has loaded.",
+    text: "Press Convert to image. Latch turns the string back into an image. This works offline too, once the page has loaded.",
   },
   {
     name: "Preview and download",
-    text: "Check the preview, then download the decoded image with one click.",
+    text: "Check the preview, then press Download image to save it.",
   },
 ];
 
@@ -254,14 +254,15 @@ const structuredData = {
 </Layout>
 
 <style>
-  .b64-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; }
+  .b64-label { display: block; font-size: 14px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; }
 
   .b64-area {
     width: 100%;
     min-height: 172px;
     resize: vertical;
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    /* Below 16px, iOS zooms the page when the field takes focus. */
+    font-size: 16px;
     line-height: 1.55;
     color: var(--text);
     background: var(--surface-2);
@@ -271,9 +272,9 @@ const structuredData = {
     word-break: break-all;
     margin-bottom: 14px;
   }
-  .b64-area:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+  .b64-area:focus { border-color: var(--accent); }
   .b64-area::placeholder { color: var(--text-3); }
-  .b64-size { font-size: 12.5px; color: var(--text-3); margin: 2px 0 12px; }
+  .b64-size { font-size: 14px; color: var(--text-3); margin: 2px 0 12px; }
 </style>
 
 <script>

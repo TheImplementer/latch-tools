@@ -71,10 +71,11 @@
 import type { ConverterStrings, Plural } from "./converterStrings";
 import { EncodeError } from "./canvasConvert";
 import { createDropzone } from "./dropzone";
+import { showName } from "./fileName";
+import { fill, showLeftOut, sortFiles, type LeftOut } from "./leftOut";
 import { PartLoadError, loadPart } from "./loadPart";
 import { uniqueName } from "./outputNames";
-import { reloadPage } from "./reloadPage";
-import { saveBlob, zipFiles, type NamedBlob } from "./saveFiles";
+import { saveBlob, withProgress, zipFiles, type NamedBlob } from "./saveFiles";
 import { attachThumb } from "./thumbs";
 
 /** One way of converting. Built by the component, read from data-config. */
@@ -114,14 +115,8 @@ export interface ConverterSetup<Codec = undefined> {
   onChange?(files: File[], options: ConvertOptions): void;
 }
 
-type Reason = "Type" | "Size" | "Duplicate" | "Limit" | "Mixed";
 type Panel = "drop" | "selected" | "processing" | "done" | "error";
 type Result = NamedBlob & { originalSize: number };
-
-/** Names listed for one reason before "and 7 more". */
-const NAMES_SHOWN = 5;
-/** Longer names keep this many characters at the end when they're cut. */
-const NAME_TAIL = 12;
 
 /** Endings to replace rather than keep: photo.jpg must not become photo.jpg.jpg. */
 const IMAGE_NAME =
@@ -138,10 +133,6 @@ function formatBytes(b: number): string {
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
   return `${(b / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-/** One pass, so braces inside a filename are left alone. */
-const fill = (text: string, values: Record<string, string | number> = {}) =>
-  text.replace(/\{(\w+)\}/g, (all, key) => String(values[key] ?? all));
 
 const count = (
   text: Plural,
@@ -170,7 +161,6 @@ export function startConverter<Codec = undefined>(
   let results: Result[] = [];
   /** Goes up whenever the work in hand is dropped, so late answers are ignored. */
   let session = 0;
-  let packing = false;
 
   const text = () => direction.strings;
 
@@ -201,7 +191,6 @@ export function startConverter<Codec = undefined>(
     session++;
     files = [];
     results = [];
-    packing = false;
     el("filelist").replaceChildren();
     el("results-list").replaceChildren();
     setDirection(config.main);
@@ -252,24 +241,13 @@ export function startConverter<Codec = undefined>(
 
   // ---- Rows ------------------------------------------------------------------
 
-  /**
-   * A copy of one of the component's <template> rows. Names go in as text, in
-   * two parts, so that cutting a long one never hides the end that tells
-   * IMG_0012 from IMG_0013.
-   */
+  /** A copy of one of the component's <template> rows. */
   function row(template: string, name: string, size: string): HTMLElement {
     const copy = el<HTMLTemplateElement>(template).content.cloneNode(
       true,
     ) as DocumentFragment;
     const node = copy.firstElementChild as HTMLElement;
-    const letters = [...name];
-    const cut = letters.length > NAME_TAIL * 2 ? -NAME_TAIL : letters.length;
-    node.querySelector<HTMLElement>(".file-name")!.title = name;
-    node.querySelector(".name-start")!.textContent = letters
-      .slice(0, cut)
-      .join("");
-    node.querySelector(".name-end")!.textContent =
-      cut < 0 ? letters.slice(cut).join("") : "";
+    showName(node.querySelector<HTMLElement>(".file-name")!, name);
     node.querySelector(".file-size")!.textContent = size;
     return node;
   }
@@ -286,72 +264,24 @@ export function startConverter<Codec = undefined>(
   }
 
   function addFiles(chosen: File[]) {
-    files = [];
-    const left = new Map<Reason, string[]>();
-    const seen = new Set<string>();
-    let first: Direction | undefined;
-
-    for (const file of chosen) {
-      const way = directionFor(file);
-      // Two folders can hold different files with one name. Only the same name,
-      // size and date together count as the same file.
-      const identity = JSON.stringify([
-        file.name,
-        file.size,
-        file.lastModified,
-      ]);
-      let reason: Reason | undefined;
-      if (!way) reason = "Type";
-      else if (file.size > config.maxMB * 1024 * 1024) reason = "Size";
-      else if (seen.has(identity)) reason = "Duplicate";
-      else if (first && way !== first) reason = "Mixed";
-      else if (files.length === config.maxFiles) reason = "Limit";
-
-      if (reason) left.set(reason, [...(left.get(reason) ?? []), file.name]);
-      else {
-        first ??= way;
-        seen.add(identity);
-        files.push(file);
-      }
-    }
-
-    setDirection(first ?? config.main);
+    const { added, left } = sortFiles(chosen, {
+      maxFiles: config.maxFiles,
+      maxMB: config.maxMB,
+      accepts: (f) => directionFor(f) !== undefined,
+      matches: (f, first) => directionFor(f) === directionFor(first),
+    });
+    files = added;
+    setDirection((files[0] && directionFor(files[0])) ?? config.main);
     if (!files.length) refuse(chosen, left);
     else {
       showSelected();
-      say(showLeftOut(el("left-out"), left, chosen.length));
+      say(showLeftOut(el("left-out"), left, chosen.length, text()));
     }
     changed();
   }
 
-  /** List what was left out and why. Returns the same thing as a sentence. */
-  function showLeftOut(
-    box: HTMLElement,
-    left: Map<Reason, string[]>,
-    total: number,
-  ): string {
-    const n = [...left.values()].flat().length;
-    box.hidden = !n;
-    if (!n) return "";
-    const heading = document.createElement("p");
-    heading.textContent = `${count(text().leftOut, n, { total })}.`;
-    const reasons = [...left].map(([reason, names]) => {
-      const shown = names.slice(0, NAMES_SHOWN).join(", ");
-      const more = names.length - NAMES_SHOWN;
-      const item = document.createElement("li");
-      item.textContent =
-        `${text()[`reason${reason}`]} (${names.length}): ${shown}` +
-        (more > 0 ? ` ${fill(text().andMore, { n: more })}` : "");
-      return item;
-    });
-    const list = document.createElement("ul");
-    list.append(...reasons);
-    box.replaceChildren(heading, list);
-    return [heading, ...reasons].map((e) => e.textContent).join(" ");
-  }
-
   /** Nothing in the selection can be used. */
-  function refuse(chosen: File[], left: Map<Reason, string[]>) {
+  function refuse(chosen: File[], left: LeftOut) {
     const s = text();
     const only = left.size === 1 ? [...left.keys()][0] : undefined;
     if (only === "Type")
@@ -363,7 +293,8 @@ export function startConverter<Codec = undefined>(
         "FILE_TOO_LARGE",
       );
     else fail(s.noneUsableTitle, s.noneUsable, "NO_USABLE_FILES");
-    if (chosen.length > 1) showLeftOut(el("err-left-out"), left, chosen.length);
+    if (chosen.length > 1)
+      showLeftOut(el("err-left-out"), left, chosen.length, s);
   }
 
   function showSelected() {
@@ -471,6 +402,7 @@ export function startConverter<Codec = undefined>(
       el("try-another-btn").hidden = true;
       // Reload, not retry: once an import() has failed, Chrome and Safari give
       // the same failure back until the page is loaded afresh.
+      el("reload-btn").textContent = s.reload;
       el("reload-btn").hidden = false;
       return;
     }
@@ -533,7 +465,6 @@ export function startConverter<Codec = undefined>(
   }
 
   async function downloadAll() {
-    if (packing) return;
     const s = text();
     if (results.length === 1) {
       saveBlob(results[0]);
@@ -541,31 +472,26 @@ export function startConverter<Codec = undefined>(
       return;
     }
     const mine = session;
-    const button = el("download-all-btn");
-    const label = el("download-all-label");
-    const show = (percent: number) => {
-      if (mine === session) label.textContent = fill(s.packing, { n: percent });
-    };
-    packing = true;
-    // Not `disabled`, which would drop keyboard focus on the floor.
-    button.setAttribute("aria-disabled", "true");
-    show(0);
-    note("");
-    say(fill(s.packing, { n: 0 }));
+    const packing = (n: number) => fill(s.packing, { n });
     try {
-      const blob = await zipFiles(results, show);
-      if (mine !== session) return;
+      const blob = await withProgress(
+        el("download-all-btn"),
+        {
+          label: el("download-all-label"),
+          start: packing(0),
+          say: (message) => {
+            note("");
+            say(message);
+          },
+          current: () => mine === session,
+        },
+        (show) => zipFiles(results, (n) => show(packing(n))),
+      );
+      if (!blob) return;
       saveBlob({ name: config.zipName, blob });
       note(fill(s.downloadStarted, { name: config.zipName }));
     } catch (e) {
-      if (mine !== session) return;
       note(e instanceof PartLoadError ? s.zipNotLoaded : s.zipFailed, true);
-    } finally {
-      button.removeAttribute("aria-disabled");
-      if (mine === session) {
-        packing = false;
-        label.textContent = count(s.download, results.length);
-      }
     }
   }
 
@@ -584,11 +510,6 @@ export function startConverter<Codec = undefined>(
     show("error", text().errorHeading, el("err-title"));
   }
 
-  /** Still offline, it stays here and says so. */
-  async function reload() {
-    if (!(await reloadPage())) say(text().notLoaded);
-  }
-
   // ---- Wiring ----------------------------------------------------------------
 
   createDropzone({
@@ -601,7 +522,6 @@ export function startConverter<Codec = undefined>(
     onFiles: addFiles,
   });
   el("convert-btn").addEventListener("click", () => void convertAll());
-  el("reload-btn").addEventListener("click", () => void reload());
   el("download-all-btn").addEventListener("click", () => void downloadAll());
   el("cancel-btn").addEventListener("click", reset);
   el("convert-another-btn").addEventListener("click", reset);

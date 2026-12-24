@@ -464,6 +464,7 @@ const structuredData = {
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { showName } from '../lib/fileName';
   import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
   import type { Gif, Limits, SpeedPlan } from '../lib/gifSpeed';
 
@@ -600,7 +601,7 @@ const structuredData = {
 
   function start(count: number) {
     const { file, gif, limits } = job!;
-    $('file-name').textContent = file.name;
+    showName($('file-name'), file.name);
     $('file-size').textContent = `${formatBytes(file.size)} · ${gif.width} × ${gif.height}`;
     const notes: string[] = [];
     if (count > 1) notes.push('This tool takes one GIF at a time, so only the first file was opened.');

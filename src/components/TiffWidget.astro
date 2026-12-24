@@ -97,6 +97,7 @@ const name = format.toUpperCase();
       </div>
     </div>
     <ul class="tw-notes" data-el="notes" hidden></ul>
+    <p class="sr-only" data-el="save-status" role="status"></p>
     <div class="filelist file-list" data-el="results" role="group" aria-label="Converted images"></div>
     <div class="actions">
       <button class="btn btn-secondary" type="button" data-el="again-btn">
@@ -136,8 +137,10 @@ const name = format.toUpperCase();
 
 <script>
   import { createDropzone } from '../lib/dropzone';
-  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from '../lib/loadPart';
+  import { showName } from '../lib/fileName';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError } from '../lib/loadPart';
   import { uniqueName } from '../lib/outputNames';
+  import { packing, saveBlob, withProgress, zipFiles, type NamedBlob } from '../lib/saveFiles';
   import { attachThumb } from '../lib/thumbs';
   import type { Failure, OutputFormat, PageResult, Reply, Request } from '../lib/tiff.worker';
   import type { OtherFormat, PageNotes } from '../lib/tiff';
@@ -260,12 +263,13 @@ const name = format.toUpperCase();
     return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   }
 
-  function fileRow(tileText: string, name: string, sub: string) {
+  /** `added` is what this tool put on the end of the name, if anything. */
+  function fileRow(tileText: string, name: string, sub: string, added = '') {
     const row = node('div', 'filerow');
     const tile = node('span', 'file-thumb', tileText);
     const meta = node('div', 'file-meta');
-    const title = node('div', 'file-name', name);
-    title.title = name;
+    const title = node('div', 'file-name');
+    showName(title, name, added);
     const line = node('div', 'file-sub', sub);
     meta.append(title, line);
     row.append(tile, meta);
@@ -479,15 +483,20 @@ const name = format.toUpperCase();
     el('results').replaceChildren(
       ...outputs.map((o) => {
         const where = o.pages > 1 ? `Page ${o.page + 1} of ${o.pages} · ` : '';
-        const { row, tile } = fileRow(NAME, o.name, `${where}${o.width} × ${o.height} · ${size(o.blob.size)}`);
+        const { row, tile } = fileRow(
+          NAME,
+          o.name,
+          `${where}${o.width} × ${o.height} · ${size(o.blob.size)}`,
+          (o.pages > 1 && /-page-\d+(?=\.\w+$)/.exec(o.name)?.[0]) || '',
+        );
         tile.classList.add('done');
         attachThumb(tile, o.thumb);
         if (outputs.length > 1) {
-          const save = node('button', 'btn btn-secondary tw-save', 'Save') as HTMLButtonElement;
-          save.type = 'button';
-          save.setAttribute('aria-label', `Save ${o.name}`);
-          save.addEventListener('click', () => download(o.blob, o.name));
-          row.append(save);
+          const one = node('button', 'btn btn-secondary tw-save', 'Save') as HTMLButtonElement;
+          one.type = 'button';
+          one.setAttribute('aria-label', `Save ${o.name}`);
+          one.addEventListener('click', () => save(o));
+          row.append(one);
         }
         return row;
       }),
@@ -571,35 +580,39 @@ const name = format.toUpperCase();
 
   // ---- Downloads and buttons ---------------------------------------------
 
-  function download(blob: Blob, name: string) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  const say = (message: string) => (el('save-status').textContent = message);
+  function save(file: NamedBlob) {
+    saveBlob(file);
+    say(`Download started: ${file.name}`);
   }
 
   el('download-btn').addEventListener('click', async () => {
     if (outputs.length === 1) {
-      download(outputs[0].blob, outputs[0].name);
+      save(outputs[0]);
       return;
     }
-    const button = el<HTMLButtonElement>('download-btn');
-    button.disabled = true;
+    const mine = session;
+    const all = outputs;
+    const list = el('notes');
+    list.querySelector('[data-zip-failed]')?.remove();
+    list.hidden = !list.childElementCount;
     try {
-      const all = outputs;
-      const { default: JSZip } = await import('jszip');
-      const zip = new JSZip();
-      for (const o of all) zip.file(o.name, o.blob);
+      const blob = await withProgress(
+        el('download-btn'),
+        { label: el('download-label'), start: packing(0), say, current: () => mine === session },
+        (show) => zipFiles(all, (percent) => show(packing(percent))),
+      );
+      if (!blob) return;
       const one = all.every((o) => o.source === all[0].source);
       const name = one ? all[0].source.name.replace(/\.tiff?$/i, '') + `-${format}` : `tiff-to-${format}`;
-      download(await zip.generateAsync({ type: 'blob' }), `${name}.zip`);
-    } catch {
-      const list = el('notes');
-      list.prepend(node('li', 'tw-bad', "The ZIP couldn't be made. Use the Save buttons to download the images one by one."));
+      save({ name: `${name}.zip`, blob });
+    } catch (e) {
+      const why = e instanceof PartLoadError ? " because part of this tool didn't download" : '';
+      const item = node('li', 'tw-bad', `The ZIP couldn't be made${why}. Use the Save buttons to download the images one by one.`);
+      item.dataset.zipFailed = '';
+      list.prepend(item);
       list.hidden = false;
-    } finally {
-      button.disabled = false;
+      say(item.textContent!);
     }
   });
 

@@ -11,11 +11,11 @@ import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
 const steps: Step[] = [
   {
     name: 'Open the PDF',
-    text: 'Drag the PDF onto the editor or click Browse. Each page appears as a preview, with a page strip underneath when there is more than one.',
+    text: 'Drag the PDF onto the editor or click Browse. The first page appears as a preview. If there are more, move between them with Previous and Next or the page strip, and use the zoom buttons to see small print.',
   },
   {
     name: 'Make your signature',
-    text: 'Press Create signature. Draw it with a mouse, pen or finger, type your name in a handwriting style, or upload a picture of a signature you already have. Choose black or blue ink.',
+    text: 'Press Create signature. Draw it with a mouse, pen or finger, type your name in a handwriting style, or use a picture of a signature you already have. For a drawn or typed one, choose black or blue ink.',
   },
   {
     name: 'Drag it into place',
@@ -37,12 +37,12 @@ const faqs: Faq[] = [
     a: "Simple electronic signatures like this one, an image of your signature placed on a document, are widely used and recognised for many everyday documents in many countries. Some documents and some recipients ask for more, such as a signature witnessed in person or a certificate-based digital signature. This tool makes neither of those. Whether a visual signature is enough depends on the document and on who is asking, so check with them before you rely on it. This page gives general information and isn't legal advice.",
   },
   {
-    q: 'Should I type, draw or upload my signature?',
-    a: "Draw it if you want it to look like your handwriting. A pen or a finger gives a better line than a mouse. Type it for a quick, tidy result or to use the keyboard. Upload a photo or scan if you already have a signature you like on paper. All three end up as the same kind of transparent image.",
+    q: 'Should I type my signature, draw it or use a picture?',
+    a: "Draw it if you want it to look like your handwriting. A pen or a finger gives a better line than a mouse. Type it for a quick, tidy result or to use the keyboard. Choose Image, with a photo or scan, if you already have a signature you like on paper. All three end up as the same kind of transparent image.",
   },
   {
     q: 'Can I add more than one signature, or sign several pages?',
-    a: "Yes. Press Add to page for another copy on the same page, pick another page from the page strip and add one there, or select a signature and press Copy to all pages. Each copy moves and resizes separately, and a signature used on several pages is stored in the file once.",
+    a: "Yes. Press Add to page for another copy on the same page, move to another page with Previous and Next or the page strip and add one there, or select a signature and press Copy to all pages. Each copy moves and resizes separately, and a signature used on several pages is stored in the file once.",
   },
   {
     q: 'Can I lock the PDF after I sign it?',
@@ -80,14 +80,14 @@ const structuredData = {
         { "@type": "ListItem", "position": 2, "name": "Sign PDF", "item": "https://latchtools.com/sign-pdf/" }
       ]
     },
-    howToSchema("How to sign a PDF", steps, "Draw, type or upload a signature, drag it onto any page of the PDF, and download a signed copy."),
+    howToSchema("How to sign a PDF", steps, "Draw or type a signature, or use a picture of one, drag it onto any page of the PDF, and download a signed copy."),
     {
       "@type": "SoftwareApplication",
       "name": "Sign PDF",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web Browser",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "description": "Sign a PDF in your browser: draw, type or upload a signature and place it on any page. The signature is stamped onto the original pages, so the text stays selectable. It is a visual signature, not a certificate-based digital signature.",
+      "description": "Sign a PDF in your browser: draw or type a signature, or use a picture of one, and place it on any page. The signature is stamped onto the original pages, so the text stays selectable. It is a visual signature, not a certificate-based digital signature.",
       "url": "https://latchtools.com/sign-pdf/"
     },
     faqSchema(faqs)
@@ -96,7 +96,7 @@ const structuredData = {
 ---
 <Layout
   title="Sign PDF — Fill & Sign in Your Browser · Latch Tools"
-  description="Sign a PDF online: draw, type or upload your signature and drag it onto any page. The text in your document stays sharp and searchable. Free, no account."
+  description="Sign a PDF online: draw or type your signature, or use a picture of it, and drag it onto any page. The text stays sharp and searchable. Free, no account."
   ogImage="/og/sign-pdf.png"
 >
   <Fragment slot="head">
@@ -115,7 +115,7 @@ const structuredData = {
           <span style="color:var(--text-2)" aria-current="page">Sign PDF</span>
         </nav>
         <h1>Sign a PDF</h1>
-        <p>Open a PDF, make a signature by drawing, typing or uploading one, and drag it into place on any page. Add it to as many pages as you need. The signature sits on top of the page, so the document's own text stays sharp and searchable.</p>
+        <p>Open a PDF, draw or type a signature or use a picture of one, and drag it into place on any page. Add it to as many pages as you need. The signature sits on top of the page, so the document's own text stays sharp and searchable.</p>
         <TrustPill />
       </div>
 
@@ -136,20 +136,20 @@ const structuredData = {
     </div>
   </section>
 
-  <!-- DRAW / TYPE / UPLOAD -->
+  <!-- DRAW / TYPE / IMAGE -->
   <section class="section" style="padding-top:0">
     <div class="wrap prose" style="max-width:780px">
-      <h2 class="sec-title" style="font-size:26px">Draw, type or upload: which signature to use</h2>
+      <h2 class="sec-title" style="font-size:26px">Draw, type or image: which signature to use</h2>
       <p>This PDF signer offers three ways to make the signature. All three produce a transparent image trimmed to the ink, so the choice is about how you want it to look and what you have to hand.</p>
 
       <h3>Draw it</h3>
       <p>Drawing gives the closest match to your own handwriting, which is what most people expect on a contract or a form. A pen on a tablet or a finger on a phone gives the smoothest line. A mouse or trackpad is wobblier, but Undo and Clear let you try again. Drawn and typed signatures can be black or blue, and blue stands out against black printed text.</p>
 
       <h3>Type it</h3>
-      <p>Typing is quick and tidy, and it is the one route that works entirely from the keyboard. You pick a handwriting style (flowing, casual or formal) and your name is drawn in that font. Because it comes from a font, it won't look like the signature on your bank card or passport. If matching your usual signature matters, draw or upload instead.</p>
+      <p>Typing is quick and tidy, and it works entirely from the keyboard. You pick a handwriting style (flowing, casual or formal) and your name is drawn in that font. Because it comes from a font, it won't look like the signature on your bank card or passport. If matching your usual signature matters, draw it or use a picture instead.</p>
 
-      <h3>Upload one</h3>
-      <p>If you already have a signature you like, sign a sheet of white paper with a dark pen, photograph or scan it, and upload the PNG or JPG. Remove white background turns the paper transparent, so the signature doesn't bring a white box onto the page. Even light and a plain sheet give the cleanest result. An uploaded picture keeps its own colours.</p>
+      <h3>Use a picture</h3>
+      <p>If you already have a signature you like, sign a sheet of white paper with a dark pen, photograph or scan it, and choose the PNG or JPG under Image. Remove white background turns the paper transparent, so the signature doesn't bring a white box onto the page. Even light and a plain sheet give the cleanest result. A picture keeps its own colours.</p>
     </div>
   </section>
 
@@ -208,7 +208,7 @@ const structuredData = {
       <h3>When this tool is the better choice</h3>
       <ul class="file-list">
         <li><strong>You're not on your own device.</strong> It works the same in any modern browser, on Windows, a Chromebook, or a work computer where you can't install anything.</li>
-        <li><strong>You want a different kind of signature.</strong> Type your name in a handwriting style, or upload a photo of your paper signature and have the white background removed.</li>
+        <li><strong>You want a different kind of signature.</strong> Type your name in a handwriting style, or use a photo of your paper signature and have the white background removed.</li>
         <li><strong>You want the original left alone.</strong> The signed version is always a separate download named with -signed on the end.</li>
         <li><strong>The PDF needs a password.</strong> The signed copy is locked with the same password.</li>
         <li><strong>Every page needs initials.</strong> Copy to all pages puts them on every page in one step.</li>

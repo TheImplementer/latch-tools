@@ -26,8 +26,8 @@
 // from inside the click handler, or ONNX Runtime lands in the eager bundle.
 import type { DetectKind, Detection } from "./detect";
 import { createDropzone } from "./dropzone";
-import { loadPart } from "./loadPart";
 import { uniqueName } from "./outputNames";
+import { packing, saveBlob, withProgress, zipFiles, type NamedBlob } from "./saveFiles";
 
 import { createEditorTools, toolOf } from "./editorTools";
 import { createPageStrip } from "./pageStrip";
@@ -1099,46 +1099,51 @@ export function initRedactWidget(root: HTMLElement): void {
     doneUrl = null;
   }
 
-  function saveBlob(blob: Blob, name: string) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    handedOut.add(name.toLowerCase());
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  function save(file: NamedBlob) {
+    saveBlob(file);
+    handedOut.add(file.name.toLowerCase());
   }
 
   async function download() {
     if (results.length === 0) return;
-    const started = (what: string) => {
-      doneStatus.textContent = `Download started: ${what}. If it doesn't appear in your downloads, press the button again.`;
+    const start = (file: NamedBlob) => {
+      save(file);
+      doneStatus.textContent = `Download started: ${file.name}. If it doesn't appear in your downloads, press the button again.`;
     };
-    if (results.length === 1) {
-      saveBlob(results[0].blob, results[0].name);
-      started(results[0].name);
-      return;
-    }
-    // Lazy: JSZip is only ever fetched by users who actually ran a batch.
-    let zipBlob: Blob;
-    try {
-      const { default: JSZip } = await loadPart(() => import("jszip"));
-      const zip = new JSZip();
-      for (const r of results) zip.file(r.name, r.blob);
-      zipBlob = await zip.generateAsync({ type: "blob" });
-    } catch (e) {
-      // The images are done and only the wrapping failed, so hand them over
-      // as they are. A pause between them, or browsers keep only the last.
-      console.error("[redact] zip failed", e);
-      const files = results.slice();
-      doneStatus.textContent = `We couldn't make the ZIP, so your ${files.length} images are downloading one at a time. Your browser may ask you to allow that.`;
-      for (const r of files) {
-        saveBlob(r.blob, r.name);
-        await new Promise((done) => setTimeout(done, 300));
-      }
-      return;
-    }
-    saveBlob(zipBlob, zipName);
-    started(zipName);
+    if (results.length === 1) return start(results[0]);
+
+    const files = results;
+    // Going back to the boxes takes the finished images away, so nothing may
+    // be saved after that.
+    const current = () => results === files;
+    await withProgress(
+      downloadBtn,
+      {
+        label: downloadLabelEl,
+        start: packing(0),
+        // This line is on screen, where a figure that never moved would look stuck.
+        say: () => (doneStatus.textContent = "Making the ZIP…"),
+        current,
+      },
+      async (show) => {
+        try {
+          const blob = await zipFiles(files, (percent) => show(packing(percent)));
+          if (current()) start({ name: zipName, blob });
+        } catch (e) {
+          // The images are done and only the wrapping failed, so hand them over
+          // as they are. A pause between them, or browsers keep only the last.
+          console.error("[redact] zip failed", e);
+          if (!current()) return;
+          doneStatus.textContent = `We couldn't make the ZIP, so your ${files.length} images are downloading one at a time. Your browser may ask you to allow that.`;
+          for (const [i, file] of files.entries()) {
+            if (!current()) return;
+            show(`Downloading ${i + 1} of ${files.length}…`);
+            save(file);
+            await new Promise((done) => setTimeout(done, 300));
+          }
+        }
+      },
+    );
   }
   downloadBtn.addEventListener("click", () => void download());
 

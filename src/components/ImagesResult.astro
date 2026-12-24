@@ -18,6 +18,7 @@
 <ul class="grid" data-el="img-grid" aria-label="Images"></ul>
 
 <p class="notes bad" data-el="img-error" role="alert" hidden></p>
+<p class="sr-only" data-el="img-status" role="status"></p>
 <div class="actions">
   <button class="btn btn-secondary" type="button" data-el="another-btn">Open another PDF</button>
   <button class="btn btn-primary grow" type="button" data-el="download-btn">
@@ -29,7 +30,7 @@
 <style>
   .done-head { padding: 0 6px; }
   .rt { font-family: var(--font-display); font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
-  .rt:focus { outline: none; box-shadow: none; }
+  .rt:focus { outline: none; }
   .rs { margin-top: 2px; font-size: 13px; color: var(--text-2); }
   .notes {
     margin: 14px 0 0;
@@ -83,7 +84,7 @@
   }
   .grid :global(li:has(input:checked)) { border-color: var(--accent); }
   .grid :global(label) { position: relative; display: block; cursor: pointer; }
-  .grid :global(label:has(input:focus-visible)) { box-shadow: inset 0 0 0 3px var(--ring); }
+  .grid :global(label:has(input:focus-visible)) { outline: 2px solid var(--focus); outline-offset: -3px; }
   .grid :global(input) {
     position: absolute;
     top: 8px;
@@ -94,7 +95,7 @@
     accent-color: var(--accent);
     cursor: pointer;
   }
-  .grid :global(input:focus-visible) { box-shadow: none; }
+  .grid :global(input:focus-visible) { outline: none; }
   /* The squares show through where an image is transparent. */
   .grid :global(img) {
     display: block;

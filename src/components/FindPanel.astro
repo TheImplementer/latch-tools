@@ -50,15 +50,6 @@ const { defaults = [] } = Astro.props;
 </section>
 
 <style>
-  /* RedactWidget's copy is scoped to its own markup, so this needs its own. */
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
   .find {
     margin: 10px 0 4px;
     padding: 14px;
@@ -88,9 +79,7 @@ const { defaults = [] } = Astro.props;
     font-size: 16px;
   }
   .find-input:focus-visible {
-    outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--ring);
   }
 
   .find-kinds {
@@ -104,7 +93,7 @@ const { defaults = [] } = Astro.props;
   .find-legend {
     padding: 0;
     margin-bottom: 6px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-2);
   }
@@ -116,7 +105,7 @@ const { defaults = [] } = Astro.props;
     border: 1px solid var(--border-strong);
     border-radius: var(--r-pill);
     background: var(--surface);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     cursor: pointer;
     user-select: none;
@@ -125,8 +114,13 @@ const { defaults = [] } = Astro.props;
     border-color: var(--accent);
     background: var(--accent-soft);
   }
+  /* The ring goes round the whole label, which is what gets pressed. */
   .find-kind:has(input:focus-visible) {
-    box-shadow: 0 0 0 3px var(--ring);
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .find-kind input:focus-visible {
+    outline: none;
   }
   .find-kind input {
     margin: 0;
@@ -148,7 +142,7 @@ const { defaults = [] } = Astro.props;
 
   .find-status {
     margin: 10px 2px 0;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     color: var(--text-2);
   }
@@ -158,7 +152,7 @@ const { defaults = [] } = Astro.props;
     border-radius: var(--r-sm);
     background: var(--danger-soft);
     color: var(--text);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
   }
   .find-status[hidden],
@@ -203,13 +197,13 @@ const { defaults = [] } = Astro.props;
   .find-list :global(.find-text) {
     max-width: 100%;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .find-list :global(.find-meta) {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-2);
   }
   .find-list :global(.find-acts) {
@@ -232,7 +226,7 @@ const { defaults = [] } = Astro.props;
   }
   .find-list :global(.find-pos) {
     padding: 0 2px;
-    font-size: 13px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
     color: var(--text-2);
     white-space: nowrap;
@@ -245,7 +239,7 @@ const { defaults = [] } = Astro.props;
     border-radius: var(--r-sm);
     background: none;
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--accent-text);
     cursor: pointer;
@@ -256,8 +250,7 @@ const { defaults = [] } = Astro.props;
     color: var(--text);
   }
   .find-list :global(button:focus-visible) {
-    outline: none;
-    box-shadow: inset 0 0 0 2px var(--ring);
+    outline-offset: -3px;
   }
 
   .find-clear {
@@ -266,18 +259,13 @@ const { defaults = [] } = Astro.props;
     border: 0;
     background: none;
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--accent-text);
     cursor: pointer;
   }
   .find-clear:hover {
     text-decoration: underline;
-  }
-  .find-clear:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--ring);
-    border-radius: 4px;
   }
 
   /* Fingers need more room than a mouse. */
@@ -291,7 +279,6 @@ const { defaults = [] } = Astro.props;
     }
     .find-kind {
       padding-inline: 10px 14px;
-      font-size: 14px;
     }
     .find-kind input {
       width: 18px;

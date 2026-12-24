@@ -76,17 +76,13 @@ const sizes = [['1', '1×'], ['2', '2×'], ['4', '4×'], ['custom', 'Custom']];
     background: var(--surface);
     color: var(--text-2);
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: 16px;
     cursor: pointer;
   }
   .sizes button[aria-pressed='true'] {
     background: var(--accent-weak);
     color: var(--accent-text);
     border-color: var(--accent);
-  }
-  .sizes button:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--ring);
   }
   #custom-w {
     width: 90px;
@@ -95,15 +91,13 @@ const sizes = [['1', '1×'], ['2', '2×'], ['4', '4×'], ['custom', 'Custom']];
     border-radius: var(--r-sm);
     padding: 0 10px;
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: 16px;
     color: var(--text);
     background: var(--surface);
     text-align: center;
   }
   #custom-w:focus {
-    outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--ring);
   }
   #custom-w[aria-invalid='true'] {
     border-color: var(--danger);
@@ -111,7 +105,7 @@ const sizes = [['1', '1×'], ['2', '2×'], ['4', '4×'], ['custom', 'Custom']];
   .size-note {
     flex-basis: 100%;
     margin: 0;
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--danger);
   }

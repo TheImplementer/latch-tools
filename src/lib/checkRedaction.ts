@@ -22,6 +22,7 @@ import {
   type PageCheck,
 } from "./coverCheck";
 import { createDropzone } from "./dropzone";
+import { showName } from "./fileName";
 import { LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import { PdfOpenError, fitScale, pageSize, renderPage } from "./pdf";
 import { canvasToBlob } from "./pdfRaster";
@@ -143,6 +144,8 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
   const procTitle = q('[data-el="proc-title"]');
   const procSub = q('[data-el="proc-sub"]');
   const procMeter = q('[data-el="proc-meter"]');
+  const browseBtn = q('[data-el="browse-btn"]');
+  const procBar = q('[data-el="proc-bar"]');
   const procFill = q('[data-el="proc-fill"]');
   const procCount = q('[data-el="proc-count"]');
   const procPct = q('[data-el="proc-pct"]');
@@ -253,7 +256,7 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
       return;
     }
     fileThumb.replaceChildren(...(thumb ? [picture(thumb, "")] : []));
-    fileName.textContent = sourceFile.name;
+    showName(fileName, sourceFile.name);
     fileSub.textContent = `${formatBytes(sourceFile.size)} · ${plural(pages, "page")}`;
     note(null);
     widgetTitle.textContent = "Ready to check";
@@ -358,6 +361,7 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
       for (let n = 1; n <= total; n++) {
         const pct = Math.round(((n - 1) / total) * 100);
         procFill.style.width = `${pct}%`;
+        procBar.setAttribute("aria-valuenow", String(pct));
         procPct.textContent = `${pct}%`;
         procCount.textContent = `Page ${n} of ${total}`;
         await raf();
@@ -525,6 +529,7 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
     note(null);
     widgetTitle.textContent = initialTitle;
     showPanel("drop");
+    browseBtn.focus({ preventScroll: true });
   }
 
   function showError(heading: string, message: string) {
@@ -554,7 +559,7 @@ export function initCheckRedactionWidget(root: HTMLElement): void {
   createDropzone({
     dropzone: q('[data-el="dropzone"]'),
     fileInput: q<HTMLInputElement>('[data-el="file-input"]'),
-    browseBtn: q('[data-el="browse-btn"]'),
+    browseBtn,
     dzTitle: q('[data-el="dz-title"]'),
     idleLabel: "Drag & drop your PDF",
     dropLabel: "Drop to open your PDF",

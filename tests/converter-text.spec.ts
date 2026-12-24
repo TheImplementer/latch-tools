@@ -47,3 +47,53 @@ for (const [name, native] of Object.entries(PAGES)) {
     else expect(text).not.toMatch(/without a connection/i);
   });
 }
+
+/** Each tool with steps: its make button, and the button that saves the result. */
+const TO: Record<string, string[]> = {
+  JPG: ["heic", "webp", "avif", "jxl", "jfif", "svg", "tiff", "png"],
+  PNG: ["heic", "webp", "avif", "jxl", "jfif", "svg", "tiff"],
+  WebP: ["png", "jpg", "avif", "jfif"],
+  AVIF: ["png", "jpg", "webp"],
+  JXL: ["png", "jpg"],
+};
+const BUTTONS: Record<string, [make: string, save: string]> = {
+  "webp-a-png": ["#convert-btn", "#download-all-btn"],
+  "gif-compressor": ["#compress-btn", "#download-btn"],
+  "resize-image": ["#convert-btn", "#download-all-btn"],
+  "remove-exif": ["#convert-btn", "#download-all-btn"],
+  "image-to-base64": ["#convert-btn", "#copy-btn"],
+  "base64-to-image": ["#convert-btn", "#download-btn"],
+};
+for (const [to, froms] of Object.entries(TO))
+  for (const from of froms)
+    BUTTONS[`${from}-to-${to.toLowerCase()}`] =
+      from === "tiff"
+        ? ['[data-el="convert-btn"]', '[data-el="download-btn"]']
+        : ["#convert-btn", "#download-all-btn"];
+
+test("the steps name the buttons to press, as the buttons are labelled", async ({
+  page,
+}) => {
+  for (const [name, buttons] of Object.entries(BUTTONS)) {
+    await page.goto(`/${name}/`, { waitUntil: "domcontentloaded" });
+    const steps = await page.locator(".howto-step").allTextContents();
+    const text = steps.join(" ").replace(/\s+/g, " ");
+    const verb = name === "webp-a-png" ? "Pulsa" : "Press|press";
+    for (const button of buttons) {
+      let label = (await page.locator(button).textContent())!.trim();
+      // It says Download until it knows what it has made.
+      if (name.startsWith("tiff")) label = label.replace(/^Download$/, `Download ${name.slice(8).toUpperCase()}`);
+      expect(text, name).toMatch(new RegExp(`(?:${verb}) ${label}\\b`));
+    }
+    const [json] = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    const graph = JSON.parse(json)["@graph"];
+    const howTo = graph.find((g: { "@type": string }) => g["@type"] === "HowTo");
+    // Remove EXIF lays out other lists the same way.
+    const shown = (await page.locator(".howto-step p").allTextContents()).map(
+      (s) => s.replace(/\s+/g, " ").trim(),
+    );
+    for (const step of howTo.step) expect(shown, name).toContain(step.text);
+  }
+});
