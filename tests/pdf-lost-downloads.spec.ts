@@ -12,7 +12,8 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import JSZip from "jszip";
 import sharp from "sharp";
-import { downloadBytes, openTool } from "./helpers";
+import { extractPageImages } from "./fixtures";
+import { createCopy, downloadBytes, dragBox, openTool } from "./helpers";
 import { needsEverything } from "./pdf-parts";
 
 const MESSAGE = /^Your file is fine\. The tool needs to download some code/;
@@ -122,6 +123,45 @@ test("with nothing lost, everything on the page is in the flattened file", async
   for (const [name, at] of Object.entries(PARTS)) expect.soft(await ink(sheet, at), name).toBeGreaterThan(0.04);
 });
 
+// Safari's engine can't run pdf.js's JPEG 2000 decoder and needs the one in plain
+// JavaScript. That was once left off the site, and the picture was simply
+// missing there with every download working.
+for (const tool of ["sign-pdf", "redact-pdf"]) {
+  test(`with nothing lost, everything on the page is on the screen: ${tool}`, async ({ page }) => {
+    await openTool(page, `/${tool}/`);
+    expect(await choose(page, await needsEverything())).toBe("editor");
+    const png = await el(page, "stage").evaluate((c: HTMLCanvasElement) => c.toDataURL("image/png").split(",")[1]);
+    const shown = Buffer.from(png, "base64");
+    for (const [name, at] of Object.entries(PARTS)) expect.soft(await ink(shown, at), name).toBeGreaterThan(0.04);
+    if (tool === "sign-pdf") return;
+
+    await dragBox(page, el(page, "stage"), { x: 0.1, y: 0.88, w: 0.3, h: 0.05 });
+    await createCopy(page);
+    await reach(page, ["done"]);
+    const [sheet] = await extractPageImages(await save(page));
+    for (const [name, at] of Object.entries(PARTS))
+      expect.soft(await ink(Buffer.from(sheet), at), `${name}, in the copy`).toBeGreaterThan(0.04);
+  });
+}
+
+test("only a browser that needs the plain JavaScript decoder downloads it", async ({ page, browserName }) => {
+  await openTool(page, "/flatten-pdf/");
+  const seen = pdfjsFiles(page);
+  await choose(page, await needsEverything());
+  await flatten(page);
+  expect([...seen].some((p) => p.endsWith("/openjpeg.wasm"))).toBe(true);
+  const copies = [...seen].filter((p) => p.includes("nowasm")).map((p) => p.split("/").pop());
+  expect(copies).toEqual(browserName === "webkit" ? ["openjpeg_nowasm_fallback.js"] : []);
+
+  // Served as anything else, a browser won't import it.
+  const base = [...seen].find((p) => p.endsWith("/openjpeg.wasm"))!.replace("openjpeg.wasm", "");
+  for (const name of ["openjpeg", "jbig2"]) {
+    const response = await page.request.get(`${base}${name}_nowasm_fallback.js`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toMatch(/javascript/);
+  }
+});
+
 test("with nothing lost, every picture comes out of the file", async ({ page }) => {
   await openTool(page, "/extract-images-from-pdf/");
   await choose(page, await needsEverything());
@@ -191,6 +231,52 @@ test("flattening again works once the connection is back, with the file and sett
   expect(await flatten(page)).toBe("done");
   const [sheet] = await pageImages(await save(page));
   for (const [name, at] of Object.entries(PARTS)) expect.soft(await ink(sheet, at), name).toBeGreaterThan(0.04);
+});
+
+test("a failed flatten lets go of its pages, and failing to open the file again changes nothing", async ({ page }) => {
+  await page.addInitScript(() => {
+    const made: HTMLCanvasElement[] = [];
+    Object.assign(window, { made });
+    const real = document.createElement;
+    document.createElement = function (this: Document, ...args: [string]) {
+      const node = real.apply(this, args);
+      if (node instanceof HTMLCanvasElement) made.push(node);
+      return node;
+    } as never;
+  });
+  const held = () =>
+    page.evaluate(() => (window as unknown as { made: HTMLCanvasElement[] }).made.filter((c) => c.width * c.height > 1e6).length);
+  await openTool(page, "/flatten-pdf/");
+  await page.context().route("**/cmaps/**", (r) => r.abort());
+  await choose(page, await needsEverything());
+  await el(page, "quality").selectOption("high");
+  const workers = page.workers().length;
+  expect(workers).toBeGreaterThan(0);
+
+  // The first try opens the file again, and loses the same thing drawing it.
+  expect(await flatten(page)).toBe("options");
+  await expectKept(page);
+  expect(await held()).toBe(0);
+  await expect.poll(() => page.workers().length).toBe(workers);
+
+  // Now it can't even be opened again.
+  await page.evaluate(() => {
+    const Real = window.Worker;
+    Object.assign(window, { gone: 0 });
+    window.Worker = class extends Real {
+      constructor(_: string | URL, options?: WorkerOptions) {
+        super(new URL("/gone.js", location.href), options);
+        (window as unknown as { gone: number }).gone++;
+      }
+    };
+  });
+  for (let i = 0; i < 2; i++) {
+    expect(await flatten(page)).toBe("options");
+    await expectKept(page);
+    await expect(el(page, "quality")).toHaveValue("high");
+    await expect.poll(() => page.workers().length).toBe(workers);
+  }
+  expect(await page.evaluate(() => (window as unknown as { gone: number }).gone)).toBe(2);
 });
 
 test("nobody is asked to sign a page with something missing", async ({ browser, baseURL }) => {

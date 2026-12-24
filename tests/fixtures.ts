@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { fax, japanese } from "./pdf-parts";
 
 /** The string the redaction tests hunt for. Must not appear in the output. */
 export const SECRET = "CONFIDENTIAL-SECRET-12345";
@@ -1498,77 +1499,7 @@ export async function makeTaxFormPdf(flatten: boolean): Promise<Uint8Array> {
 // ---- A file that needs downloads ----------------------------------------
 //
 // pdf.js fetches these only when a page needs one, and leaves out whatever
-// did if it can't. The two drawing functions are the ones in
-// check-pdf-lost-downloads.spec.ts.
-
-/** Draw `text` in a Japanese font that isn't in the file, which needs a CMap. */
-function japanese(lib: typeof import("pdf-lib"), doc: import("pdf-lib").PDFDocument, page: import("pdf-lib").PDFPage, text: string, x: number, y: number) {
-  const { context: ctx } = doc;
-  const descriptor = ctx.register(
-    ctx.obj({
-      Type: "FontDescriptor", FontName: "KozMinPro-Regular", Flags: 4, FontBBox: [-195, -272, 1110, 1075],
-      ItalicAngle: 0, Ascent: 880, Descent: -120, CapHeight: 740, StemV: 80,
-    }),
-  );
-  const cid = ctx.register(
-    ctx.obj({
-      Type: "Font", Subtype: "CIDFontType0", BaseFont: "KozMinPro-Regular", FontDescriptor: descriptor, DW: 1000,
-      CIDSystemInfo: { Registry: lib.PDFString.of("Adobe"), Ordering: lib.PDFString.of("Japan1"), Supplement: 4 },
-    }),
-  );
-  const font = ctx.register(
-    ctx.obj({
-      Type: "Font", Subtype: "Type0", BaseFont: "KozMinPro-Regular-UniJIS-UCS2-H", Encoding: "UniJIS-UCS2-H",
-      DescendantFonts: [cid],
-    }),
-  );
-  page.node.setFontDictionary(lib.PDFName.of("FJ"), font);
-  const hex = [...text].map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")).join("");
-  page.pushOperators(
-    lib.beginText(),
-    lib.setFontAndSize("FJ", 14),
-    lib.moveText(x, y),
-    lib.showText(lib.PDFHexString.of(hex)),
-    lib.endText(),
-  );
-}
-
-/** A fax picture, which pdf.js reads with its JBIG2 decoder. */
-async function fax(lib: typeof import("pdf-lib"), doc: import("pdf-lib").PDFDocument, page: import("pdf-lib").PDFPage) {
-  const [w, h] = [400, 120];
-  const { default: sharp } = await import("sharp");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#fff"/>
-    <path d="M20 20h90v80h-90zM140 30l80 60M240 20h20v80h-20zM290 20h20v80h-20zM340 20h20v80h-20z" stroke="#000" stroke-width="8"/></svg>`;
-  const tiff = await sharp(Buffer.from(svg)).flatten({ background: "#fff" }).toColourspace("b-w").tiff({ compression: "ccittfax4", bitdepth: 1 }).toBuffer();
-  const le = tiff.toString("latin1", 0, 2) === "II";
-  const u16 = (o: number) => (le ? tiff.readUInt16LE(o) : tiff.readUInt16BE(o));
-  const u32 = (o: number) => (le ? tiff.readUInt32LE(o) : tiff.readUInt32BE(o));
-  const tags = new Map<number, { type: number; count: number; at: number }>();
-  const ifd = u32(4);
-  for (let i = 0; i < u16(ifd); i++) {
-    const at = ifd + 2 + i * 12;
-    tags.set(u16(at), { type: u16(at + 2), count: u32(at + 4), at: at + 8 });
-  }
-  const first = (tag: number) => {
-    const t = tags.get(tag)!;
-    if (t.count !== 1) throw new Error("expected a single strip");
-    return t.type === 3 ? u16(t.at) : u32(t.at);
-  };
-  const data = tiff.subarray(first(273), first(273) + first(279));
-  const image = doc.context.register(
-    doc.context.stream(data, {
-      Type: "XObject", Subtype: "Image", Width: w, Height: h, BitsPerComponent: 1, ColorSpace: "DeviceGray",
-      Filter: "CCITTFaxDecode", DecodeParms: { K: -1, Columns: w, Rows: h, BlackIs1: first(262) === 1 },
-    }),
-  );
-  page.node.setXObject(lib.PDFName.of("Fax"), image);
-  page.pushOperators(
-    lib.pushGraphicsState(),
-    lib.concatTransformationMatrix(w, 0, 0, h, 60, 500),
-    lib.drawObject("Fax"),
-    lib.popGraphicsState(),
-  );
-}
+// did if it can't. More of the same are in pdf-parts.ts.
 
 /** What each page of makeDownloadsPdf has on it, and where. */
 export const DOWNLOADS = [
