@@ -137,6 +137,26 @@ main:focus-visible {
   :focus-visible:not([tabindex="-1"]) {
     outline: 3px solid Highlight !important;
   }
+  /* The chosen option is told apart by its fill, which forced colours drop.
+     Put one back, or a thick lower edge where there is a picture in the way.
+     Not an outline: that means focus. */
+  .seg input:checked + span,
+  .sg-ink-opt:has(input:checked),
+  .preset:has(input:checked),
+  .fmt label:has(input:checked),
+  .fmt-opt.is-active,
+  .widget button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: SelectedItem !important;
+    color: SelectedItemText !important;
+  }
+  .preset:has(input:checked) * {
+    color: inherit !important;
+  }
+  .sg-style input:checked + .sg-style-body,
+  .strip-item.is-active {
+    border-bottom: 5px solid SelectedItem !important;
+  }
   .bar > i {
     forced-color-adjust: none;
     background: Highlight;

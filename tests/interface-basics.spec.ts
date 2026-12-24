@@ -210,6 +210,44 @@ for (const forcedColors of ["none", "active"] as const) {
   }
 }
 
+// Fills and shadows are gone in forced colours, and an outline means focus.
+for (const [name, options, chosen] of [
+  ["resize-image", ".fit-btn", '[aria-pressed="true"]'],
+  ["the redaction editor", ".seg span", "input:checked + span"],
+  ["the redaction editor", ".strip-item", ".is-active"],
+  ["the signature maker", ".sg-seg .seg span", "input:checked + span"],
+  ["gif-compressor", ".preset", ":has(input:checked)"],
+] as const) {
+  test(`forced colours still show the chosen ${options} in ${name}`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === "webkit", "Safari has no forced-colours mode");
+    await page.emulateMedia({ forcedColors: "active" });
+    await FOCUS.find((f) => f.name === name)!.open(page);
+    const looks = await page.locator(options).filter({ visible: true }).evaluateAll(
+      (els, chosen) =>
+        els.map((el) => {
+          const s = getComputedStyle(el);
+          return {
+            chosen: el.matches(chosen),
+            look: `${s.backgroundColor} ${s.borderBottomWidth}`,
+            readable: s.backgroundColor !== s.color,
+          };
+        }),
+      chosen,
+    );
+    const on = looks.filter((l) => l.chosen);
+    const off = looks.filter((l) => !l.chosen);
+    expect(on.length).toBeGreaterThan(0);
+    expect(off.length).toBeGreaterThan(0);
+    for (const l of on) {
+      expect(l.readable).toBe(true);
+      expect(off.map((o) => o.look)).not.toContain(l.look);
+    }
+  });
+}
+
 test("a progress bar has a name on every page that shows one", async ({
   page,
 }) => {
