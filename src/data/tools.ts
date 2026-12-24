@@ -252,7 +252,7 @@ const entries: Record<GroupId, Entry[]> = {
       id: "sign-pdf",
       name: "Sign a PDF",
       format: "pdf · sign",
-      purpose: "Draw, type or upload a signature and place it on any page",
+      purpose: "Draw or type a signature, or use a picture of one, and place it on any page",
       aliases:
         "signature esign e-signature electronic fill initials contract form",
       related: ["flatten-pdf", "redact-pdf", "remove-metadata-from-pdf"],
@@ -451,7 +451,7 @@ const entries: Record<GroupId, Entry[]> = {
       id: "jpg-to-avif",
       name: "JPG to AVIF",
       format: ".jpg → .avif",
-      purpose: "Shrink JPGs to AVIF at the same quality",
+      purpose: "Turn JPGs into AVIFs, usually much smaller",
       aliases: "convert converter jpeg",
       related: ["png-to-avif", "avif-to-jpg", "png-to-jpg"],
     },
