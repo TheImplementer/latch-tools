@@ -69,6 +69,12 @@ export interface RasteriseOptions {
    * This exists for one caller (/redact-pdf/'s bars). Resist growing it.
    */
   transform?(canvas: HTMLCanvasElement, index: number): HTMLCanvasElement;
+  /**
+   * Called after each page has been drawn. Throw to abandon the export: pass
+   * `assertComplete` from ./pdfWatch, so that a page pdf.js drew without
+   * something it couldn't download never ends up in the file.
+   */
+  assertComplete?(): void;
   /** Which page (0-based) to hand back as `preview`. Defaults to the first. */
   previewPage?: number;
   /** Called with (pagesDone, total) before each page and once at the end. */
@@ -131,6 +137,7 @@ export async function rasterisePdf(
       // with a /Rotate comes out at its visual size. MediaBox would not.
       ({ ptW, ptH } = pageSize(page));
       rendered = await renderPage(page, scale);
+      opts.assertComplete?.();
       encoded = opts.transform ? opts.transform(rendered, i) : rendered;
       blob = await canvasToBlob(encoded, "image/jpeg", quality);
     } finally {

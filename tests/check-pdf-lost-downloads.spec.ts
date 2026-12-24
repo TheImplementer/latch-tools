@@ -9,88 +9,18 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import type { PDFDocument, PDFFont, PDFPage } from "pdf-lib";
-import sharp from "sharp";
+import type { PDFFont } from "pdf-lib";
 import { openTool } from "./helpers";
+import { fax, japanese, jpeg2000 } from "./pdf-parts";
 
 const PATH = "/check-pdf-redaction/";
 const TITLE = "Part of this tool didn't load";
 
 // ---- Files ----
 
-type Lib = typeof import("pdf-lib");
-
-/** Draw `text` in a Japanese font that isn't in the file, which needs a CMap. */
-function japanese(lib: Lib, doc: PDFDocument, page: PDFPage, text: string, x: number, y: number) {
-  const { context: ctx } = doc;
-  const descriptor = ctx.register(
-    ctx.obj({
-      Type: "FontDescriptor", FontName: "KozMinPro-Regular", Flags: 4, FontBBox: [-195, -272, 1110, 1075],
-      ItalicAngle: 0, Ascent: 880, Descent: -120, CapHeight: 740, StemV: 80,
-    }),
-  );
-  const cid = ctx.register(
-    ctx.obj({
-      Type: "Font", Subtype: "CIDFontType0", BaseFont: "KozMinPro-Regular", FontDescriptor: descriptor, DW: 1000,
-      CIDSystemInfo: { Registry: lib.PDFString.of("Adobe"), Ordering: lib.PDFString.of("Japan1"), Supplement: 4 },
-    }),
-  );
-  const font = ctx.register(
-    ctx.obj({
-      Type: "Font", Subtype: "Type0", BaseFont: "KozMinPro-Regular-UniJIS-UCS2-H", Encoding: "UniJIS-UCS2-H",
-      DescendantFonts: [cid],
-    }),
-  );
-  page.node.setFontDictionary(lib.PDFName.of("FJ"), font);
-  const hex = [...text].map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")).join("");
-  page.pushOperators(
-    lib.beginText(),
-    lib.setFontAndSize("FJ", 14),
-    lib.moveText(x, y),
-    lib.showText(lib.PDFHexString.of(hex)),
-    lib.endText(),
-  );
-}
-
-/** A fax picture, which pdf.js reads with its JBIG2 decoder. */
-async function fax(lib: Lib, doc: PDFDocument, page: PDFPage) {
-  const [w, h] = [400, 120];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#fff"/>
-    <path d="M20 20h90v80h-90zM140 30l80 60M240 20h20v80h-20zM290 20h20v80h-20zM340 20h20v80h-20z" stroke="#000" stroke-width="8"/></svg>`;
-  const tiff = await sharp(Buffer.from(svg)).flatten({ background: "#fff" }).toColourspace("b-w").tiff({ compression: "ccittfax4", bitdepth: 1 }).toBuffer();
-  const le = tiff.toString("latin1", 0, 2) === "II";
-  const u16 = (o: number) => (le ? tiff.readUInt16LE(o) : tiff.readUInt16BE(o));
-  const u32 = (o: number) => (le ? tiff.readUInt32LE(o) : tiff.readUInt32BE(o));
-  const tags = new Map<number, { type: number; count: number; at: number }>();
-  const ifd = u32(4);
-  for (let i = 0; i < u16(ifd); i++) {
-    const at = ifd + 2 + i * 12;
-    tags.set(u16(at), { type: u16(at + 2), count: u32(at + 4), at: at + 8 });
-  }
-  const first = (tag: number) => {
-    const t = tags.get(tag)!;
-    if (t.count !== 1) throw new Error("expected a single strip");
-    return t.type === 3 ? u16(t.at) : u32(t.at);
-  };
-  const data = tiff.subarray(first(273), first(273) + first(279));
-  const image = doc.context.register(
-    doc.context.stream(data, {
-      Type: "XObject", Subtype: "Image", Width: w, Height: h, BitsPerComponent: 1, ColorSpace: "DeviceGray",
-      Filter: "CCITTFaxDecode", DecodeParms: { K: -1, Columns: w, Rows: h, BlackIs1: first(262) === 1 },
-    }),
-  );
-  page.node.setXObject(lib.PDFName.of("Fax"), image);
-  page.pushOperators(
-    lib.pushGraphicsState(),
-    lib.concatTransformationMatrix(w, 0, 0, h, 60, 500),
-    lib.drawObject("Fax"),
-    lib.popGraphicsState(),
-  );
-}
-
 /**
  * Nothing hidden in it, and one page for each thing pdf.js downloads for: a
- * CMap, a picture decoder, a symbol font and the colour profile for CMYK.
+ * CMap, two picture decoders, a symbol font and the colour profile for CMYK.
  */
 async function everything(): Promise<Uint8Array> {
   const lib = await import("pdf-lib");
@@ -104,6 +34,7 @@ async function everything(): Promise<Uint8Array> {
   add("Plain page");
   japanese(lib, doc, add("Japanese"), "ANNUAL REPORT", 60, 700);
   await fax(lib, doc, add("Fax"));
+  jpeg2000(lib, doc, add("Photo"));
   add("Symbols").drawText("αβγδε", { x: 60, y: 700, size: 24, font: await doc.embedFont(lib.StandardFonts.Symbol) });
   add("Print").drawRectangle({ x: 60, y: 600, width: 200, height: 40, color: lib.cmyk(0.9, 0.2, 0, 0.1) });
   return doc.save();
@@ -178,7 +109,7 @@ test("no lost download ends in a clean result", async ({ browser, baseURL }) => 
     await expect(el(page, "report")).toHaveAttribute("data-verdict", "clear");
   });
   // If one of these is gone, the file above no longer tests what it's for.
-  for (const part of [/\/cmaps\//, /\/jbig2\.wasm$/, /\/FoxitSymbol\.pfb$/, /\/qcms_bg\.wasm$/, /\/iccs\//, /pdf\.worker/]) {
+  for (const part of [/\/cmaps\//, /\/jbig2\.wasm$/, /\/openjpeg\.wasm$/, /\/FoxitSymbol\.pfb$/, /\/qcms_bg\.wasm$/, /\/iccs\//, /pdf\.worker/]) {
     expect([...fetched].some((u) => part.test(u)), String(part)).toBe(true);
   }
 

@@ -44,6 +44,7 @@ import {
   canvasToBlob,
   rasterisePdf,
 } from "./pdfRaster";
+import { openWatchedPdf, type WatchedPdf } from "./pdfWatch";
 import { plural, raf, releaseCanvas } from "./regions";
 
 type Panel = "drop" | "password" | "options" | "processing" | "done" | "error";
@@ -215,7 +216,9 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
   const initialTitle = widgetTitle.textContent?.trim() || "Flatten a PDF";
 
   // ---- State ----
-  let opened: OpenedPdf | null = null;
+  let opened: WatchedPdf | null = null;
+  /** What `opened` was opened with, in case it has to be opened again. */
+  let openedWith: string | undefined;
   let sourceFile: File | null = null;
   let info: Inspection | null = null;
   let thumbUrl: string | null = null;
@@ -295,10 +298,10 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     await raf();
 
     await releaseDoc();
-    let next: OpenedPdf;
+    let next: WatchedPdf;
     try {
       const bytes = new Uint8Array(await sourceFile.arrayBuffer());
-      next = await openPdf(bytes, password);
+      next = await openWatchedPdf(bytes, password);
     } catch (e) {
       handleOpenFailure(e);
       return;
@@ -314,6 +317,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     }
 
     opened = next;
+    openedWith = password;
     try {
       info = await inspect(next.doc);
       await buildPreview();
@@ -436,8 +440,19 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     try {
       // rasterisePdf needs it too, but wouldn't say that it was the download.
       await loadPart(() => import("pdf-lib"));
+      // pdf.js doesn't ask twice for a download it lost, so after that the file
+      // has to be opened afresh. The connection may be back by now.
+      if (!opened!.isComplete()) {
+        const again = await openWatchedPdf(
+          new Uint8Array(await sourceFile!.arrayBuffer()),
+          openedWith,
+        );
+        await opened!.close().catch(() => {});
+        opened = again;
+      }
       out = await rasterisePdf(opened!.doc, {
         dpi: dpi(),
+        assertComplete: opened!.assertComplete,
         onProgress: (done) =>
           setProgress(
             done,
@@ -613,6 +628,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     if (opened) {
       const o = opened;
       opened = null;
+      openedWith = undefined;
       // destroy() lives on the loading task, not the document proxy. Skipping
       // it leaks a worker and the file bytes it is holding, per opened file.
       await o.close().catch(() => {});

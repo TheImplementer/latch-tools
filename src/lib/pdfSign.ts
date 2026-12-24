@@ -51,6 +51,7 @@ import {
   type PlacementLayer,
   type SignAsset,
 } from "./placement";
+import { openWatchedPdf, type WatchedPdf } from "./pdfWatch";
 import {
   MAX_STAGE,
   THUMB,
@@ -247,7 +248,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
   const initialTitle = widgetTitle.textContent?.trim() || "Sign a PDF";
 
   // ---- State ----
-  let opened: OpenedPdf | null = null;
+  let opened: WatchedPdf | null = null;
   let sourceFile: File | null = null;
   let pages: Page[] = [];
   let active = -1;
@@ -268,7 +269,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
     restricted: boolean;
   } | null = null;
   /** A file waiting on the restriction warning, between open and editor. */
-  let pending: { doc: OpenedPdf; bytes: Uint8Array } | null = null;
+  let pending: { doc: WatchedPdf; bytes: Uint8Array } | null = null;
   let result: {
     blob: Blob;
     name: string;
@@ -437,7 +438,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
     await raf();
 
     await releaseDoc();
-    let next: OpenedPdf;
+    let next: WatchedPdf;
     let bytes: Uint8Array;
     try {
       bytes = new Uint8Array(await sourceFile.arrayBuffer());
@@ -447,7 +448,8 @@ export function initPdfSignWidget(root: HTMLElement): void {
       await loadPart(() =>
         Promise.all([import("./signature"), import("pdf-lib"), import("pdfjs-dist")]),
       );
-      next = await openPdf(bytes, password);
+      // Only shown, never saved, so slightly different colours don't matter.
+      next = await openWatchedPdf(bytes, password, { colour: false });
     } catch (e) {
       handleOpenFailure(e);
       return;
@@ -493,14 +495,18 @@ export function initPdfSignWidget(root: HTMLElement): void {
     await showEditor(next, bytes);
   }
 
-  async function showEditor(next: OpenedPdf, bytes: Uint8Array) {
+  async function showEditor(next: WatchedPdf, bytes: Uint8Array) {
     if (!sourceFile) return;
     pending = null;
     opened = next;
     certSigned = hasCertificateSignature(bytes);
     try {
       await buildPages();
-    } catch {
+      // Every page has been drawn once now. Nobody should sign one that is
+      // missing something, and nothing has been placed yet.
+      next.assertComplete();
+    } catch (e) {
+      if (e instanceof PartLoadError) return handleOpenFailure(e);
       showError(
         "We couldn't read that PDF",
         "The file opened but its pages could not be rendered. It may be damaged.",
