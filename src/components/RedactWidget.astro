@@ -250,7 +250,7 @@ const surface = isPdf ? 'page' : 'image';
       {(detect || isPdf) && (
         <div class="proc-cancel-row" data-el="cancel-row" hidden>
           <button class="btn btn-ghost" type="button" data-el="cancel">{isPdf ? 'Stop' : 'Stop scanning'}</button>
-          <span class="proc-cancel-note">
+          <span class="proc-cancel-note" data-el="cancel-note">
             {isPdf
               ? 'Stops after the current page. Nothing is exported, and every box you drew is kept.'
               : "Finishes the image it's on, then stops. Boxes already found are kept."}
@@ -286,6 +286,7 @@ const surface = isPdf ? 'page' : 'image';
     </div>
     <p class="done-status" data-el="done-status" role="status"></p>
     <p class="done-note" data-el="done-old" hidden></p>
+    {isPdf && <p class="done-note" data-el="done-check"></p>}
     {isPdf && (
       <p class="done-note">
         Look through its pages below. You can also open the <a href="/check-pdf-redaction/" target="_blank" rel="noopener">PDF redaction checker</a> in a new tab and choose <span data-el="check-name"></span>. It looks for text still under a box, but it can't tell you if something was never covered.
@@ -823,6 +824,19 @@ const surface = isPdf ? 'page' : 'image';
   }
   .done-note[hidden] {
     display: none;
+  }
+  /* A tick would say that the copy had been looked at. */
+  [data-check='unknown'] .result-badge,
+  [data-check='skipped'] .result-badge {
+    display: none;
+  }
+  [data-check='unknown'] [data-el='done-check'],
+  [data-check='skipped'] [data-el='done-check'] {
+    margin-inline: 0;
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    background: var(--danger-soft);
+    color: var(--text);
   }
   /* Large enough to read what is left on the page. */
   .result-preview :global(img),
