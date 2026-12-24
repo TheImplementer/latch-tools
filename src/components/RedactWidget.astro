@@ -788,6 +788,8 @@ const surface = isPdf ? 'page' : 'image';
       flex: 0 1 auto;
       min-height: 0;
       overflow-y: auto;
+      /* Where what scrolls goes under the hint, as at the button below. */
+      border-top: 1px solid var(--border);
       /* Room for focus rings inside what it clips. */
       margin-inline: -4px;
       padding: 0 4px 4px;
@@ -795,7 +797,7 @@ const surface = isPdf ? 'page' : 'image';
     }
     .redact-widget.is-focus .redact-hint {
       flex: none;
-      margin: 0 4px 6px;
+      margin: 0 4px 12px;
     }
     .redact-widget.is-focus .redact-toolbar {
       flex-direction: column;

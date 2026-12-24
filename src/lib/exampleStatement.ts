@@ -26,7 +26,13 @@ const A4: [number, number] = [595, 842];
 const LEFT = 50;
 const RIGHT = 545;
 
-type Row = [date: string, details: string, out: string, paidIn: string, balance: string];
+type Row = [
+  date: string,
+  details: string,
+  out: string,
+  paidIn: string,
+  balance: string,
+];
 const PAGE_1: Row[] = [
   ["1 Mar", "Balance brought forward", "", "", "1,204.50"],
   ["3 Mar", "Rent, Example Lettings", "650.00", "", "554.50"],
@@ -54,17 +60,46 @@ export async function makeExampleStatement(): Promise<File> {
   const ink = rgb(0.13, 0.15, 0.2);
   const line = rgb(0.75, 0.77, 0.8);
 
-  const write = (p: PDFPage, s: string, x: number, y: number, size = 10, font = plain) =>
-    p.drawText(s, { x, y, size, font, color: ink });
-  const writeTo = (p: PDFPage, s: string, right: number, y: number, font: PDFFont = plain) =>
-    write(p, s, right - font.widthOfTextAtSize(s, 10), y, 10, font);
+  const write = (
+    p: PDFPage,
+    s: string,
+    x: number,
+    y: number,
+    size = 10,
+    font = plain,
+  ) => p.drawText(s, { x, y, size, font, color: ink });
+  const writeTo = (
+    p: PDFPage,
+    s: string,
+    right: number,
+    y: number,
+    font: PDFFont = plain,
+  ) => write(p, s, right - font.widthOfTextAtSize(s, 10), y, 10, font);
   const rule = (p: PDFPage, y: number) =>
-    p.drawLine({ start: { x: LEFT, y }, end: { x: RIGHT, y }, thickness: 0.75, color: line });
+    p.drawLine({
+      start: { x: LEFT, y },
+      end: { x: RIGHT, y },
+      thickness: 0.75,
+      color: line,
+    });
 
   function sheet(n: number): PDFPage {
     const p = doc.addPage(A4);
-    p.drawRectangle({ x: 0, y: 806, width: A4[0], height: 36, color: rgb(1, 0.92, 0.6) });
-    write(p, "EXAMPLE. Every detail on this statement is made up.", LEFT, 819, 12, bold);
+    p.drawRectangle({
+      x: 0,
+      y: 806,
+      width: A4[0],
+      height: 36,
+      color: rgb(1, 0.92, 0.6),
+    });
+    write(
+      p,
+      "EXAMPLE. Every detail on this statement is made up.",
+      LEFT,
+      819,
+      12,
+      bold,
+    );
     write(p, "Made-up Bank", LEFT, 762, 20, bold);
     writeTo(p, "1 to 31 March 2025", RIGHT, 768);
     writeTo(p, `Page ${n} of 2`, RIGHT, 753);
@@ -77,7 +112,9 @@ export async function makeExampleStatement(): Promise<File> {
     let y = top;
     write(p, "Date", LEFT, y, 10, bold);
     write(p, "Details", 105, y, 10, bold);
-    ["Paid out", "Paid in", "Balance"].forEach((s, i) => writeTo(p, s, cols[i], y, bold));
+    ["Paid out", "Paid in", "Balance"].forEach((s, i) =>
+      writeTo(p, s, cols[i], y, bold),
+    );
     rule(p, y - 7);
     for (const [date, details, ...sums] of rows) {
       y -= 24;
@@ -90,7 +127,9 @@ export async function makeExampleStatement(): Promise<File> {
   }
 
   const one = sheet(1);
-  [NAME, "1 Example Street", "Exampletown"].forEach((s, i) => write(one, s, LEFT, 716 - i * 15));
+  [NAME, "1 Example Street", "Exampletown"].forEach((s, i) =>
+    write(one, s, LEFT, 716 - i * 15),
+  );
   write(one, "Your account", LEFT, 648, 13, bold);
   [
     ["Account name", NAME],

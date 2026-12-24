@@ -125,4 +125,6 @@ type Made = "picture" | "text" | "other";
 const WRITES = /[)>\]]\s*(?:T[jJ]|['"])(?=\s|$)/;
 /** Save, move, draw one picture, restore, and not a thing besides. */
 const PLACE = String.raw`(?:\s*(?:q|Q|(?:-?[\d.]+\s+){6}cm)(?=\s|$))*`;
-const ONE_PICTURE = new RegExp(String.raw`^${PLACE}\s*/\S+\s+Do(?=\s|$)${PLACE}\s*$`);
+const ONE_PICTURE = new RegExp(
+  String.raw`^${PLACE}\s*/\S+\s+Do(?=\s|$)${PLACE}\s*$`,
+);

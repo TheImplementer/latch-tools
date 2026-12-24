@@ -38,7 +38,9 @@ async function openExample(page: Page): Promise<Uint8Array> {
   await start(page).click();
   await expect(panel(page, "editor")).toBeVisible();
   return Uint8Array.from(
-    await page.evaluate(() => (window as unknown as { opened: number[] }).opened),
+    await page.evaluate(
+      () => (window as unknown as { opened: number[] }).opened,
+    ),
   );
 }
 
@@ -56,9 +58,11 @@ for (const path of PAGES) {
     });
     const asked: { url: string; method: string; body: string | null }[] = [];
     // The context's, so that what the workers ask for counts too.
-    page.context().on("request", (r) =>
-      asked.push({ url: r.url(), method: r.method(), body: r.postData() }),
-    );
+    page
+      .context()
+      .on("request", (r) =>
+        asked.push({ url: r.url(), method: r.method(), body: r.postData() }),
+      );
     let picker = 0;
     page.on("filechooser", () => picker++);
     await openTool(page, path);
@@ -76,10 +80,14 @@ for (const path of PAGES) {
     const after = asked.slice(before);
     expect(after.some((a) => /exampleStatement/.test(a.url))).toBe(true);
     // Which shows that the test would have seen them.
-    await expect.poll(() => large.filter((u) => /\.js$/.test(u)).length).toBeGreaterThan(1);
+    await expect
+      .poll(() => large.filter((u) => /\.js$/.test(u)).length)
+      .toBeGreaterThan(1);
     await el(page, "find-input").fill(NAME);
     await el(page, "find-btn").click();
-    await expect(page.locator('[data-el="find-list"] li').first()).toBeVisible();
+    await expect(
+      page.locator('[data-el="find-list"] li').first(),
+    ).toBeVisible();
     await createCopy(page);
     await expect(panel(page, "done")).toBeVisible();
 
@@ -109,7 +117,10 @@ for (const path of PAGES) {
       const box = async (name: string) => (await el(page, name).boundingBox())!;
       const hint = (await page.locator(".dz-hint").boundingBox())!;
       expect(hint.y + hint.height).toBeLessThanOrEqual(600);
-      const [browse, example] = [await box("browse-btn"), await box("example-btn")];
+      const [browse, example] = [
+        await box("browse-btn"),
+        await box("example-btn"),
+      ];
       expect(example.y).toBeGreaterThan(hint.y + hint.height);
       expect(browse.y).toBeLessThan(hint.y);
       if (options.hasTouch) expect(example.height).toBeGreaterThanOrEqual(44);
@@ -167,7 +178,9 @@ test("the example is plainly fake on every page, and search finds page 1 but not
 
   // The review points at page 2, where there is still a name to cover.
   await el(page, "apply-btn").click();
-  const bare = page.locator(".review-group", { hasText: "1 page without boxes" });
+  const bare = page.locator(".review-group", {
+    hasText: "1 page without boxes",
+  });
   await bare.getByRole("button").click();
   await expect(el(page, "widget-title")).toHaveText("Page 2 of 2");
   await expect(el(page, "example-note")).toBeVisible();
@@ -184,7 +197,9 @@ test("the example is plainly fake on every page, and search finds page 1 but not
   expect(await countTextItems(out)).toEqual([0, 0]);
   const [, second] = await extractPageImages(out);
   const inside = { x: 0.32, y: 0.41, w: 0.36, h: 0.1 };
-  expect((await sampleRect(page, second, "image/jpeg", inside)).max).toBeLessThan(24);
+  expect(
+    (await sampleRect(page, second, "image/jpeg", inside)).max,
+  ).toBeLessThan(24);
 });
 
 test("Do another goes back to the normal start, and the next file isn't called an example", async ({
@@ -221,9 +236,13 @@ test("without a connection the example says so, and the reload is offered", asyn
   await openTool(page, "/redact-pdf/");
   await page.route(/exampleStatement/, (r) => r.abort());
   await start(page).click();
-  await expect(el(page, "err-title")).toHaveText("Part of this tool didn't load");
+  await expect(el(page, "err-title")).toHaveText(
+    "Part of this tool didn't load",
+  );
   await expect(el(page, "err-message")).toContainText("The example is made by");
-  await expect(page.getByRole("button", { name: "Reload the page" })).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Reload the page" }),
+  ).toHaveCount(1);
 });
 
 test("the other PDF redaction pages don't offer it", async ({ page }) => {
