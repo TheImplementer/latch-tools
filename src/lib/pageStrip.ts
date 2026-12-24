@@ -29,6 +29,8 @@ export interface PageStripOptions<T extends StripItem> {
 
 export interface PageStrip<T extends StripItem> {
   render(items: T[], active: number): void;
+  /** One item has a picture now. */
+  refresh(index: number): void;
   clear(): void;
 }
 
@@ -56,13 +58,6 @@ export function createPageStrip<T extends StripItem>(
     btn.type = "button";
     btn.className = "strip-item";
     btn.dataset.thumb = String(i);
-    if (item.thumbUrl) {
-      const img = document.createElement("img");
-      img.src = item.thumbUrl;
-      img.alt = "";
-      img.decoding = "async";
-      btn.appendChild(img);
-    }
     if (opts.page) {
       btn.classList.add("is-page");
       const { w, h } = opts.page(item);
@@ -82,7 +77,21 @@ export function createPageStrip<T extends StripItem>(
     return btn;
   }
 
+  /** The picture can come after its button, or be drawn again. */
+  function picture(btn: HTMLButtonElement, url: string) {
+    let img = btn.querySelector("img");
+    if (!url) return img?.remove();
+    if (!img) {
+      img = document.createElement("img");
+      img.alt = "";
+      img.decoding = "async";
+      btn.prepend(img);
+    }
+    if (img.getAttribute("src") !== url) img.src = url;
+  }
+
   function update(btn: HTMLButtonElement, item: T, i: number, active: number) {
+    picture(btn, item.thumbUrl);
     btn.classList.toggle("is-active", i === active);
     if (i === active) btn.setAttribute("aria-current", "true");
     else btn.removeAttribute("aria-current");
@@ -145,6 +154,9 @@ export function createPageStrip<T extends StripItem>(
           strip.scrollLeft = left - (strip.clientWidth - btn.offsetWidth) / 2;
       }
       current = active;
+    },
+    refresh(i) {
+      if (buttons[i]) picture(buttons[i], shown[i].thumbUrl);
     },
     clear,
   };

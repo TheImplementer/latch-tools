@@ -30,9 +30,9 @@ import {
   fitScale,
   pageSize,
   renderPage,
-  type OpenedPdf,
+  SMALL_CANVAS_PIXELS,
 } from "./pdf";
-import { openPdf } from "./pdfParts";
+import { openWatchedPdf, type WatchedPdf } from "./pdfWatch";
 import {
   LOAD_FAILED_MESSAGE,
   LOAD_FAILED_TITLE,
@@ -44,6 +44,7 @@ import {
   DPI_HIGH,
   DPI_STANDARD,
   canvasToBlob,
+  dpiWithin,
   rasterisePdf,
 } from "./pdfRaster";
 import {
@@ -53,7 +54,9 @@ import {
   bakeRegions,
   contains,
   copyRegions,
+  clamp,
   createRegionEditor,
+  isGradual,
   listNumbers,
   plural,
   raf,
@@ -62,7 +65,16 @@ import {
   setFocus,
   type Rect,
 } from "./regions";
+import { createEditorTools, isTouch, toolOf } from "./editorTools";
+import { createCopyPreview } from "./copyPreview";
+import { uniqueName } from "./outputNames";
+import { createPageNav } from "./pageNav";
 import { createPageStrip } from "./pageStrip";
+import {
+  createSearchLog,
+  renderReview,
+  reviewGroups,
+} from "./redactReview";
 import { createHistory } from "./regionHistory";
 import {
   PATTERN_KINDS,
@@ -84,7 +96,14 @@ interface Page {
   regions: Rect[];
 }
 
-type Panel = "drop" | "password" | "editor" | "processing" | "done" | "error";
+type Panel =
+  | "drop"
+  | "password"
+  | "editor"
+  | "review"
+  | "processing"
+  | "done"
+  | "error";
 
 const MAX_SIZE_MB = 100;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
@@ -92,6 +111,9 @@ const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 // download, so this is a real ceiling rather than a guess. Stated up front in
 // the drop-zone copy so nobody discovers it after a two-minute wait.
 const MAX_PAGES = 150;
+
+/** The most pixels a page may have in the copy. A2 at 300 DPI, or A0 at 150. */
+const PAGE_PIXELS = 40_000_000;
 
 /** plural() for words that don't just take an "s" ("box" → "boxes"). */
 const pl = (n: number, one: string, many: string) =>
@@ -112,6 +134,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     drop: q('[data-panel="drop"]'),
     password: q('[data-panel="password"]'),
     editor: q('[data-panel="editor"]'),
+    review: q('[data-panel="review"]'),
     processing: q('[data-panel="processing"]'),
     done: q('[data-panel="done"]'),
     error: q('[data-panel="error"]'),
@@ -126,19 +149,14 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const clearBtn = q<HTMLButtonElement>('[data-el="clear-btn"]');
   const applyAllBtn = q<HTMLButtonElement>('[data-el="apply-all-btn"]');
   const applyBtn = q<HTMLButtonElement>('[data-el="apply-btn"]');
-  const applyLabelEl = q('[data-el="apply-label"]');
   const copyNote = q('[data-el="copy-note"]');
   const editorHint = q('[data-el="editor-hint"]');
   const strip = q('[data-el="filmstrip"]');
-  const pageNav = q('[data-el="page-nav"]');
-  const pagePrev = q<HTMLButtonElement>('[data-el="page-prev"]');
-  const pageNext = q<HTMLButtonElement>('[data-el="page-next"]');
-  const pageInput = q<HTMLInputElement>('[data-el="page-input"]');
-  const pageTotal = q('[data-el="page-total"]');
   const widgetTitle = q('[data-el="widget-title"]');
   const procTitle = q('[data-el="proc-title"]');
   const procSub = q('[data-el="proc-sub"]');
   const procMeter = q('[data-el="proc-meter"]');
+  const procBar = q('[data-el="proc-bar"]');
   const procFill = q('[data-el="proc-fill"]');
   const procCount = q('[data-el="proc-count"]');
   const procPct = q('[data-el="proc-pct"]');
@@ -148,7 +166,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   const pwInput = q<HTMLInputElement>('[data-el="pw-input"]');
   const pwMessage = q('[data-el="pw-message"]');
   const pwCancelBtn = q<HTMLButtonElement>('[data-el="pw-cancel"]');
-  const donePreview = q('[data-el="done-preview"]');
+  const costNote = q('[data-el="cost-note"]');
+  const reviewTitle = q('[data-el="review-title"]');
+  const reviewSearch = q('[data-el="review-search"]');
+  const reviewList = q('[data-el="review-groups"]');
+  const reviewCost = q('[data-el="review-cost"]');
+  const doneOld = q('[data-el="done-old"]');
+  const checkName = q('[data-el="check-name"]');
   const doneTitle = q('[data-el="done-title"]');
   const doneSub = q('[data-el="done-sub"]');
   const doneFile = q('[data-el="done-file"]');
@@ -178,17 +202,30 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     root.querySelectorAll<HTMLInputElement>("[data-find-kind]"),
   );
 
+  const lostNote = q('[data-el="lost"]');
+  const lostText = q('[data-el="lost-text"]');
+  const loadAgainBtn = q<HTMLButtonElement>('[data-el="load-again"]');
+
   /** The page's own heading for the widget, to go back to on reset. */
   const restingTitle = widgetTitle.textContent;
 
   // ---- State ----
-  let opened: OpenedPdf | null = null;
+  let opened: WatchedPdf | null = null;
   let sourceFile: File | null = null;
   let pages: Page[] = [];
   let active = -1;
   let stageImg: HTMLCanvasElement | null = null;
   let result: { blob: Blob; name: string } | null = null;
-  let doneUrl: string | null = null;
+  /** Names already handed to the browser for this document, lowercased. */
+  let handedOut = new Set<string>();
+  /** The original asks for a password. The copy won't. */
+  let locked = false;
+  // Two canvases this size are alive while a page's boxes are put on it.
+  const pagePixels = isTouch() ? SMALL_CANVAS_PIXELS : PAGE_PIXELS;
+  /** Kept while the document is open, to open it again; see loadAgain(). */
+  let password: string | undefined;
+  /** Something this document needs didn't download; see intact(). */
+  let lost = false;
   let cancelled = false;
   let busy = false;
   // Find: each page's text is read once per document and kept, so a second
@@ -212,6 +249,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   } | null = null;
   /** The occurrence each results row last showed. */
   let shownHit = new Map<string, number>();
+  /** What this document's searches covered, and pages they couldn't read. */
+  const searches = createSearchLog();
+  const noText = new Set<number>();
   let docGen = 0;
   // The page on its way to the stage. Until it lands the stage still shows the
   // last one, so nothing may be drawn on it, and edits wait their turn.
@@ -231,6 +271,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   function showPanel(name: Panel, scroll = false) {
     for (const [k, el] of Object.entries(panels)) el.hidden = k !== name;
     setFocus(root, name === "editor", scroll);
+    if (name === "editor") tools.view.refresh();
   }
   function dpi(): number {
     return qualityInput.value === "high" ? DPI_HIGH : DPI_STANDARD;
@@ -244,19 +285,36 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     // Blackout ignores strength — the pixels are replaced outright, so there is
     // no "how much" to tune. The control in that slot is output DPI instead.
     getStrength: () => 1,
+    getTool: () => toolOf(root),
     onEdit: (kind, action) => {
       if (kind === "commit" && action) {
         const box = regions()[editor.selected()]?.id;
         history.commit(
           ACTION_LABEL[action] + onPage(),
           pages[active],
-          action === "nudge" ? `nudge ${box}` : undefined,
+          isGradual(action) ? `${action} ${box}` : undefined,
         );
         renderStrip();
         renderFindList();
       }
-      updateHint();
+      updateHint(
+        kind === "step"
+          ? `Box ${editor.selected() + 1} of ${regions().length}${onPage()} selected.`
+          : undefined,
+      );
+      if (kind === "step") tools.showSelected();
     },
+  });
+
+  const tools = createEditorTools({
+    root,
+    stage,
+    editor,
+    getRegions: regions,
+    edit,
+    sharpen: () => void sharpen(),
+    onTool: () => updateHint(),
+    noun: "page",
   });
 
   // ---- History ----
@@ -309,11 +367,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     let hint: string;
     if (n === 0) {
       hint =
-        pages.length > 1
-          ? `Drag a box over anything to hide${where}. Each page keeps its own boxes.`
-          : "Drag a box over anything you want to hide. Add as many as you need.";
+        toolOf(root) === "move"
+          ? `Choose ${isTouch() ? "Draw" : "Draw or Add box"}, then cover anything you want to hide${where}.`
+          : pages.length > 1
+            ? `Drag a box over anything to hide${where}. Each page keeps its own boxes.`
+            : "Drag a box over anything you want to hide. Add as many as you need.";
     } else {
-      hint = `${plural(n, "area")}${where} will be blacked out. Drag to add more, or click one to move, resize, or delete it.`;
+      hint = `${plural(n, "area")}${where} will be blacked out. ${toolOf(root) === "move" ? "Choose Draw to add more, or to change one." : "Drag to add more, or click one to move, resize, or delete it."}`;
     }
     editorHint.textContent = note ?? hint;
     syncControls();
@@ -321,6 +381,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   function syncControls() {
     const n = regions().length;
+    tools.sync();
     // Clearing a page or undoing the last step disables the very button that
     // was pressed, which would drop keyboard focus to the top of the document.
     const focused = document.activeElement;
@@ -335,13 +396,37 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     copyNote.textContent = copyNote.hidden ? "" : describeCopy(n);
 
     const total = totalRegions();
-    applyBtn.disabled = total === 0 || busy || finding;
-    const base = applyLabelEl.dataset.base ?? "Redact & download";
-    const marked = markedPages();
-    applyLabelEl.textContent =
-      pages.length > 1 && marked > 0
-        ? `${base} (${marked}/${pages.length})`
-        : base;
+    applyBtn.disabled = total === 0 || busy || finding || lost;
+    findBtn.disabled = lost;
+    // A longer document says this in the review instead.
+    costNote.hidden = pages.length !== 1;
+    costNote.textContent = costNote.hidden ? "" : describeCost();
+  }
+
+  /** What is lost by turning pages into pictures. */
+  function describeCost(): string {
+    return (
+      "Every page of the copy is a picture, so its text can't be selected, searched or read by a screen reader. The file may be larger than the original." +
+      (locked
+        ? " The original needs a password to open, but the copy won't."
+        : "") +
+      describeLarge()
+    );
+  }
+
+  /** Which pages are too large for the chosen quality, and what they get. */
+  function describeLarge(): string {
+    const large = pages
+      .map((p) => ({ n: p.n, dpi: dpiWithin(p.ptW, p.ptH, dpi(), pagePixels) }))
+      .filter((p) => Math.round(p.dpi) < dpi());
+    if (!large.length) return "";
+    const least = Math.floor(Math.min(...large.map((p) => p.dpi)));
+    const many = large.length > 1;
+    const who =
+      pages.length === 1
+        ? "This page is"
+        : `${listPages(large.map((p) => p.n)).replace(/^p/, "P")} ${many ? "are" : "is"}`;
+    return ` ${who} very large, so ${many ? "they" : "it"} will be made at ${many ? "as little as " : ""}${least} DPI to fit in your browser's memory.`;
   }
 
   /** What "Copy boxes to all pages" is about to do. */
@@ -383,6 +468,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   function setProgress(done: number, total: number, label: string) {
     const pct = total ? Math.round((done / total) * 100) : 0;
     procFill.style.width = pct + "%";
+    procBar.setAttribute("aria-valuenow", String(pct));
     procCount.textContent = label;
     procPct.textContent = pct + "%";
   }
@@ -399,25 +485,12 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   });
   function renderStrip() {
     pageStrip.render(pages, active);
-    pageNav.hidden = pages.length < 2;
-    pageInput.value = String(active + 1);
-    pageTotal.textContent = String(pages.length);
-    // Not `disabled`: that would drop focus from the button someone is
-    // pressing to step through the document, at the moment they reach the end.
-    pagePrev.setAttribute("aria-disabled", String(active <= 0));
-    pageNext.setAttribute("aria-disabled", String(active >= pages.length - 1));
+    pageNav.render(active, pages.length);
   }
-
-  function step(by: number) {
-    const to = active + by;
-    if (pages[to]) void setActive(to);
-  }
-  function goToTyped() {
-    const n = parseInt(pageInput.value, 10);
-    const to = Math.min(Math.max(n, 1), pages.length) - 1;
-    if (Number.isNaN(n) || to === active) pageInput.value = String(active + 1);
-    else void setActive(to);
-  }
+  const pageNav = createPageNav({
+    root: q('[data-el="page-nav"]'),
+    onGo: (i) => void setActive(i),
+  });
 
   // ---- Intake ----
   function isPdf(f: File): boolean {
@@ -450,7 +523,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
    * bytes are re-read from the File every time: pdf.js transfers the buffer it
    * is given, so the previous attempt's array is detached.
    */
-  async function openAndBuild(password?: string) {
+  async function openAndBuild(withPassword?: string) {
     if (!sourceFile) return;
     procTitle.textContent = "Opening your PDF";
     procSub.textContent = "Opening your PDF…";
@@ -460,10 +533,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     await raf();
 
     await releaseDoc();
-    let next: OpenedPdf;
+    let next: WatchedPdf;
     try {
       const bytes = new Uint8Array(await sourceFile.arrayBuffer());
-      next = await openPdf(bytes, password);
+      next = await openWatchedPdf(bytes, withPassword);
       // Only the export needs this, but fetch it now. Browsers remember a
       // failed import until the page is reloaded, and a reload at that point
       // would cost every box the person had drawn.
@@ -486,9 +559,15 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
 
     opened = next;
+    password = withPassword;
+    locked = password !== undefined;
     try {
       await buildPages();
-    } catch {
+    } catch (e) {
+      if (e instanceof PartLoadError) {
+        showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE, true);
+        return;
+      }
       showError(
         "We couldn't read that PDF",
         "The file opened but its pages could not be rendered. It may be damaged.",
@@ -498,6 +577,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     history.reset();
     await setActive(0);
     showPanel("editor", true);
+    void fillStrip();
   }
 
   function handleOpenFailure(e: unknown) {
@@ -533,43 +613,173 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     );
   }
 
-  /** Render every page small, for the strip and to learn each page's size. */
+  /** Learn each page's size. Their pictures come later: see fillStrip(). */
   async function buildPages() {
     const doc = opened!.doc;
     const total = doc.numPages;
     pages = [];
 
-    const metered = total > 1;
     procTitle.textContent = `Reading ${plural(total, "page")}`;
-    procSub.textContent =
-      "Rendering page previews…";
-    procMeter.hidden = !metered;
-    if (metered) setProgress(0, total, `0 of ${total}`);
-    showPanel("processing");
-    await raf();
-
+    procSub.textContent = "This doesn't take long.";
+    procMeter.hidden = total < 2;
     for (let i = 1; i <= total; i++) {
-      if (metered) {
+      if (i % 10 === 1) {
         setProgress(i - 1, total, `${i} of ${total}`);
         await raf();
       }
       const page = await doc.getPage(i);
-      const { ptW, ptH } = pageSize(page);
-      let thumbUrl = "";
-      try {
-        const canvas = await renderPage(page, fitScale(ptW, ptH, THUMB, 1));
-        const blob = await canvasToBlob(canvas, "image/jpeg", 0.7);
-        releaseCanvas(canvas);
-        thumbUrl = URL.createObjectURL(blob);
-      } catch {
-        // A page whose preview won't render is not fatal — it still gets a
-        // strip entry, and export will report properly if it fails there too.
-        thumbUrl = "";
-      }
+      pages.push({ n: i, ...pageSize(page), thumbUrl: "", regions: [] });
       page.cleanup();
-      pages.push({ n: i, ptW, ptH, thumbUrl, regions: [] });
     }
     setProgress(total, total, "");
+  }
+
+  /**
+   * Draw the strip's pictures while the person is already working, nearest to
+   * the page they're on first. Anything they're waiting for goes before it.
+   */
+  async function fillStrip() {
+    if (pages.length < 2) return;
+    const gen = docGen;
+    const from = opened!;
+    const left = new Set(pages.keys());
+    const stale = () => gen !== docGen || from !== opened || lost;
+    while (left.size) {
+      while (!stale() && (busy || finding || viewLoading || !editor.isIdle()))
+        await new Promise((r) => setTimeout(r, 100));
+      if (stale()) return;
+      let i = -1;
+      for (const k of left)
+        if (i < 0 || Math.abs(k - active) < Math.abs(i - active)) i = k;
+      left.delete(i);
+      let thumbUrl: string;
+      try {
+        ({ thumbUrl } = await makeThumb(from, i + 1));
+      } catch {
+        if (!stale()) intact();
+        return;
+      }
+      if (stale()) return URL.revokeObjectURL(thumbUrl);
+      pages[i].thumbUrl = thumbUrl;
+      pageStrip.refresh(i);
+      await raf();
+    }
+  }
+
+  /** One page's size and small picture. Throws if part of it is missing. */
+  async function makeThumb(from: WatchedPdf, n: number) {
+    const page = await from.doc.getPage(n);
+    const { ptW, ptH } = pageSize(page);
+    let thumbUrl = "";
+    try {
+      const canvas = await renderPage(page, fitScale(ptW, ptH, THUMB, 1));
+      const blob = await canvasToBlob(canvas, "image/jpeg", 0.7);
+      releaseCanvas(canvas);
+      thumbUrl = URL.createObjectURL(blob);
+    } catch {
+      // A page whose preview won't render is not fatal — it still gets a
+      // strip entry, and export will report properly if it fails there too.
+    }
+    page.cleanup();
+    try {
+      from.assertComplete();
+    } catch (e) {
+      if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+      throw e;
+    }
+    return { ptW, ptH, thumbUrl };
+  }
+
+  // ---- Missing parts ----
+  //
+  // pdf.js downloads character maps, symbol fonts and picture decoders when a
+  // page needs one, and leaves out whatever did if it can't. A name that isn't
+  // on the screen won't be marked, and a search that never got the text would
+  // call it not found. pdf.js doesn't say which page suffered, so the whole
+  // document is stopped: no search and no export until all of it is here.
+
+  /** Whether everything drawn or read so far was complete. */
+  function intact(): boolean {
+    if (lost) return false;
+    try {
+      opened?.assertComplete();
+      return true;
+    } catch {
+      lost = true;
+      setLost(
+        "Part of this tool didn't download, so some of this PDF may not be showing. You can't search it or create a copy until it's all here. Your boxes are kept.",
+      );
+      return false;
+    }
+  }
+
+  function setLost(text: string) {
+    const held = document.activeElement;
+    lostText.textContent = text;
+    lostNote.hidden = !text;
+    syncControls();
+    // Those two are disabled now, which would drop focus.
+    if (text && (held === findBtn || held === applyBtn)) loadAgainBtn.focus();
+  }
+
+  /**
+   * Open the document a second time, which downloads again what is missing.
+   * A failed import() needs the page reloaded, but these are plain downloads,
+   * and a reload would cost every box. Every page is drawn before the new one
+   * is used, so that nothing can turn up later that wasn't on the screen.
+   */
+  async function loadAgain() {
+    if (!lost || !sourceFile || loadAgainBtn.ariaDisabled === "true") return;
+    const gen = docGen;
+    loadAgainBtn.ariaDisabled = "true";
+    loadAgainBtn.textContent = "Trying again…";
+    let next: WatchedPdf | undefined;
+    const thumbs: string[] = [];
+    try {
+      const bytes = new Uint8Array(await sourceFile.arrayBuffer());
+      next = await openWatchedPdf(bytes, password);
+      for (const pg of pages) {
+        if (gen !== docGen) break;
+        thumbs.push((await makeThumb(next, pg.n)).thumbUrl);
+      }
+    } catch (e) {
+      console.error("[redact-pdf] still missing a part", e);
+      thumbs.forEach((u) => u && URL.revokeObjectURL(u));
+      await next?.close().catch(() => {});
+      next = undefined;
+    }
+    loadAgainBtn.ariaDisabled = null;
+    loadAgainBtn.textContent = "Try again";
+    if (gen !== docGen) {
+      if (next) {
+        thumbs.forEach((u) => u && URL.revokeObjectURL(u));
+        await next.close().catch(() => {});
+      }
+      return;
+    }
+    if (!next) {
+      setLost(
+        "It still didn't download. Check your connection, then try again. Your boxes are kept.",
+      );
+      return;
+    }
+
+    const old = opened;
+    opened = next;
+    pages.forEach((pg, i) => {
+      if (pg.thumbUrl) URL.revokeObjectURL(pg.thumbUrl);
+      pg.thumbUrl = thumbs[i];
+    });
+    textCache = [];
+    noText.clear();
+    lost = false;
+    setLost("");
+    await setActive(active);
+    void old?.close().catch(() => {});
+    updateHint(
+      "All of the PDF is here now. Look through every page again, because parts of it may have been missing.",
+    );
+    stage.focus({ preventScroll: true });
   }
 
   /** Put one page on the stage at preview resolution. */
@@ -588,7 +798,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     let canvas: HTMLCanvasElement;
     try {
       const page = await opened.doc.getPage(pg.n);
-      canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, MAX_STAGE));
+      canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, stageSide()));
       page.cleanup();
     } catch (e) {
       if (gen !== viewGen) return;
@@ -609,15 +819,48 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       return;
     }
     viewLoading = false;
-    if (stageImg) releaseCanvas(stageImg);
-    stage.width = canvas.width;
-    stage.height = canvas.height;
     stage.style.aspectRatio = `${pg.ptW} / ${pg.ptH}`;
-    stageImg = canvas;
+    putOnStage(canvas);
+    tools.view.refresh(true);
     setTitle();
     renderStrip();
     updateHint();
     editor.draw();
+    intact();
+  }
+
+  function putOnStage(canvas: HTMLCanvasElement) {
+    if (stageImg) releaseCanvas(stageImg);
+    stage.width = canvas.width;
+    stage.height = canvas.height;
+    stageImg = canvas;
+  }
+
+  /** How large to draw the page: more once it is zoomed in, up to a limit. */
+  const stageSide = () => clamp(tools.view.pixels(), MAX_STAGE, MAX_STAGE * 2);
+
+  /** Draw the page on the stage again if zooming has outgrown it. */
+  async function sharpen() {
+    await view;
+    const pg = pages[active];
+    if (!pg || !opened || viewLoading || busy) return;
+    const scale = fitScale(pg.ptW, pg.ptH, stageSide());
+    if (Math.max(pg.ptW, pg.ptH) * scale < Math.max(stage.width, stage.height) * 1.1)
+      return;
+    const gen = viewGen;
+    try {
+      const page = await opened.doc.getPage(pg.n);
+      const canvas = await renderPage(page, scale);
+      page.cleanup();
+      while (!editor.isIdle()) await raf();
+      if (gen !== viewGen) return releaseCanvas(canvas);
+      putOnStage(canvas);
+      editor.draw();
+      intact();
+    } catch (e) {
+      // What's there is still right, only softer.
+      console.error("[redact-pdf] could not sharpen the page", e);
+    }
   }
 
   // ---- Export ----
@@ -627,9 +870,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   // through un-redacted is a leak that looks like success. ./pdfRaster owns
   // that rule — it writes nothing until every page has rendered.
   async function exportPdf() {
-    if (totalRegions() === 0 || busy) return;
+    if (totalRegions() === 0 || busy || !intact()) return;
     busy = true;
     cancelled = false;
+    dropCopy();
     const total = pages.length;
 
     procTitle.textContent = `Redacting ${plural(total, "page")}`;
@@ -639,7 +883,6 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (cancelRow) cancelRow.hidden = false;
     setProgress(0, total, `0 of ${total}`);
     widgetTitle.textContent = "Redacting…";
-    const scrolled = window.scrollY;
     showPanel("processing");
     reveal(root, panels.processing);
     // The button that was pressed is gone; say what is happening instead.
@@ -652,12 +895,14 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     try {
       const out = await rasterisePdf(opened!.doc, {
         dpi: dpi(),
+        maxPixels: pagePixels,
         previewPage: marked,
         // The bars are composited into the page's own pixels here, at export
         // resolution. bakeRegions always returns a new canvas; pdfRaster
         // releases whichever of the two it ends up encoding.
-        transform: (canvas, i) =>
-          pages[i].regions.length
+        transform: (canvas, i) => {
+          opened!.assertComplete();
+          return pages[i].regions.length
             ? bakeRegions(
                 canvas,
                 canvas.width,
@@ -666,7 +911,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
                 "blackout",
                 1,
               )
-            : canvas,
+            : canvas;
+        },
         onProgress: (done) =>
           setProgress(
             done,
@@ -683,7 +929,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
         const stem = (sourceFile?.name ?? "document").replace(/\.pdf$/i, "");
         result = {
           blob: new Blob([out.bytes as BlobPart], { type: "application/pdf" }),
-          name: `${stem}-redacted.pdf`,
+          // Not the name of one that was downloaded before, or the browser
+          // would number this one and leave the two hard to tell apart.
+          name: uniqueName(`${stem}-redacted.pdf`, new Set(handedOut)),
         };
         showDone(out.preview, marked);
       }
@@ -693,7 +941,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       // report, and there is nothing sensitive in a canvas or pdf-lib error.
       console.error("[redact-pdf] export failed", e);
       stopped =
-        "We couldn't finish redacting that document, so nothing was exported. Your boxes are still here. Try the Standard quality setting, which uses less memory.";
+        e instanceof PartLoadError
+          ? "Part of this tool didn't download, so nothing was exported. Your boxes are still here."
+          : `We couldn't finish redacting that document, so nothing was exported. Your boxes are still here. ${dpi() > DPI_STANDARD ? "Try the Standard quality setting, which uses less memory." : "Your browser may be short of memory: close other tabs, then try again."}`;
     } finally {
       busy = false;
       if (cancelRow) cancelRow.hidden = true;
@@ -701,36 +951,92 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (!stopped) return;
 
     // Back to the editor, never showError: its only exit is reset(), which
-    // would throw away every box the user drew. Same page, same scroll
-    // position, with focus on the button that starts it again.
+    // would throw away every box the user drew.
+    await backToEditor(stopped);
+  }
+
+  /** Same page, same place, with focus on the button that was pressed. */
+  async function backToEditor(note?: string) {
     showPanel("editor");
     setTitle();
     refresh();
-    window.scrollTo({ top: scrolled, behavior: "instant" });
+    window.scrollTo({ top: editorScroll, behavior: "instant" });
     applyBtn.focus({ preventScroll: true });
     // A live region only speaks about changes made while it is showing.
     await raf();
-    updateHint(stopped);
+    if (note) updateHint(note);
+    if (!intact()) loadAgainBtn.focus({ preventScroll: true });
+  }
+
+  // ---- Review ----
+  //
+  // A one-page document goes straight to the export: the page is on screen,
+  // with its boxes. In a longer one, most of it isn't.
+  let editorScroll = 0;
+
+  function create() {
+    if (totalRegions() === 0 || busy || finding || !intact()) return;
+    editorScroll = window.scrollY;
+    if (pages.length < 2) return void exportPdf();
+    const boxes = pages.map((p) => p.regions.length);
+    renderReview(reviewList, reviewGroups(boxes, noText, searches), boxes, (i) =>
+      void leaveFor(i),
+    );
+    reviewSearch.hidden = searches.any;
+    reviewCost.textContent = describeCost();
+    widgetTitle.textContent = sourceFile?.name ?? "Your PDF";
+    showPanel("review");
+    reviewTitle.focus({ preventScroll: true });
+    reveal(root, panels.review);
+  }
+
+  /** Back to the editor, on a page someone wants to look at again. */
+  async function leaveFor(i: number, note?: string) {
+    showPanel("editor");
+    if (i !== active) await setActive(i);
+    else setTitle();
+    refresh(note);
+    stage.focus({ preventScroll: true });
+    reveal(root, panels.editor);
+  }
+
+  // ---- The finished copy ----
+  const copyPreview = createCopyPreview({
+    figure: q('[data-el="done-preview"]'),
+    nav: q('[data-el="done-nav"]'),
+  });
+
+  /** Forget the last copy, so it can't be downloaded in place of a newer one. */
+  function dropCopy() {
+    result = null;
+    copyPreview.close();
+  }
+
+  function keepEditing() {
+    const at = copyPreview.page();
+    dropCopy();
+    void leaveFor(
+      at,
+      "Your boxes are as you left them. Create a new copy when you've changed them.",
+    );
   }
 
   function showDone(preview: Blob | null, previewPage: number) {
     if (!result) return;
-    if (doneUrl) URL.revokeObjectURL(doneUrl);
-    donePreview.replaceChildren();
-    donePreview.hidden = !preview;
-    if (preview) {
-      doneUrl = URL.createObjectURL(preview);
-      const img = document.createElement("img");
-      img.src = doneUrl;
-      img.alt = `Page ${previewPage + 1} of your redacted PDF`;
-      img.decoding = "async";
-      donePreview.appendChild(img);
-      if (pages.length > 1) {
-        const caption = document.createElement("figcaption");
-        caption.textContent = `Page ${previewPage + 1} of ${pages.length}, the first one with a box`;
-        donePreview.appendChild(caption);
-      }
-    }
+    copyPreview.open(
+      result.blob,
+      preview,
+      previewPage,
+      pages.length,
+      pages.length > 1
+        ? `Page ${previewPage + 1} of ${pages.length}, the first one with a box`
+        : "",
+    );
+    checkName.textContent = result.name;
+    doneOld.hidden = !handedOut.size;
+    doneOld.textContent = handedOut.size
+      ? "This replaces the copy you downloaded earlier. Delete that one, so it isn't sent by mistake."
+      : "";
     doneTitle.textContent = "Your redacted PDF is ready";
     doneSub.textContent =
       `${pl(totalRegions(), "box", "boxes")} on ` +
@@ -870,12 +1176,11 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     if (h.page !== active) await setActive(h.page);
     editor.setSelected(regions().findIndex((r) => r.hit === h.hit));
     renderFindList();
+    tools.showSelected();
     updateHint(
       `${which} for “${foundInfo.get(key)?.text.replace(/\s+/g, " ")}”${onPage()}. Move, resize or delete its box if it's wrong.`,
     );
     editor.draw();
-    // On a phone the list sits below the page it is about.
-    stage.scrollIntoView({ block: "nearest" });
   }
 
   /** Rebuild the results list from the boxes as they are now. */
@@ -1024,7 +1329,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       stopFind = true;
       return;
     }
-    if (!opened || busy || !pages.length) return;
+    if (!opened || busy || !pages.length || !intact()) return;
     const query = findInput.value.trim();
     const kinds = chosenKinds();
     if (!kinds.length && query.length < 2) {
@@ -1037,7 +1342,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }
 
     const gen = docGen;
-    const doc = opened.doc;
+    const from = opened;
     finding = true;
     stopFind = false;
     findLabel.textContent = "Stop searching";
@@ -1051,6 +1356,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     let matches = 0;
     let searched = 0;
     let failed = false;
+    let missing = false;
 
     try {
       for (let i = 0; i < pages.length; i++) {
@@ -1058,12 +1364,20 @@ export function initPdfRedactWidget(root: HTMLElement): void {
         if (pages.length > 1) setFindStatus(`Searching page ${i + 1} of ${pages.length}…`);
         await raf();
         const pg = pages[i];
-        const page = await doc.getPage(pg.n);
+        const page = await from.doc.getPage(pg.n);
         try {
-          const pt = (textCache[i] ??= await readPageText(page));
+          const pt = textCache[i] ?? (await readPageText(page));
           if (gen !== docGen) break;
-          if (pt.readable === "garbled" || (pt.readable === "none" && (await pageHasInk(i))))
+          from.assertComplete();
+          textCache[i] = pt;
+          const blind =
+            pt.readable === "garbled" ||
+            (pt.readable === "none" && (await pageHasInk(i)));
+          from.assertComplete();
+          if (blind) {
             unreadable.push(i + 1);
+            noText.add(i);
+          }
           const found = findMatches(pt.text, query, kinds, pt.mayWrap);
           if (found.length) {
             // Boxes are fitted to the ink at twice the editor's resolution:
@@ -1073,6 +1387,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
             const canvas = await renderPage(page, scale);
             const ink = inkOf(canvas);
             releaseCanvas(canvas);
+            from.assertComplete();
             const vp = page.getViewport({ scale });
             const rects: Rect[] = [];
             for (const m of found) {
@@ -1097,6 +1412,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     } catch (e) {
       console.error("[redact-pdf] find failed", e);
       failed = true;
+      missing = e instanceof PartLoadError;
     }
 
     if (gen !== docGen) return; // the document went away mid-search
@@ -1129,6 +1445,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     finding = false;
     stopFind = false;
     findLabel.textContent = "Find & black out";
+    searches.add(query, kinds, searched);
 
     const stoppedEarly = searched < pages.length;
     const what = query && !kinds.length ? `“${query}”` : "anything";
@@ -1138,7 +1455,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     let tail = check;
     if (failed) {
       tail = `The search failed${searched ? ` after page ${searched}` : ""}, so check the rest by hand.`;
-      status = `Something went wrong while searching${searched ? ` after page ${searched}` : ""}. Any boxes added so far are on the pages. Draw the rest by hand.`;
+      status = missing
+        ? `The search stopped${searched ? ` after page ${searched}` : ""}, because part of this tool didn't download. Any boxes added so far are on the pages.`
+        : `Something went wrong while searching${searched ? ` after page ${searched}` : ""}. Any boxes added so far are on the pages. Draw the rest by hand.`;
     } else if (!matches) {
       status = stoppedEarly
         ? `Stopped after ${plural(searched, "page")}. Nothing found so far.`
@@ -1160,6 +1479,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       unreadable,
     };
     changed("the search");
+    intact();
   }
 
   // ---- Reset ----
@@ -1171,6 +1491,14 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     history.reset();
     textCache = [];
     foundInfo = new Map();
+    searches.reset();
+    noText.clear();
+    handedOut = new Set();
+    locked = false;
+    password = undefined;
+    lost = false;
+    lostNote.hidden = true;
+    dropCopy();
     resetFindUi();
     for (const p of pages) if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl);
     pages = [];
@@ -1189,14 +1517,10 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     await releaseDoc();
     sourceFile = null;
     active = -1;
-    result = null;
     editor.setSelected(-1);
-    if (doneUrl) {
-      URL.revokeObjectURL(doneUrl);
-      doneUrl = null;
-    }
     strip.hidden = true;
     pageStrip.clear();
+    tools.view.reset();
     widgetTitle.textContent = restingTitle;
     showPanel("drop");
     reveal(root, panels.drop);
@@ -1218,11 +1542,6 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
   // ---- Wiring ----
   qualityInput.addEventListener("change", () => syncControls());
-
-  pagePrev.addEventListener("click", () => step(-1));
-  pageNext.addEventListener("click", () => step(1));
-  pageInput.addEventListener("change", goToTyped);
-  pageInput.addEventListener("focus", () => pageInput.select());
 
   undoBtn.addEventListener("click", () => void edit(undo));
   clearBtn.addEventListener("click", () =>
@@ -1250,7 +1569,14 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     }),
   );
 
-  applyBtn.addEventListener("click", () => void exportPdf());
+  applyBtn.addEventListener("click", create);
+  q('[data-el="review-create"]').addEventListener("click", () =>
+    void (intact() ? exportPdf() : backToEditor()),
+  );
+  q('[data-el="review-back"]').addEventListener("click", () =>
+    void backToEditor(),
+  );
+  q('[data-el="keep-editing-btn"]').addEventListener("click", keepEditing);
   findBtn.addEventListener("click", () => void runFind());
   findForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1265,11 +1591,13 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   downloadBtn.addEventListener("click", () => {
     if (!result) return;
     saveBlob(result.blob, result.name);
+    handedOut.add(result.name.toLowerCase());
     // All the page can know is that it asked. The browser may still prompt,
     // block it, or be told to cancel.
     doneStatus.textContent = `Download started: ${result.name}. If it doesn't appear in your downloads, press Download again.`;
     downloadLabelEl.textContent = "Download again";
   });
+  loadAgainBtn.addEventListener("click", () => void loadAgain());
   reloadBtn.addEventListener("click", async () => {
     if (!(await reloadPage()))
       errMessage.textContent =

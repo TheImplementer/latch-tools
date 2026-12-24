@@ -29,6 +29,7 @@ import { createDropzone } from "./dropzone";
 import { loadPart } from "./loadPart";
 import { uniqueName } from "./outputNames";
 
+import { createEditorTools, isTouch, toolOf } from "./editorTools";
 import { createPageStrip } from "./pageStrip";
 import { createHistory } from "./regionHistory";
 import {
@@ -39,6 +40,7 @@ import {
   createRegionEditor,
   EFFECT_SUFFIX,
   EFFECT_VERB,
+  isGradual,
   listNumbers,
   makeCanvas,
   MAX_STAGE,
@@ -143,6 +145,7 @@ export function initRedactWidget(root: HTMLElement): void {
   const procTitle = q('[data-el="proc-title"]');
   const procSub = q('[data-el="proc-sub"]');
   const procMeter = q('[data-el="proc-meter"]');
+  const procBar = q('[data-el="proc-bar"]');
   const procFill = q('[data-el="proc-fill"]');
   const procCount = q('[data-el="proc-count"]');
   const procPct = q('[data-el="proc-pct"]');
@@ -150,6 +153,7 @@ export function initRedactWidget(root: HTMLElement): void {
   const doneTitle = q('[data-el="done-title"]');
   const doneSub = q('[data-el="done-sub"]');
   const doneFile = q('[data-el="done-file"]');
+  const doneOld = q('[data-el="done-old"]');
   const doneActions = q('[data-el="done-actions"]');
   const doneStatus = q('[data-el="done-status"]');
   const downloadBtn = q('[data-el="download-btn"]');
@@ -179,6 +183,9 @@ export function initRedactWidget(root: HTMLElement): void {
   let strength = defaultStrength;
   let results: Result[] = [];
   let doneUrl: string | null = null;
+  /** Names already handed to the browser for these images, lowercased. */
+  let handedOut = new Set<string>();
+  let zipName = "";
   let detectBusy = false;
   let detectCancelled = false;
   // Set when the runtime can't start at all — retrying won't help, so the
@@ -204,6 +211,7 @@ export function initRedactWidget(root: HTMLElement): void {
   function showPanel(name: Panel, scroll = false) {
     for (const [k, el] of Object.entries(panels)) el.hidden = k !== name;
     setFocus(root, name === "editor", scroll);
+    if (name === "editor") tools.view.refresh();
   }
 
   // Drawing, hit-testing and the pointer/keyboard bindings all live in
@@ -215,18 +223,35 @@ export function initRedactWidget(root: HTMLElement): void {
     getStageImg: () => (viewLoading ? null : stageImg),
     getEffect: () => effect,
     getStrength: () => strength,
+    getTool: () => toolOf(root),
     onEdit: (kind, action) => {
       if (kind === "commit" && action) {
         const box = regions()[editor.selected()]?.id;
         history.commit(
           ACTION_LABEL[action] + onImage(),
           items[active],
-          action === "nudge" ? `nudge ${box}` : undefined,
+          isGradual(action) ? `${action} ${box}` : undefined,
         );
         renderStrip();
       }
-      updateHint();
+      updateHint(
+        kind === "step"
+          ? `Box ${editor.selected() + 1} of ${regions().length}${onImage()} selected.`
+          : undefined,
+      );
+      if (kind === "step") tools.showSelected();
     },
+  });
+
+  const tools = createEditorTools({
+    root,
+    stage,
+    editor,
+    getRegions: regions,
+    edit,
+    sharpen: () => void sharpen(),
+    onTool: () => updateHint(),
+    noun: "image",
   });
 
   // ---- History ----
@@ -279,12 +304,15 @@ export function initRedactWidget(root: HTMLElement): void {
     const where = batch ? ` on image ${active + 1}` : "";
     let hint: string;
     if (n === 0) {
-      hint = batch
-        ? `Drag a box over the area you want to hide${where}. Each image keeps its own boxes.`
-        : "Drag a box over the area you want to hide. Add as many as you need.";
+      hint =
+        toolOf(root) === "move"
+          ? `Choose ${isTouch() ? "Draw" : "Draw or Add box"}, then cover the area you want to hide${where}.`
+          : batch
+            ? `Drag a box over the area you want to hide${where}. Each image keeps its own boxes.`
+            : "Drag a box over the area you want to hide. Add as many as you need.";
     } else {
       const verb = EFFECT_VERB[effect];
-      hint = `${plural(n, "area")}${where} will be ${verb}. Drag to add more, or click one to move, resize, or delete it.`;
+      hint = `${plural(n, "area")}${where} will be ${verb}. ${toolOf(root) === "move" ? "Choose Draw to add more, or to change one." : "Drag to add more, or click one to move, resize, or delete it."}`;
     }
     editorHint.textContent = note ?? hint;
     syncControls();
@@ -294,6 +322,7 @@ export function initRedactWidget(root: HTMLElement): void {
   // re-derived without overwriting a one-off note that is still on screen.
   function syncControls() {
     const n = regions().length;
+    tools.sync();
     const batch = items.length > 1;
     // Clearing an image or undoing the last step disables the very button that
     // was pressed, which would drop keyboard focus to the top of the document.
@@ -696,6 +725,7 @@ export function initRedactWidget(root: HTMLElement): void {
   function setProgress(done: number, total: number, label: string) {
     const pct = total ? Math.round((done / total) * 100) : 0;
     procFill.style.width = pct + "%";
+    procBar.setAttribute("aria-valuenow", String(pct));
     procCount.textContent = label;
     procPct.textContent = pct + "%";
   }
@@ -725,16 +755,10 @@ export function initRedactWidget(root: HTMLElement): void {
       bmp = await createImageBitmap(it.file);
       // Someone moved on before this image was ready.
       if (gen !== viewGen) return;
-      const scale = Math.min(1, MAX_STAGE / Math.max(it.iw, it.ih));
-      const sw = Math.round(it.iw * scale);
-      const sh = Math.round(it.ih * scale);
-      stage.width = sw;
-      stage.height = sh;
       stage.style.aspectRatio = `${it.iw} / ${it.ih}`;
-      const si = makeCanvas(sw, sh);
-      si.ctx.drawImage(bmp, 0, 0, sw, sh);
-      stageImg = si.canvas;
+      putOnStage(bmp);
       viewLoading = false;
+      tools.view.refresh(true);
     } catch {
       if (gen !== viewGen) return;
       // It opened a moment ago, so the file has moved or changed since. Don't
@@ -752,6 +776,38 @@ export function initRedactWidget(root: HTMLElement): void {
     renderStrip();
     updateHint();
     editor.draw();
+  }
+
+  /** How large to draw it: more once it is zoomed in, up to a limit. */
+  const stageSide = () => clamp(tools.view.pixels(), MAX_STAGE, MAX_STAGE * 2);
+
+  function putOnStage(bmp: ImageBitmap) {
+    const scale = Math.min(1, stageSide() / Math.max(bmp.width, bmp.height));
+    const si = makeCanvas(bmp.width * scale, bmp.height * scale);
+    si.ctx.drawImage(bmp, 0, 0, si.canvas.width, si.canvas.height);
+    // The finder may still be reading the last one.
+    if (stageImg && !detectBusy) releaseCanvas(stageImg);
+    stage.width = si.canvas.width;
+    stage.height = si.canvas.height;
+    stageImg = si.canvas;
+  }
+
+  /** Draw the image on the stage again if zooming has outgrown it. */
+  async function sharpen() {
+    await view;
+    const it = items[active];
+    if (!it || viewLoading || detectBusy) return;
+    const side = Math.min(stageSide(), Math.max(it.iw, it.ih));
+    if (side < Math.max(stage.width, stage.height) * 1.1) return;
+    const gen = viewGen;
+    const bmp = await createImageBitmap(it.file).catch(() => null);
+    while (!editor.isIdle()) await raf();
+    // What's there is still right, only softer.
+    if (bmp && gen === viewGen && !detectBusy) {
+      putOnStage(bmp);
+      editor.draw();
+    }
+    bmp?.close();
   }
 
   /** What the picker offers and the page promises. */
@@ -936,7 +992,9 @@ export function initRedactWidget(root: HTMLElement): void {
     await raf();
 
     results = [];
-    const taken = new Set<string>();
+    // Not the name of one downloaded before, or the browser would number this
+    // one and leave the two hard to tell apart.
+    const taken = new Set(handedOut);
     let at = 0;
     try {
       for (let i = 0; i < pending.length; i++) {
@@ -983,6 +1041,15 @@ export function initRedactWidget(root: HTMLElement): void {
     img.decoding = "async";
     donePreview.appendChild(img);
 
+    zipName = uniqueName(
+      `${EFFECT_SUFFIX[effect]}-images.zip`,
+      new Set(handedOut),
+    );
+    doneOld.hidden = !handedOut.size;
+    doneOld.textContent = handedOut.size
+      ? "This replaces what you downloaded earlier. Delete that, so it isn't sent by mistake."
+      : "";
+
     const areas = results.reduce((n, r) => n + r.areas, 0);
     const bytes = results.reduce((n, r) => n + r.blob.size, 0);
     const batch = results.length > 1;
@@ -1001,7 +1068,7 @@ export function initRedactWidget(root: HTMLElement): void {
       : "Your image is ready";
     doneSub.textContent = notes.join(" ");
     doneFile.textContent = batch
-      ? `${zipName()} · ${results.length} files · ${formatBytes(bytes)}`
+      ? `${zipName} · ${results.length} files · ${formatBytes(bytes)}`
       : `${first.name} · ${formatBytes(bytes)}`;
     doneStatus.textContent = "";
     downloadLabelEl.textContent = batch ? "Download all (.zip)" : "Download";
@@ -1011,13 +1078,32 @@ export function initRedactWidget(root: HTMLElement): void {
     reveal(root, doneActions);
   }
 
-  const zipName = () => `${EFFECT_SUFFIX[effect]}-images.zip`;
+  /** Back to the boxes. The finished files go, so an old one can't be taken. */
+  function keepEditing() {
+    results = [];
+    dropPreview();
+    showPanel("editor");
+    setTitle();
+    refresh(
+      "Your boxes are as you left them. Finish again when you've changed them.",
+    );
+    stage.focus({ preventScroll: true });
+    reveal(root, panels.editor);
+  }
+  q('[data-el="keep-editing-btn"]').addEventListener("click", keepEditing);
+
+  function dropPreview() {
+    donePreview.replaceChildren();
+    if (doneUrl) URL.revokeObjectURL(doneUrl);
+    doneUrl = null;
+  }
 
   function saveBlob(blob: Blob, name: string) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = name;
     a.click();
+    handedOut.add(name.toLowerCase());
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
@@ -1050,8 +1136,8 @@ export function initRedactWidget(root: HTMLElement): void {
       }
       return;
     }
-    saveBlob(zipBlob, zipName());
-    started(zipName());
+    saveBlob(zipBlob, zipName);
+    started(zipName);
   }
   downloadBtn.addEventListener("click", () => void download());
 
@@ -1059,6 +1145,7 @@ export function initRedactWidget(root: HTMLElement): void {
   function releaseItems() {
     for (const it of items) if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl);
     items = [];
+    handedOut = new Set();
   }
   function reset() {
     releaseItems();
@@ -1069,12 +1156,10 @@ export function initRedactWidget(root: HTMLElement): void {
     stageImg = null;
     editor.setSelected(-1);
     results = [];
-    if (doneUrl) {
-      URL.revokeObjectURL(doneUrl);
-      doneUrl = null;
-    }
+    dropPreview();
     strip.hidden = true;
     pageStrip.clear();
+    tools.view.reset();
     widgetTitle.textContent = restingTitle;
     showPanel("drop");
     reveal(root, panels.drop);

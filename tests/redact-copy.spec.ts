@@ -12,7 +12,14 @@ import {
   extractPageImages,
   makeDisplacedPdf,
 } from "./fixtures";
-import { downloadBytes, dragBox, inset, openTool, sampleRect } from "./helpers";
+import {
+  createCopy,
+  downloadBytes,
+  dragBox,
+  inset,
+  openTool,
+  sampleRect,
+} from "./helpers";
 
 const box = (x: number, extra: Partial<Rect> = {}): Rect => ({
   x,
@@ -132,7 +139,7 @@ test("a copy adjusted by hand is kept when the source is copied again", async ({
   await expect(badge(page, 2)).toHaveText("2");
   await expect(badge(page, 3)).toHaveText("1");
 
-  await page.locator('[data-el="apply-btn"]').click();
+  await createCopy(page);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.locator('[data-el="download-btn"]').click(),

@@ -23,6 +23,7 @@ import {
   makeTextPdf,
 } from "./fixtures";
 import {
+  createCopy,
   countRed,
   downloadBytes,
   dragBox,
@@ -53,7 +54,7 @@ async function open(page: import("@playwright/test").Page, pages = 2) {
 
 /** Export and return the finished PDF's bytes. */
 async function exportPdf(page: import("@playwright/test").Page) {
-  await page.locator('[data-el="apply-btn"]').click();
+  await createCopy(page);
   await expect(page.locator('[data-panel="done"]')).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),

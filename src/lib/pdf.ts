@@ -160,8 +160,40 @@ export function pageSize(page: PdfPage): { ptW: number; ptH: number } {
   return { ptW: vp.width, ptH: vp.height };
 }
 
+/** A page has more pixels at the size asked for than a canvas can hold. */
+export class PageTooLargeError extends Error {
+  constructor() {
+    super("The page is too large to draw at this size");
+    this.name = "PageTooLargeError";
+  }
+}
+
+// What desktop browsers allow, side and area. Past it they don't fail: they
+// hand back a canvas that stays blank, and the page would come out empty.
+const MAX_CANVAS_SIDE = 16384;
+const MAX_CANVAS_PIXELS = MAX_CANVAS_SIDE * MAX_CANVAS_SIDE;
+/** The least any browser allows (Safari on a phone). */
+export const SMALL_CANVAS_PIXELS = 4096 * 4096;
+
+/** The largest scale, up to `wanted`, that keeps a page within `pixels`. */
+export function scaleWithin(
+  ptW: number,
+  ptH: number,
+  wanted: number,
+  pixels: number,
+): number {
+  return Math.min(
+    wanted,
+    (MAX_CANVAS_SIDE - 1) / Math.max(ptW, ptH),
+    // A little under, for the rounding up to whole pixels.
+    Math.sqrt((pixels * 0.999) / (ptW * ptH)),
+  );
+}
+
 /**
  * Render one page onto a fresh canvas at `scale` (1 = 72 DPI).
+ *
+ * Throws PageTooLargeError, before taking the memory, if it can't be done.
  *
  * The caller owns the canvas and is expected to drop it as soon as the pixels
  * have been consumed — at 300 DPI an A4 page is a ~33 MB surface, so holding
@@ -183,14 +215,31 @@ export async function renderPage(
 ): Promise<HTMLCanvasElement> {
   const { AnnotationMode } = await loadPart(() => import("pdfjs-dist"));
   const viewport = page.getViewport({ scale });
+  const width = Math.max(1, Math.round(viewport.width));
+  const height = Math.max(1, Math.round(viewport.height));
+  if (
+    Math.max(width, height) > MAX_CANVAS_SIDE ||
+    width * height > MAX_CANVAS_PIXELS
+  )
+    throw new PageTooLargeError();
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(viewport.width));
-  canvas.height = Math.max(1, Math.round(viewport.height));
-  const ctx = canvas.getContext("2d")!;
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new PageTooLargeError();
   // A PDF page is transparent where nothing is drawn; a viewer paints white
   // under it. Without this, redacted output would have black "paper".
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // Phones and full memory have lower limits, which can't be asked about. The
+  // white is only there if the canvas is.
+  if (
+    width * height > SMALL_CANVAS_PIXELS / 2 &&
+    ctx.getImageData(width - 1, height - 1, 1, 1).data[3] !== 255
+  ) {
+    canvas.width = canvas.height = 0;
+    throw new PageTooLargeError();
+  }
   await page.render({
     canvas,
     canvasContext: ctx,
