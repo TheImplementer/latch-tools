@@ -19,6 +19,9 @@
 
 import { clamp, type Rect } from "./regions";
 
+/** What someone did to an item. */
+export type PlaceAction = "move" | "resize";
+
 /** An image the user made or typed, shared by every place it is stamped. */
 export interface SignAsset {
   id: number;
@@ -55,8 +58,9 @@ export interface PlacementOptions {
   getItems: () => Placed[];
   /** What a screen reader hears when an item takes focus. */
   describe: (item: Placed, index: number) => string;
-  /** The selection moved ("select") or an item moved, resized or went ("commit"). */
-  onChange: (kind: "select" | "commit") => void;
+  onSelect: () => void;
+  /** An item was moved or resized, by a drag that has ended or by a key. */
+  onEdit: (action: PlaceAction, item: Placed, byKey: boolean) => void;
   onRemove: (id: number) => void;
 }
 
@@ -66,6 +70,8 @@ export interface PlacementLayer {
   /** Re-lay the overlay over the painted page, after any size change. */
   layout(): void;
   selectedId(): number | null;
+  /** Is an item being dragged just now? */
+  isDragging(): boolean;
   select(id: number | null): void;
   destroy(): void;
 }
@@ -74,7 +80,8 @@ const SVG_X =
   '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
-  const { wrap, stage, overlay, getItems, describe, onChange, onRemove } = opts;
+  const { wrap, stage, overlay, getItems, describe, onSelect, onEdit, onRemove } =
+    opts;
 
   let selected: number | null = null;
   let mode: Mode = "idle";
@@ -82,6 +89,7 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
   let origin: Rect = { x: 0, y: 0, w: 0, h: 0 };
   let start = { x: 0, y: 0 };
   let activeId = -1;
+  let pointer = -1;
 
   /**
    * Where the canvas bitmap is actually painted inside its element's box. The
@@ -103,9 +111,10 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
   function layout() {
     const wr = wrap.getBoundingClientRect();
     const cr = contentRect();
-    // Absolute offsets are measured from the padding box, inside the border.
-    overlay.style.left = `${cr.left - wr.left - wrap.clientLeft}px`;
-    overlay.style.top = `${cr.top - wr.top - wrap.clientTop}px`;
+    // Absolute offsets are measured from the padding box, inside the border,
+    // and from where it starts when the page is zoomed in and scrolled.
+    overlay.style.left = `${cr.left - wr.left - wrap.clientLeft + wrap.scrollLeft}px`;
+    overlay.style.top = `${cr.top - wr.top - wrap.clientTop + wrap.scrollTop}px`;
     overlay.style.width = `${cr.width}px`;
     overlay.style.height = `${cr.height}px`;
   }
@@ -143,7 +152,7 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
     if (selected === id) return;
     selected = id;
     markSelected();
-    onChange("select");
+    onSelect();
   }
 
   /** Keep h in step with w (the image's proportions never change). */
@@ -170,13 +179,25 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
   }
 
   function onPointerDown(e: PointerEvent, item: Placed, el: HTMLElement) {
-    if ((e.target as HTMLElement).closest(".sg-del")) return;
+    if ((e.target as HTMLElement).closest(".sg-del")) {
+      // Or the page would be dragged along with the button still under the
+      // mouse, and letting go would press it.
+      e.stopPropagation();
+      return;
+    }
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // A second finger mustn't take over from the first.
+    if (mode !== "idle") return;
+    // A finger on an item that isn't selected may be on its way past, moving
+    // the page. The browser scrolls (see touch-action in SignWidget), and a tap
+    // selects the item by way of its click.
+    if (e.pointerType !== "mouse" && selected !== item.id) return;
     e.preventDefault();
     el.focus({ preventScroll: true });
     select(item.id);
     el.setPointerCapture(e.pointerId);
     activeId = item.id;
+    pointer = e.pointerId;
     origin = { ...item.rect };
     start = norm(e.clientX, e.clientY);
     const handle = (e.target as HTMLElement).closest<HTMLElement>(".sg-handle");
@@ -189,7 +210,8 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
   }
 
   function onPointerMove(e: PointerEvent, item: Placed, el: HTMLElement) {
-    if (mode === "idle" || activeId !== item.id) return;
+    if (mode === "idle" || activeId !== item.id || e.pointerId !== pointer)
+      return;
     const p = norm(e.clientX, e.clientY);
     if (mode === "moving") {
       item.rect = {
@@ -204,13 +226,15 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
   }
 
   function onPointerUp(e: PointerEvent, item: Placed, el: HTMLElement) {
-    if (activeId !== item.id) return;
+    if (activeId !== item.id || e.pointerId !== pointer) return;
     if (el.hasPointerCapture(e.pointerId))
       el.releasePointerCapture(e.pointerId);
+    const action = mode === "resizing" ? "resize" : "move";
     mode = "idle";
     corner = null;
     activeId = -1;
-    onChange("commit");
+    pointer = -1;
+    onEdit(action, item, false);
   }
 
   function onKeyDown(e: KeyboardEvent, item: Placed, el: HTMLElement) {
@@ -260,7 +284,7 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
     }
     e.preventDefault();
     paint(el, item.rect);
-    onChange("commit");
+    onEdit(e.key.startsWith("Arrow") ? "move" : "resize", item, true);
   }
 
   function build(item: Placed, index: number): HTMLElement {
@@ -302,6 +326,10 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
     el.addEventListener("pointercancel", (e) => onPointerUp(e, item, el));
     el.addEventListener("keydown", (e) => onKeyDown(e, item, el));
     el.addEventListener("focus", () => select(item.id));
+    el.addEventListener("click", () => {
+      el.focus({ preventScroll: true });
+      select(item.id);
+    });
     return el;
   }
 
@@ -329,6 +357,7 @@ export function createPlacementLayer(opts: PlacementOptions): PlacementLayer {
     render,
     layout,
     selectedId: () => selected,
+    isDragging: () => mode !== "idle",
     select: (id) => {
       select(id);
       if (id !== null) nodeOf(id)?.focus({ preventScroll: true });

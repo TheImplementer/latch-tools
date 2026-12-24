@@ -1,5 +1,6 @@
 ---
 import EarlyFiles from './EarlyFiles.astro';
+import PageNav from './PageNav.astro';
 // The "sign a PDF" widget: drop a PDF, make a signature, drag it onto the pages,
 // download the signed copy.
 //
@@ -100,10 +101,24 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
        and the controls side by side; narrow screens stack them. -->
   <div data-panel="editor" class="widget-state" hidden>
     <div class="sign-main">
-      <div class="sign-stage-wrap" data-el="stage-wrap">
+      <div class="stage-bar">
+        <button class="btn-icon-text" type="button" data-el="undo-btn" disabled>Undo</button>
+        <div class="bar-group" role="group" aria-label="Zoom">
+          <button class="btn-icon-text is-square" type="button" data-el="zoom-out" aria-label="Zoom out">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+          </button>
+          <span class="zoom-level" data-el="zoom-level" role="status">100%</span>
+          <button class="btn-icon-text is-square" type="button" data-el="zoom-in" aria-label="Zoom in">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+          <button class="btn-icon-text zoom-fit" type="button" data-el="zoom-fit">Fit width</button>
+        </div>
+      </div>
+      <div class="sign-stage-wrap" data-el="stage-wrap" role="group" aria-label="Page">
         <canvas class="sign-stage" data-el="stage" role="img" aria-label="Preview of the page you are signing"></canvas>
         <div class="sign-overlay" data-el="overlay"></div>
       </div>
+      <PageNav name="page-nav" label="Page navigation" />
       <div class="filmstrip" data-el="filmstrip" role="group" aria-label="Pages in this document" hidden></div>
     </div>
 
@@ -236,7 +251,7 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
       <legend class="sr-only">How to make your signature</legend>
       <label class="seg"><input type="radio" name="sg-method" value="draw" checked /><span>Draw</span></label>
       <label class="seg"><input type="radio" name="sg-method" value="type" /><span>Type</span></label>
-      <label class="seg"><input type="radio" name="sg-method" value="upload" /><span>Upload</span></label>
+      <label class="seg"><input type="radio" name="sg-method" value="upload" /><span>Image</span></label>
     </fieldset>
 
     <div class="sg-body">
@@ -249,7 +264,7 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
         <div class="sg-pad-tools">
           <button class="btn-icon-text" type="button" data-el="pad-undo" disabled>Undo</button>
           <button class="btn-icon-text" type="button" data-el="pad-clear" disabled>Clear</button>
-          <span class="sg-pad-note">Drawing needs a mouse, pen or touch. Choose Type or Upload to use the keyboard.</span>
+          <span class="sg-pad-note">Drawing needs a mouse, pen or touch. Choose Type or Image to use the keyboard.</span>
         </div>
       </div>
 
@@ -274,7 +289,7 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
       <div data-sg-panel="upload" hidden>
         <p class="sg-upload-text">Choose a picture of your signature, ideally dark ink on white paper. PNG or JPG.</p>
         <div class="sg-upload-row">
-          <button class="btn btn-secondary" type="button" data-el="upload-browse">Choose a picture</button>
+          <button class="btn btn-secondary" type="button" data-el="upload-browse">Choose image</button>
           <label class="sg-check"><input type="checkbox" data-el="upload-bg" checked /> Remove white background</label>
         </div>
         <div class="sg-upload-preview" data-el="upload-preview"></div>
@@ -326,7 +341,6 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
     background: var(--surface-2);
     padding: 10px;
     display: flex;
-    justify-content: center;
     background-image:
       linear-gradient(45deg, var(--surface-3) 25%, transparent 25%),
       linear-gradient(-45deg, var(--surface-3) 25%, transparent 25%),
@@ -352,6 +366,44 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
     border-radius: 4px;
     box-shadow: 0 0 0 1px var(--border-strong);
     background: #fff;
+    /* Centres it without cutting off the left side once it is wider than the
+       window, which justify-content: center would. */
+    margin: auto;
+  }
+  /* Enlarged: the frame becomes a window onto the page. createStageView sets
+     the width; these let it. */
+  .sign-stage-wrap.is-zoomed {
+    overflow: auto;
+  }
+  .sign-stage-wrap.is-zoomed .sign-stage {
+    flex: none;
+    max-width: none;
+    cursor: grab;
+  }
+  .sign-stage-wrap.is-zoomed .sign-stage:active {
+    cursor: grabbing;
+  }
+
+  /* Tools for the page, above it. */
+  .stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .zoom-level {
+    min-width: 3.2em;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--text-2);
   }
   /* Laid over the painted page by placement.ts. It ignores the pointer except
      on its items, so a finger on empty page still scrolls the screen. */
@@ -363,7 +415,9 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
     scroll-margin: 90px 0 110px;
     position: absolute;
     pointer-events: auto;
-    touch-action: none;
+    /* A finger moves an item only once it is selected. Until then it may be
+       going past, to move the page. placement.ts keeps to the same rule. */
+    touch-action: manipulation;
     cursor: grab;
     user-select: none;
     -webkit-user-select: none;
@@ -376,6 +430,7 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
   }
   .sign-overlay :global(.sg-item.is-selected) {
     outline: 2px solid var(--accent);
+    touch-action: none;
     cursor: move;
     z-index: 2;
   }
@@ -595,7 +650,21 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
       background 0.15s,
       color 0.15s;
   }
-  .btn-icon-text:hover:not(:disabled) {
+  .btn-icon-text.is-square {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+    border-color: var(--border-strong);
+  }
+  .zoom-fit {
+    min-width: 6.9em;
+    justify-content: center;
+  }
+  .btn-icon-text[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-icon-text:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--surface-2);
     color: var(--text);
   }
@@ -617,9 +686,16 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
     width: min(1180px, calc(100vw - 32px));
     margin-inline: calc(50% - min(590px, 50vw - 16px));
     scroll-margin-top: 76px;
+    --stage-max: max(300px, calc(100svh - 300px));
   }
   .sign-widget.is-focus .sign-stage {
-    max-height: max(300px, calc(100svh - 300px));
+    max-height: var(--stage-max);
+  }
+  .sign-widget.is-focus .is-zoomed {
+    max-height: calc(var(--stage-max) + 22px); /* and its padding and edge */
+  }
+  .sign-widget.is-focus .is-zoomed .sign-stage {
+    max-height: none;
   }
   .sign-widget.is-focus .sign-actions {
     position: sticky;
@@ -628,6 +704,14 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
     margin-inline: -4px;
     padding: 12px 4px;
     background: var(--surface);
+  }
+  @media (max-width: 640px), (pointer: coarse) {
+    .sign-widget .btn-icon-text {
+      height: 44px;
+    }
+    .sign-widget .btn-icon-text.is-square {
+      width: 44px;
+    }
   }
   @media (max-width: 640px) {
     /* Two 58px stacked buttons would eat a phone screen once pinned. */
@@ -722,8 +806,8 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
       gap: 24px;
       align-items: start;
     }
-    .sign-widget.is-focus .sign-stage {
-      max-height: max(360px, calc(100svh - 260px));
+    .sign-widget.is-focus {
+      --stage-max: max(360px, calc(100svh - 300px));
     }
     .sign-widget.is-focus .sign-side {
       position: sticky;
@@ -780,6 +864,20 @@ const STYLES = ['Flowing', 'Casual', 'Formal'];
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+  /* The whole page, not a crop of its middle, so that the marks showing where
+     something is placed line up with it. */
+  .filmstrip :global(.strip-item.is-page img) {
+    object-fit: contain;
+  }
+  .filmstrip :global(.strip-bars) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .filmstrip :global(.strip-bars rect) {
+    fill: var(--accent);
   }
   .filmstrip :global(.strip-item:hover) {
     border-color: var(--border-strong);

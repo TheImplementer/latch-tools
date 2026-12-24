@@ -51,8 +51,11 @@ export interface StageView {
   refresh(top?: boolean): void;
   /** Scroll the page, and the window if need be, until `area` is on screen. */
   show(area: Area): void;
-  /** The part of the page that can be seen, 0 to 1. */
-  visible(): Area;
+  /**
+   * The part of the page that can be seen, 0 to 1. With `frame`, the part in
+   * its window, whether or not the browser's shows all of that.
+   */
+  visible(frame?: boolean): Area;
   /** How many pixels the page needs along its longest side to look sharp. */
   pixels(): number;
   /** Back to the whole page. */
@@ -235,18 +238,18 @@ export function createStageView(opts: StageViewOptions): StageView {
       if (by) window.scrollBy({ top: by, behavior: "instant" });
     },
 
-    visible() {
+    visible(frame = false) {
       const page = surface.getBoundingClientRect();
       const seen = inside();
       const x0 = bound((seen.left - page.left) / page.width, 0, 1);
       const y0 = bound(
-        (Math.max(seen.top, 0) - page.top) / page.height,
+        (Math.max(seen.top, frame ? -Infinity : 0) - page.top) / page.height,
         0,
         1,
       );
       const x1 = bound((seen.right - page.left) / page.width, x0, 1);
       const y1 = bound(
-        (Math.min(seen.bottom, window.innerHeight) - page.top) / page.height,
+        (Math.min(seen.bottom, frame ? Infinity : window.innerHeight) - page.top) / page.height,
         y0,
         1,
       );

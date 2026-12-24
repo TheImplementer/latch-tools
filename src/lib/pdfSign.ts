@@ -51,11 +51,15 @@ import {
   type PlacementLayer,
   type SignAsset,
 } from "./placement";
+import { createPageNav } from "./pageNav";
+import { createPageStrip } from "./pageStrip";
 import { openWatchedPdf, type WatchedPdf } from "./pdfWatch";
+import { createHistory } from "./regionHistory";
 import {
   MAX_STAGE,
   THUMB,
   clamp,
+  isTouch,
   plural,
   raf,
   releaseCanvas,
@@ -68,6 +72,7 @@ import {
   toDrawArgs,
   visibleBox,
 } from "./signPlace";
+import { createStageView } from "./stageView";
 import type { PngAsset, SignatureDialog } from "./signature";
 
 /** One page of the loaded document. Holds no full-resolution pixels. */
@@ -79,6 +84,8 @@ interface Page {
   ptH: number;
   thumbUrl: string;
   items: Placed[];
+  /** `items` as plain boxes, which is what the page strip and undo work with. */
+  regions: Rect[];
 }
 
 type Panel =
@@ -203,6 +210,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
   const widgetTitle = q('[data-el="widget-title"]');
   const stage = q<HTMLCanvasElement>('[data-el="stage"]');
   const stageWrap = q('[data-el="stage-wrap"]');
+  const undoBtn = q<HTMLButtonElement>('[data-el="undo-btn"]');
   const overlay = q('[data-el="overlay"]');
   const strip = q('[data-el="filmstrip"]');
   const fileMeta = q('[data-el="file-meta"]');
@@ -253,9 +261,13 @@ export function initPdfSignWidget(root: HTMLElement): void {
   let pages: Page[] = [];
   let active = -1;
   let renderToken = 0;
+  /** The page on show couldn't be drawn, so there is nothing to place on. */
+  let failed = false;
   let signature: SignAsset | null = null;
   let assets: SignAsset[] = [];
   let seq = 0;
+  /** What each item is a stamp of, removed ones too: undo brings them back. */
+  const assetOf = new Map<number, SignAsset>();
   let certSigned = false;
   /**
    * Set when the opened file was encrypted. `plain` is the decrypted copy that
@@ -283,7 +295,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
   let signatureMod: typeof import("./signature") | null = null;
 
   const items = (): Placed[] =>
-    active >= 0 && pages[active] ? pages[active].items : [];
+    active >= 0 && pages[active] && !failed ? pages[active].items : [];
   const totalItems = () => pages.reduce((n, p) => n + p.items.length, 0);
   const markedPages = () => pages.filter((p) => p.items.length > 0).length;
 
@@ -301,19 +313,86 @@ export function initPdfSignWidget(root: HTMLElement): void {
       const where = pages.length > 1 ? ` on page ${active + 1}` : "";
       return `${it.asset.kind === "signature" ? "Signature" : `Text "${it.asset.label}"`} ${i + 1}${where}. Arrow keys move it, plus and minus resize it, Delete removes it.`;
     },
-    onChange: (kind) => {
-      updateHint();
-      if (kind === "commit") renderStrip();
+    onSelect: () => updateHint(),
+    onEdit: (action, it, byKey) => {
+      changed(
+        `${action === "move" ? "moving" : "resizing"} ${nameOf(it.asset)}${onPage()}`,
+        undefined,
+        byKey ? `${action} ${it.id}` : undefined,
+      );
+      if (byKey) zoom.show(it.rect);
     },
     onRemove: (id) => removeItem(id),
   });
+
+  let later: ReturnType<typeof setTimeout> | undefined;
+  const zoom = createStageView({
+    viewport: stageWrap,
+    surface: stage,
+    zoomIn: q<HTMLButtonElement>('[data-el="zoom-in"]'),
+    zoomOut: q<HTMLButtonElement>('[data-el="zoom-out"]'),
+    fit: q<HTMLButtonElement>('[data-el="zoom-fit"]'),
+    level: q('[data-el="zoom-level"]'),
+    noun: "page",
+    focus: () => items().find((p) => p.id === layer.selectedId())?.rect,
+    // A mouse on an item moves the item; anywhere else, the page.
+    panning: () => !layer.isDragging(),
+    onZoom() {
+      layer.layout();
+      // So that the arrow keys can scroll it.
+      if (isZoomed()) stageWrap.tabIndex = 0;
+      else stageWrap.removeAttribute("tabindex");
+      clearTimeout(later);
+      later = setTimeout(() => void sharpen(), 200);
+    },
+  });
+  const isZoomed = () => stageWrap.classList.contains("is-zoomed");
+
+  // ---- History ----
+  const history = createHistory(() => pages);
+  const nameOf = (a: SignAsset) =>
+    a.kind === "signature" ? "the signature" : `"${a.label}"`;
+
+  /** " on page 2", or nothing in a one-page document. */
+  const onPage = () => (pages.length > 1 ? ` on page ${active + 1}` : "");
+
+  /** After any change to what is placed: store it for undo, then say so. */
+  function changed(label: string, note?: string, mergeKey?: string) {
+    history.commit(label, pages[active], mergeKey);
+    renderStrip();
+    updateHint(note);
+  }
+
+  /** Run an edit once the right page is on the stage. */
+  async function edit(fn: () => void | Promise<void>) {
+    await view;
+    if (busy || !pages[active] || layer.isDragging()) return;
+    await fn();
+  }
+
+  async function undo() {
+    const step = history.undo();
+    if (!step) return;
+    // Go back to where it happened, unless what's on screen changed with it.
+    const at = pages.indexOf(step.view);
+    if (at >= 0 && at !== active && !step.before.has(pages[active]))
+      await setActive(at);
+    if (!failed) layer.render();
+    renderStrip();
+    updateHint(failed ? undefined : `Undid ${step.label}.`);
+  }
 
   // ---- Copy ----
   function updateHint(note?: string) {
     const n = items().length;
     const where = pages.length > 1 ? ` on page ${active + 1}` : "";
     let hint: string;
-    if (!signature && totalItems() === 0) {
+    if (failed) {
+      hint =
+        pages.length > 1
+          ? `We couldn't show page ${active + 1}. Go to another page and come back to try again.`
+          : "We couldn't show this page. Close other tabs, then open the file again.";
+    } else if (!signature && totalItems() === 0) {
       hint =
         "Create a signature, then drag it to where it belongs on the page. You can add more than one, and put them on any page.";
     } else if (n === 0) {
@@ -322,7 +401,11 @@ export function initPdfSignWidget(root: HTMLElement): void {
           ? `Nothing placed${where} yet. Press Add to page, or choose another page from the strip.`
           : "Press Add to page, then drag the signature into place.";
     } else {
-      hint = `${plural(n, "item")}${where}. Drag to move, drag a corner to resize, or select one and press Delete to remove it.`;
+      hint =
+        `${plural(n, "item")}${where}. ` +
+        (isTouch()
+          ? "Tap one to select it, then drag it to move it or drag a corner to resize it."
+          : "Drag to move, drag a corner to resize, or select one and press Delete to remove it.");
     }
     editorHint.textContent = note ?? hint;
     syncControls();
@@ -331,6 +414,8 @@ export function initPdfSignWidget(root: HTMLElement): void {
   function syncControls() {
     const n = items().length;
     const hasSel = layer.selectedId() !== null;
+    const focused = document.activeElement;
+    undoBtn.disabled = !history.canUndo();
     removeBtn.disabled = !hasSel;
     clearBtn.disabled = n === 0;
     copyAllBtn.hidden = pages.length < 2;
@@ -342,6 +427,15 @@ export function initPdfSignWidget(root: HTMLElement): void {
     createBtn.classList.toggle("btn-secondary", !!signature);
     addTextBtn.disabled = textInput.value.trim().length === 0;
     applyBtn.disabled = totalItems() === 0 || busy;
+    // Don't drop keyboard focus because the button that was pressed has had its
+    // turn.
+    if (
+      (focused === removeBtn && removeBtn.disabled) ||
+      (focused === clearBtn && clearBtn.disabled)
+    )
+      undoBtn.focus();
+    else if (focused === undoBtn && undoBtn.disabled)
+      (signature ? addSigBtn : createBtn).focus({ preventScroll: true });
     const base = applyLabelEl.dataset.base ?? "Sign & download";
     const marked = markedPages();
     applyLabelEl.textContent =
@@ -357,45 +451,23 @@ export function initPdfSignWidget(root: HTMLElement): void {
         : "Place your signature";
   }
 
-  // ---- Page strip ----
+  // ---- Pages ----
+  const pageStrip = createPageStrip<Page>({
+    strip,
+    label: (pg, i, total) =>
+      `Page ${i + 1} of ${total}${pg.items.length ? `, ${plural(pg.items.length, "item")} placed` : ", nothing placed"}`,
+    page: (pg) => ({ w: pg.ptW, h: pg.ptH }),
+    onPick: (i) => {
+      if (i !== active) void setActive(i);
+    },
+  });
+  const pageNav = createPageNav({
+    root: q('[data-el="page-nav"]'),
+    onGo: (i) => void setActive(i),
+  });
   function renderStrip() {
-    strip.hidden = pages.length < 2;
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
-    if (pages.length < 2) return;
-    pages.forEach((pg, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "strip-item" + (i === active ? " is-active" : "");
-      btn.dataset.thumb = String(i);
-      btn.setAttribute(
-        "aria-label",
-        `Page ${i + 1} of ${pages.length}${pg.items.length ? `, ${plural(pg.items.length, "item")} placed` : ", nothing placed"}`,
-      );
-      if (i === active) btn.setAttribute("aria-current", "true");
-      if (pg.thumbUrl) {
-        const img = document.createElement("img");
-        img.src = pg.thumbUrl;
-        img.alt = "";
-        img.decoding = "async";
-        btn.appendChild(img);
-      }
-      const num = document.createElement("span");
-      num.className = "strip-page";
-      num.textContent = String(i + 1);
-      num.setAttribute("aria-hidden", "true");
-      btn.appendChild(num);
-      if (pg.items.length) {
-        const badge = document.createElement("span");
-        badge.className = "strip-badge";
-        badge.textContent = String(pg.items.length);
-        badge.setAttribute("aria-hidden", "true");
-        btn.appendChild(badge);
-      }
-      btn.addEventListener("click", () => {
-        if (i !== active) void setActive(i);
-      });
-      strip.appendChild(btn);
-    });
+    pageStrip.render(pages, active);
+    pageNav.render(active, pages.length);
   }
 
   // ---- Intake ----
@@ -515,8 +587,10 @@ export function initPdfSignWidget(root: HTMLElement): void {
     }
     fileMeta.textContent = `${sourceFile.name} · ${formatBytes(sourceFile.size)} · ${plural(pages.length, "page")}`;
     certNote.hidden = !certSigned;
+    history.reset();
     await setActive(0);
     showPanel("editor", true);
+    zoom.refresh();
   }
 
   function handleOpenFailure(e: unknown) {
@@ -551,6 +625,26 @@ export function initPdfSignWidget(root: HTMLElement): void {
     );
   }
 
+  function makePage(n: number, ptW: number, ptH: number, thumbUrl: string): Page {
+    return {
+      n,
+      ptW,
+      ptH,
+      thumbUrl,
+      items: [],
+      get regions() {
+        return this.items.map((p) => ({ ...p.rect, id: String(p.id) }));
+      },
+      set regions(boxes) {
+        this.items = boxes.map(({ id, x, y, w, h }) => ({
+          id: Number(id),
+          asset: assetOf.get(Number(id))!,
+          rect: { x, y, w, h },
+        }));
+      },
+    };
+  }
+
   /** Render every page small, for the strip and to learn each page's size. */
   async function buildPages() {
     const doc = opened!.doc;
@@ -569,37 +663,88 @@ export function initPdfSignWidget(root: HTMLElement): void {
         thumbUrl = "";
       }
       page.cleanup();
-      pages.push({ n: i, ptW, ptH, thumbUrl, items: [] });
+      pages.push(makePage(i, ptW, ptH, thumbUrl));
     }
   }
 
-  /** Put one page on the stage at preview resolution. */
-  async function setActive(i: number) {
+  /** The page being put on the stage, or the one that is there. */
+  let view: Promise<void> = Promise.resolve();
+  function setActive(i: number): Promise<void> {
+    view = loadView(i);
+    return view;
+  }
+
+  async function loadView(i: number) {
     const pg = pages[i];
     if (!pg || !opened) return;
     const token = ++renderToken;
     active = i;
+    failed = false;
     layer.select(null);
     // The previous page's placements must not sit on top of the next page's
     // pixels while it renders.
     overlay.replaceChildren();
-    const page = await opened.doc.getPage(pg.n);
-    const canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, MAX_STAGE));
-    page.cleanup();
+    let canvas: HTMLCanvasElement;
+    try {
+      const page = await opened.doc.getPage(pg.n);
+      canvas = await renderPage(page, fitScale(pg.ptW, pg.ptH, stageSide()));
+      page.cleanup();
+    } catch (e) {
+      if (token !== renderToken) return;
+      // The last page is still on the stage. Leaving it there under this
+      // page's number would have people signing the wrong one.
+      console.error("[sign-pdf] page failed to draw", e);
+      failed = true;
+      stage.getContext("2d")!.clearRect(0, 0, stage.width, stage.height);
+      setTitle();
+      renderStrip();
+      updateHint();
+      return;
+    }
     if (token !== renderToken) {
       releaseCanvas(canvas);
       return;
     }
-    stage.width = canvas.width;
-    stage.height = canvas.height;
     stage.style.aspectRatio = `${pg.ptW} / ${pg.ptH}`;
-    stage.getContext("2d")!.drawImage(canvas, 0, 0);
-    releaseCanvas(canvas);
+    putOnStage(canvas);
+    zoom.refresh(true);
     setTitle();
     renderStrip();
     layer.layout();
     layer.render();
     updateHint();
+  }
+
+  function putOnStage(canvas: HTMLCanvasElement) {
+    stage.width = canvas.width;
+    stage.height = canvas.height;
+    stage.getContext("2d")!.drawImage(canvas, 0, 0);
+    releaseCanvas(canvas);
+  }
+
+  /** How large to draw the page: more once it is zoomed in, up to a limit. */
+  const stageSide = () => clamp(zoom.pixels(), MAX_STAGE, MAX_STAGE * 2);
+
+  /** Draw the page on the stage again if zooming has outgrown it. */
+  async function sharpen() {
+    await view;
+    const pg = pages[active];
+    if (!pg || !opened || failed || busy) return;
+    const scale = fitScale(pg.ptW, pg.ptH, stageSide());
+    if (Math.max(pg.ptW, pg.ptH) * scale < Math.max(stage.width, stage.height) * 1.1)
+      return;
+    const token = renderToken;
+    try {
+      const page = await opened.doc.getPage(pg.n);
+      const canvas = await renderPage(page, scale);
+      page.cleanup();
+      if (token !== renderToken) return releaseCanvas(canvas);
+      putOnStage(canvas);
+      layer.layout();
+    } catch (e) {
+      // What's there is still right, only softer.
+      console.error("[sign-pdf] could not sharpen the page", e);
+    }
   }
 
   // ---- Placing ----
@@ -621,7 +766,18 @@ export function initPdfSignWidget(root: HTMLElement): void {
     return asset;
   }
 
-  /** A rectangle for `asset` on page `pg`, at the usual signing spot. */
+  function place(pg: Page, asset: SignAsset, rect: Rect): Placed {
+    const item: Placed = { id: ++seq, asset, rect };
+    assetOf.set(item.id, asset);
+    pg.items.push(item);
+    return item;
+  }
+
+  /**
+   * A rectangle for `asset` on page `pg`, at the usual signing spot. Zoomed in,
+   * someone has found the spot already, so it goes in the middle of what they
+   * are looking at.
+   */
   function defaultRect(asset: SignAsset, pg: Page, existing: Placed[]): Rect {
     let w = asset.kind === "signature" ? 0.3 : 0.24;
     let h = heightFor(w, asset.w, asset.h, pg.ptW, pg.ptH);
@@ -634,6 +790,13 @@ export function initPdfSignWidget(root: HTMLElement): void {
     // lower left, so a date does not land on top of the signature it belongs to.
     let x = asset.kind === "signature" ? 0.9 - w : 0.1;
     let y = 0.88 - h;
+    if (isZoomed()) {
+      // On a phone the button for it is above the page, so part of the page may
+      // have been scrolled off since.
+      const seen = zoom.visible(true);
+      x = clamp(seen.x + (seen.w - w) / 2, 0, 1 - w);
+      y = clamp(seen.y + (seen.h - h) / 2, 0, 1 - h);
+    }
     // Placing the same thing twice should not stack the copies exactly.
     for (let tries = 0; tries < 8; tries++) {
       const clash = existing.some(
@@ -649,35 +812,28 @@ export function initPdfSignWidget(root: HTMLElement): void {
 
   function addPlacement(asset: SignAsset) {
     const pg = pages[active];
-    if (!pg) return;
-    const item: Placed = {
-      id: ++seq,
-      asset,
-      rect: defaultRect(asset, pg, pg.items),
-    };
-    pg.items.push(item);
+    if (failed) return updateHint();
+    const item = place(pg, asset, defaultRect(asset, pg, pg.items));
     layer.render();
     layer.select(item.id);
     // Below the two-column layout the page can be a screen away from the
     // button that was pressed. Only moves the screen if the item is off it.
-    overlay
-      .querySelector<HTMLElement>(`[data-sign-item="${item.id}"]`)
-      ?.scrollIntoView({ block: "nearest" });
-    renderStrip();
+    zoom.show(item.rect);
     const what = asset.kind === "signature" ? "Signature" : `"${asset.label}"`;
-    updateHint(
+    changed(
+      `adding ${nameOf(asset)}${onPage()}`,
       `${what} added${pages.length > 1 ? ` to page ${active + 1}` : ""}. Drag it into place, and drag a corner to resize it.`,
     );
   }
 
   function removeItem(id: number) {
     const pg = pages[active];
-    if (!pg) return;
-    pg.items = pg.items.filter((p) => p.id !== id);
+    const item = pg?.items.find((p) => p.id === id);
+    if (!item) return;
+    pg.items = pg.items.filter((p) => p !== item);
     layer.select(null);
     layer.render();
-    renderStrip();
-    updateHint("Removed.");
+    changed(`removing ${nameOf(item.asset)}${onPage()}`, "Removed.");
   }
 
   async function openCreator() {
@@ -686,7 +842,9 @@ export function initPdfSignWidget(root: HTMLElement): void {
       dialog = signatureMod.initSignatureDialog(root, (png) => {
         signature = makeAsset(png, "signature", "Signature");
         renderSigPreview();
-        addPlacement(signature);
+        syncControls();
+        const made = signature;
+        void edit(() => addPlacement(made));
       });
     }
     dialog.open();
@@ -711,7 +869,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
       updateHint("That text couldn't be drawn. Try different characters.");
       return;
     }
-    addPlacement(makeAsset(png, "text", t));
+    await edit(() => addPlacement(makeAsset(png, "text", t)));
   }
 
   /** Copy the selected item to every other page, at the same spot. */
@@ -735,20 +893,16 @@ export function initPdfSignWidget(root: HTMLElement): void {
       const fit = h > 1 ? 1 / h : 1;
       const w2 = w * fit;
       const h2 = h * fit;
-      pg.items.push({
-        id: ++seq,
-        asset: src.asset,
-        rect: {
-          x: clamp(src.rect.x, 0, 1 - w2),
-          y: clamp(src.rect.y, 0, 1 - h2),
-          w: w2,
-          h: h2,
-        },
+      place(pg, src.asset, {
+        x: clamp(src.rect.x, 0, 1 - w2),
+        y: clamp(src.rect.y, 0, 1 - h2),
+        w: w2,
+        h: h2,
       });
       added++;
     });
-    renderStrip();
-    updateHint(
+    changed(
+      `copying ${nameOf(src.asset)} to the other pages`,
       added
         ? `Copied to ${plural(added, "other page")}. Check each page, because the spot that suits page ${active + 1} may not suit the others.`
         : "It is already in the same place on every page.",
@@ -851,10 +1005,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
     } catch (e) {
       // Plain language for the user, the cause for a developer.
       console.error("[sign-pdf] export failed", e);
-      showPanel("editor");
-      setTitle();
-      layer.layout();
-      updateHint(
+      backToEditor(
         "We couldn't add the signature, so nothing was saved. Your placements are still here. If it keeps happening, the PDF may be damaged or use features this tool can't write back.",
       );
     } finally {
@@ -933,10 +1084,19 @@ export function initPdfSignWidget(root: HTMLElement): void {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
+  function backToEditor(note?: string) {
+    showPanel("editor");
+    setTitle();
+    zoom.refresh();
+    layer.layout();
+    updateHint(note);
+  }
+
   // ---- Reset ----
   async function releaseDoc() {
     for (const p of pages) if (p.thumbUrl) URL.revokeObjectURL(p.thumbUrl);
     pages = [];
+    renderToken++;
     lock = null;
     if (pending) {
       const p = pending;
@@ -956,11 +1116,14 @@ export function initPdfSignWidget(root: HTMLElement): void {
     await releaseDoc();
     sourceFile = null;
     active = -1;
+    failed = false;
     result = null;
     certSigned = false;
     signature = null;
     for (const a of assets) URL.revokeObjectURL(a.url);
     assets = [];
+    assetOf.clear();
+    history.reset();
     if (doneUrl) {
       URL.revokeObjectURL(doneUrl);
       doneUrl = null;
@@ -969,8 +1132,9 @@ export function initPdfSignWidget(root: HTMLElement): void {
     overlay.replaceChildren();
     renderSigPreview();
     textInput.value = "";
+    zoom.reset();
+    pageStrip.clear();
     strip.hidden = true;
-    strip.querySelectorAll("[data-thumb]").forEach((n) => n.remove());
     certNote.hidden = true;
     widgetTitle.textContent = initialTitle;
     showPanel("drop");
@@ -990,19 +1154,24 @@ export function initPdfSignWidget(root: HTMLElement): void {
   createBtn.addEventListener("click", () => void openCreator());
   addSigBtn.addEventListener(
     "click",
-    () => signature && addPlacement(signature),
+    () =>
+      void edit(() => {
+        if (signature) addPlacement(signature);
+      }),
   );
+  undoBtn.addEventListener("click", () => void edit(undo));
   removeBtn.addEventListener("click", () => {
     const id = layer.selectedId();
     if (id !== null) removeItem(id);
   });
   clearBtn.addEventListener("click", () => {
-    if (active < 0 || !pages[active]) return;
-    pages[active].items = [];
-    layer.select(null);
-    layer.render();
-    renderStrip();
-    updateHint();
+    void edit(() => {
+      if (failed) return;
+      pages[active].items = [];
+      layer.select(null);
+      layer.render();
+      changed(`clearing ${pages.length > 1 ? `page ${active + 1}` : "the page"}`);
+    });
   });
   copyAllBtn.addEventListener("click", copyToAll);
 
@@ -1041,10 +1210,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
   });
   anotherBtn.addEventListener("click", () => void reset());
   keepEditingBtn.addEventListener("click", () => {
-    showPanel("editor");
-    setTitle();
-    layer.layout();
-    updateHint();
+    backToEditor();
   });
   startOverBtns.forEach((b) => b.addEventListener("click", () => void reset()));
 
