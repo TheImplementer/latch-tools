@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import EarlyFiles from '../components/EarlyFiles.astro';
 import HowToSteps from '../components/HowToSteps.astro';
 import FaqList from '../components/FaqList.astro';
 import { howToSchema, faqSchema, type Step, type Faq } from '../lib/guide';
@@ -81,12 +82,13 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">GIF to MP4</span>
         </nav>
@@ -230,12 +232,12 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
 
         <!-- STATE: error -->
         <div id="state-error" class="widget-state" hidden>
-          <div class="err-head" role="alert">
+          <div class="err-head">
             <span class="err-badge" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
             </span>
             <div>
-              <div class="et" id="err-title"></div>
+              <div class="et" id="err-title" tabindex="-1"></div>
               <div class="es" id="err-message"></div>
             </div>
           </div>
@@ -243,8 +245,9 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
             <button class="btn btn-primary grow" type="button" id="error-btn">Try another file</button>
           </div>
         </div>
+        <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
+        <EarlyFiles />
       </div>
-      <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
     </div>
   </section>
 
@@ -335,11 +338,16 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
 
 <style>
+  #err-title:focus {
+    outline: none;
+    box-shadow: none;
+  }
   .result-preview video {
     display: block;
     max-width: 100%;
@@ -369,13 +377,12 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
     .three :global(.howto) { grid-template-columns: repeat(3, 1fr); }
   }
   .prose p {
-    color: var(--text-2);
+    font-size: inherit;
     line-height: 1.7;
     margin: 0 0 16px;
   }
   .prose .sec-title { margin: 0 0 14px; }
   .prose p + .sec-title { margin-top: 34px; }
-  .prose strong { color: var(--text); }
   .snippet {
     margin: 0 0 16px;
     padding: 14px 16px;
@@ -391,6 +398,8 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { workerDidNotLoad } from '../lib/didNotLoad';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from '../lib/loadPart';
   import { attachThumb } from '../lib/thumbs';
   import type { FromWorker, GifInfo, ToWorker } from '../lib/gifToMp4.worker';
 
@@ -413,6 +422,8 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
   let worker: Worker | null = null;
   let file: File | null = null;
   let info: GifInfo | null = null;
+  /** More than one file was chosen, and only the first is used. */
+  let several = false;
   let result: { url: string; name: string } | null = null;
 
   function show(state: State, heading: string) {
@@ -448,13 +459,14 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
   };
 
   const ERRORS: Record<string, [string, string]> = {
+    LOAD_FAILED: [LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE],
     NOT_GIF: ['That isn’t a GIF', 'The file has a different format inside, whatever its name says. Pick an animated .gif file.'],
     IS_VIDEO: ['That’s already a video', 'This page turns GIFs into MP4 videos. It can’t go the other way.'],
     NO_FRAMES: ['This GIF has no pictures in it', 'The file starts like a GIF but there’s nothing in it to show. It was probably cut off while downloading or copying.'],
     UNREADABLE: ['We couldn’t read that file', 'It may have been moved, renamed or damaged. Try choosing it again.'],
     STILL: ['This GIF doesn’t move', 'It holds a single picture, so there’s no animation to turn into a video.'],
     BAD_SHAPE: ['This GIF is the wrong shape for video', 'An MP4 made here can be at most 4,096 pixels on its longest side, or about 4,096 × 2,304 overall. Very long, thin GIFs don’t fit either.'],
-    TOO_BIG: ['This GIF is too large', 'Its dimensions are beyond what a browser can draw.'],
+    TOO_BIG: ['This GIF is too large', 'It has more than 64 million pixels, which is more than a browser can draw.'],
     FILE_TOO_LARGE: ['That file is too large', 'The limit is 100 MB.'],
     NO_ENCODER: ['Your browser can’t make this video', 'Its H.264 encoder won’t accept a video of this size and speed. Another browser may manage it.'],
     ENCODE_FAILED: ['The video didn’t come out right', 'Your browser’s video encoder stopped or skipped frames, so there’s nothing safe to download. Try again, or try another browser.'],
@@ -469,6 +481,7 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
     $('err-title').textContent = heading;
     $('err-message').textContent = text;
     show('error', 'Something went wrong');
+    $('err-title').focus({ preventScroll: true });
   }
 
   /** A fresh worker for the current file. Also how a running job is stopped. */
@@ -479,8 +492,8 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
     w.onmessage = ({ data }: MessageEvent<FromWorker>) => {
       if (w === worker) receive(data);
     };
-    w.onerror = () => {
-      if (w === worker) fail('ENCODE_FAILED');
+    w.onerror = (e) => {
+      if (w === worker) fail(workerDidNotLoad(e) ? 'LOAD_FAILED' : 'ENCODE_FAILED');
     };
     send({ type: 'open', file: file! });
   }
@@ -493,6 +506,7 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
     if (next.type.startsWith('video/')) return fail('IS_VIDEO');
     if (next.size > MAX_BYTES) return fail('FILE_TOO_LARGE');
     file = next;
+    several = files.length > 1;
     info = null;
     convertBtn.disabled = true;
     repeat.value = '1';
@@ -515,6 +529,7 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
       $('file-sub').textContent =
         `${bytesText(file!.size)} · ${width} × ${height} · ${frames} frames · ${lengthText(durationMs)}`;
       const notes: string[] = [];
+      if (several) notes.push('One GIF at a time, so only the first file was opened.');
       if (info.truncated)
         notes.push('The end of this file is missing. The frames that are there will be converted.');
       if (videoWidth > width + 1 || videoHeight > height + 1)
@@ -613,8 +628,12 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
   });
 
   convertBtn.addEventListener('click', convert);
-  $('remove-btn').addEventListener('click', reset);
-  $('another-btn').addEventListener('click', reset);
+  for (const id of ['remove-btn', 'another-btn']) {
+    $(id).addEventListener('click', () => {
+      reset();
+      $('dropzone').focus({ preventScroll: true });
+    });
+  }
   $('error-btn').addEventListener('click', () => {
     reset();
     openPicker();
@@ -665,7 +684,11 @@ const snippet = '<video src="cat.mp4" autoplay loop muted playsinline></video>';
   }
 
   canEncode().then((yes) => {
-    if (!yes) show('unsupported', 'Not available here');
+    if (!yes) {
+      // A file chosen while this was being checked would otherwise open.
+      $<HTMLInputElement>('file-input').value = '';
+      show('unsupported', 'Not available here');
+    }
     widget.dataset.ready = 'true';
   });
 </script>

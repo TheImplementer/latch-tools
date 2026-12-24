@@ -97,11 +97,12 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">EML to PDF</span>
         </nav>
@@ -199,32 +200,7 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
-
-<style>
-  .prose p,
-  .prose li {
-    color: var(--text-2);
-    font-size: 15.5px;
-    line-height: 1.65;
-  }
-  .prose p {
-    margin: 14px 0 0;
-  }
-  .prose ul {
-    margin: 14px 0 0;
-    padding-left: 1.3em;
-  }
-  .prose li + li {
-    margin-top: 8px;
-  }
-  .prose strong {
-    color: var(--text);
-  }
-  .prose a {
-    color: var(--accent-text);
-    font-weight: 600;
-  }
-</style>

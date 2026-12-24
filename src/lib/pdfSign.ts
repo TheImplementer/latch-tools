@@ -34,6 +34,7 @@
 import type { PDFImage } from "pdf-lib";
 
 import { createDropzone } from "./dropzone";
+import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import {
   PdfOpenError,
   fitScale,
@@ -440,6 +441,12 @@ export function initPdfSignWidget(root: HTMLElement): void {
     let bytes: Uint8Array;
     try {
       bytes = new Uint8Array(await sourceFile.arrayBuffer());
+      // The rest of the tool, before anything has been placed. A browser can
+      // hold on to a failed import until the page is reloaded, so finding out
+      // later would cost people their work.
+      await loadPart(() =>
+        Promise.all([import("./signature"), import("pdf-lib"), import("pdfjs-dist")]),
+      );
       next = await openPdf(bytes, password);
     } catch (e) {
       handleOpenFailure(e);
@@ -462,7 +469,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
     if (await isEncrypted(next.doc)) {
       procSub.textContent = "Unlocking it in your browser…";
       try {
-        const { decryptPdf } = await import("./qpdf");
+        const { decryptPdf } = await loadPart(() => import("./qpdf"));
         lock = {
           plain: await decryptPdf(bytes, password ?? ""),
           password: password ?? "",
@@ -471,7 +478,8 @@ export function initPdfSignWidget(root: HTMLElement): void {
       } catch (e) {
         console.error("[sign-pdf] unlock failed", e);
         await next.close();
-        showError(UNLOCK_FAILED_TITLE, UNLOCK_FAILED_MESSAGE);
+        if (e instanceof PartLoadError) handleOpenFailure(e);
+        else showError(UNLOCK_FAILED_TITLE, UNLOCK_FAILED_MESSAGE);
         return;
       }
       if (lock.restricted) {
@@ -506,6 +514,10 @@ export function initPdfSignWidget(root: HTMLElement): void {
   }
 
   function handleOpenFailure(e: unknown) {
+    if (e instanceof PartLoadError) {
+      showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE);
+      return;
+    }
     const reason = e instanceof PdfOpenError ? e.reason : "load";
     if (reason === "password" || reason === "wrong-password") {
       // Deliberately NOT showError(): needing a password is an ordinary state
@@ -904,6 +916,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
     doneSub.textContent = `${formatBytes(result.blob.size)} · the original text on every page is unchanged${note}`;
     widgetTitle.textContent = "Ready to download";
     showPanel("done");
+    doneTitle.focus({ preventScroll: true });
   }
 
   function saveBlob(blob: Blob, name: string) {
@@ -964,6 +977,7 @@ export function initPdfSignWidget(root: HTMLElement): void {
     errMessage.textContent = message;
     widgetTitle.textContent = "Something went wrong";
     showPanel("error");
+    errTitle.focus({ preventScroll: true });
   }
 
   // ---- Wiring ----

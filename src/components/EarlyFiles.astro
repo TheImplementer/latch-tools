@@ -12,14 +12,20 @@
 // over as an ordinary change event. If the code can't be loaded it says so in
 // place of the picker. A widget that imports its controller itself reports a
 // failure by setting data-failed="true".
-import { LOAD_FAILED_TITLE } from '../lib/loadPart';
+//
+// It also puts a working "Reload the page" button by every later message that
+// part of the tool didn't load. See reloadPage.ts.
+import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from '../lib/loadPart';
+import { offerReload, reloadPage } from '../lib/reloadPage';
+
+const wireReload = `(${offerReload})(document.currentScript.closest('.widget'), ${JSON.stringify(LOAD_FAILED_MESSAGE)}, ${reloadPage});`;
 ---
 
 <div class="early-failed" data-early="failed" role="alert" hidden></div>
 <template>
   <p class="early-title">{LOAD_FAILED_TITLE}</p>
   <p>It has to download some code before it can open a file, and that didn't work. Check your connection and reload the page.</p>
-  <button class="btn btn-secondary" type="button">Reload the page</button>
+  <button class="btn btn-secondary" type="button" data-reload>Reload the page</button>
 </template>
 
 <script is:inline>
@@ -75,7 +81,6 @@ import { LOAD_FAILED_TITLE } from '../lib/loadPart';
     const fail = () => {
       if (!failed.hidden || widget.dataset.ready === 'true') return;
       failed.append(template.content.cloneNode(true));
-      failed.querySelector('button').addEventListener('click', () => location.reload());
       zone.before(failed);
       zone.style.display = 'none';
       failed.hidden = false;
@@ -103,6 +108,8 @@ import { LOAD_FAILED_TITLE } from '../lib/loadPart';
     watch.observe(widget, { attributes: true, attributeFilter: ['data-ready', 'data-failed'] });
   })();
 </script>
+
+<script is:inline set:html={wireReload} />
 
 <style>
   .early-failed {

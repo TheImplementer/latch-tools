@@ -37,6 +37,8 @@ export interface Email {
   notes: string[];
 }
 
+import { LOAD_FAILED_MESSAGE } from "./loadPart";
+
 export type Kind = "eml" | "msg" | "winmail";
 
 export class EmailError extends Error {
@@ -51,10 +53,8 @@ export class EmailError extends Error {
 /** So that a lost connection isn't reported as a damaged file. */
 const loading = <T>(reader: Promise<T>) =>
   reader.catch(() => {
-    throw new EmailError("LOAD_FAILED", LOAD_FAILED);
+    throw new EmailError("LOAD_FAILED", LOAD_FAILED_MESSAGE);
   });
-export const LOAD_FAILED =
-  "Part of this tool didn't load. Check your connection, reload the page and try again.";
 
 /** How many emails deep an attached email can be. */
 export const MAX_DEPTH = 8;

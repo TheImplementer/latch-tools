@@ -18,6 +18,7 @@
 // -----------------------------------------------------------------------
 
 import { createDropzone } from "./dropzone";
+import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import {
   PdfOpenError,
   fitScale,
@@ -200,17 +201,20 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
       let readable = bytes;
       if (info?.EncryptFilterName) {
         procSub.textContent = "Unlocking it in your browser…";
-        const { decryptPdf } = await import("./qpdf");
+        const { decryptPdf } = await loadPart(() => import("./qpdf"));
         readable = await decryptPdf(bytes, password ?? "");
         lockPassword = password ?? "";
       }
       procSub.textContent = "Looking for metadata…";
-      const { inspect } = await import("./pdfMetadata");
+      // Fetched here so that a failure is known to be the download.
+      await loadPart(() => import("pdf-lib"));
+      const { inspect } = await loadPart(() => import("./pdfMetadata"));
       found = await inspect(readable);
       original = bytes;
       plain = readable;
     } catch (e) {
       console.error("[remove-metadata] inspect failed", e);
+      if (e instanceof PartLoadError) return handleOpenFailure(e);
       showError(
         "We couldn't read that PDF",
         "The file opened, but its structure couldn't be read to look for metadata. It may be damaged, or use a kind of protection this tool can't open.",
@@ -226,6 +230,10 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
   }
 
   function handleOpenFailure(e: unknown) {
+    if (e instanceof PartLoadError) {
+      showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE);
+      return;
+    }
     const reason = e instanceof PdfOpenError ? e.reason : "load";
     if (reason === "password" || reason === "wrong-password") {
       // Needing a password is an ordinary state of an ordinary file, not an
@@ -281,7 +289,7 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
     if (!sourceFile || !found) return;
     const f = found;
     // Already loaded by inspect(); this resolves at once.
-    const { has } = await import("./pdfMetadata");
+    const { has } = await loadPart(() => import("./pdfMetadata"));
     fileName.textContent = sourceFile.name;
     fileSub.textContent = `${formatBytes(sourceFile.size)} · ${plural(pages, "page")}${lockPassword !== null ? " · encrypted" : ""}`;
 
@@ -399,7 +407,7 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
     const remove = selected();
     let out: Uint8Array;
     try {
-      const { clean } = await import("./pdfMetadata");
+      const { clean } = await loadPart(() => import("./pdfMetadata"));
       const res = await clean(plain, {
         remove,
         newId: lockPassword === null,
@@ -407,7 +415,7 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
       out = res.bytes;
       if (lockPassword !== null) {
         procSub.textContent = "Locking it the way it was…";
-        const { encryptLike } = await import("./qpdf");
+        const { encryptLike } = await loadPart(() => import("./qpdf"));
         out = await encryptLike(out, original, lockPassword);
         // The locked copy must open with the same password and keep every
         // page, or the user would be handed something nobody can read.
@@ -421,7 +429,9 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
       widgetTitle.textContent = "Review what's in it";
       showPanel("options");
       note(
-        "We couldn't write a clean copy of this PDF, so nothing was saved. If it keeps happening, the file may be damaged or use features this tool can't rewrite.",
+        e instanceof PartLoadError
+          ? LOAD_FAILED_MESSAGE
+          : "We couldn't write a clean copy of this PDF, so nothing was saved. If it keeps happening, the file may be damaged or use features this tool can't rewrite.",
       );
       busy = false;
       syncControls();
@@ -510,6 +520,7 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
       `${formatBytes(result.blob.size)} · ${removed}${lock}`.trim();
     widgetTitle.textContent = "Ready to download";
     showPanel("done");
+    doneTitle.focus({ preventScroll: true });
   }
 
   function saveBlob(blob: Blob, name: string) {
@@ -558,6 +569,7 @@ export function initRemoveMetadataWidget(root: HTMLElement): void {
     errMessage.textContent = message;
     widgetTitle.textContent = "Something went wrong";
     showPanel("error");
+    errTitle.focus({ preventScroll: true });
   }
 
   // ---- Wiring ----

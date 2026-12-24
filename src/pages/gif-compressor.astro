@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import EarlyFiles from '../components/EarlyFiles.astro';
 import HowToSteps from '../components/HowToSteps.astro';
 import FaqList from '../components/FaqList.astro';
 import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
@@ -46,7 +47,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'Will compressing a GIF make it look worse?',
-    a: 'A little, except on Lossless. Light is hard to tell from the original. Balanced adds slight grain to photos. Strong can leave bands or streaks in skies and other smooth gradients. Text and flat colour hold up well on all of them. Use the Before and After buttons to judge your own file.',
+    a: 'A little, except on Lossless with the size and frames left as they are. Light is hard to tell from the original. Balanced adds slight grain to photos. Strong can leave bands or streaks in skies and other smooth gradients. Text and flat colour hold up well on all of them. Use the Before and After buttons to judge your own file.',
   },
   {
     q: 'Can I compress a GIF to an exact size, like 5 MB?',
@@ -54,7 +55,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'How do I resize a GIF?',
-    a: 'Choose 75%, 50% or a custom width under Size. The height follows, so nothing is stretched. For a resize with as little other change as possible, pick Lossless as the strength. GIFs can be made smaller here, not larger.',
+    a: 'Choose 75%, 50% or a custom width under Size. The height follows, so nothing is stretched. For a resize with as little other change as possible, pick the first strength. It is called Lossless until you change the size, then Least change, because the picture has to be redrawn. GIFs can be made smaller here, not larger.',
   },
   {
     q: 'Why didn\'t my GIF get any smaller?',
@@ -113,11 +114,12 @@ const link = 'color:var(--accent-text);font-weight:600';
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">GIF compressor</span>
         </nav>
@@ -143,7 +145,7 @@ const link = 'color:var(--accent-text);font-weight:600';
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
               Browse files
             </button>
-            <p class="dz-hint" id="dz-hint">One .gif at a time, up to 100 MB</p>
+            <p class="dz-hint" id="dz-hint">One .gif at a time · up to 100&nbsp;MB and 16&nbsp;million pixels, such as 4000&nbsp;×&nbsp;4000</p>
           </div>
         </div>
 
@@ -169,8 +171,8 @@ const link = 'color:var(--accent-text);font-weight:600';
                 {presets.map((p) => (
                   <label class="preset">
                     <input type="radio" name="preset" value={p.id} checked={p.id === 'balanced'} />
-                    <span class="preset-name">{p.name}</span>
-                    <span class="preset-note">{p.note}</span>
+                    <span class="preset-name" data-name={p.id}>{p.name}</span>
+                    <span class="preset-note" data-note={p.id}>{p.note}</span>
                   </label>
                 ))}
               </div>
@@ -286,12 +288,12 @@ const link = 'color:var(--accent-text);font-weight:600';
 
         <!-- STATE: error -->
         <div id="state-error" class="widget-state" hidden>
-          <div class="err-head" role="alert">
+          <div class="err-head">
             <span class="err-badge" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
             </span>
             <div>
-              <div class="et" id="err-title"></div>
+              <div class="et" id="err-title" tabindex="-1"></div>
               <div class="es" id="err-message"></div>
             </div>
           </div>
@@ -300,8 +302,9 @@ const link = 'color:var(--accent-text);font-weight:600';
             <button class="btn btn-primary grow" type="button" id="err-another-btn">Try another file</button>
           </div>
         </div>
+        <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
+        <EarlyFiles />
       </div>
-      <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
     </div>
   </section>
 
@@ -344,7 +347,7 @@ const link = 'color:var(--accent-text);font-weight:600';
   <section class="section" style="padding-top:0">
     <div class="wrap prose" style="max-width:780px">
       <h2 class="sec-title" style="font-size:26px">Optimize a GIF without losing quality</h2>
-      <p>Choose Lossless. It rewrites the file more tidily, drops anything stored twice and leaves every pixel the colour it was. That is worth trying first on screen recordings, diagrams and pixel art. The badly saved recording above lost 76% of its size this way.</p>
+      <p>Choose Lossless, and leave the size and frames as they are. It rewrites the file more tidily, drops anything stored twice and leaves every pixel the colour it was. That is worth trying first on screen recordings, diagrams and pixel art. The badly saved recording above lost 76% of its size this way.</p>
       <p>On a GIF made from film it rarely helps. Our moving photo clip shrank by less than 1%, since there was no waste to remove. For those you have to give something up: some colour accuracy, some pixels or some frames.</p>
       <p>Resizing can't be lossless, whatever the strength, because the picture has to be redrawn. Leaving out frames can shift a few colours as well. When nothing changed, the result says so.</p>
     </div>
@@ -400,11 +403,16 @@ const link = 'color:var(--accent-text);font-weight:600';
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
 
 <style>
+  #err-title:focus {
+    outline: none;
+    box-shadow: none;
+  }
   #widget-title {
     font-family: var(--font-display);
     font-weight: 600;
@@ -572,7 +580,7 @@ const link = 'color:var(--accent-text);font-weight:600';
     gap: 0 8px;
     padding: 9px 8px;
     border: 0;
-    border-radius: var(--r-xs);
+    border-radius: var(--radius-small);
     background: transparent;
     color: var(--text-2);
     font-size: 14px;
@@ -636,61 +644,12 @@ const link = 'color:var(--accent-text);font-weight:600';
     display: none;
   }
 
-  .prose p,
-  .prose li {
-    color: var(--text-2);
-    font-size: 15.5px;
-    line-height: 1.65;
-  }
-  .prose p {
-    margin: 14px 0 0;
-  }
-  .prose .sec-title + p {
-    margin-top: 16px;
-  }
-  .prose h3 {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 17px;
-    letter-spacing: -0.01em;
-    margin: 26px 0 0;
-  }
-  .prose h3 + p {
-    margin-top: 8px;
-  }
-  .prose ul,
-  .prose ol {
-    margin: 14px 0 0;
-    padding-left: 1.3em;
-  }
-  .prose li + li {
-    margin-top: 8px;
-  }
-  .prose strong {
-    color: var(--text);
-  }
-  .prose a {
-    color: var(--accent-text);
-    font-weight: 600;
-  }
-  .prose .note {
-    margin-top: 20px;
-    padding: 14px 16px;
-    font-size: 14.5px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-    background: var(--surface);
-  }
   .table-wrap {
     margin-top: 16px;
     overflow-x: auto;
     border: 1px solid var(--border);
     border-radius: var(--r-md);
     background: var(--surface);
-  }
-  .table-wrap:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   table {
     width: 100%;
@@ -710,10 +669,6 @@ const link = 'color:var(--accent-text);font-weight:600';
   }
   th {
     color: var(--text);
-    font-weight: 600;
-  }
-  tbody tr {
-    border-top: 1px solid var(--border);
   }
 </style>
 
@@ -724,6 +679,8 @@ const link = 'color:var(--accent-text);font-weight:600';
   // from the original file, so trying again never stacks up damage.
   // -----------------------------------------------------------------------
   import { createDropzone } from '../lib/dropzone';
+  import { workerDidNotLoad } from '../lib/didNotLoad';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
   import { attachThumb } from '../lib/thumbs';
   import type { Gif } from '../lib/gif';
   import type { CompressOptions, CompressResult } from '../lib/gifCompress';
@@ -732,6 +689,7 @@ const link = 'color:var(--accent-text);font-weight:600';
   const MAX_BYTES = 100 * 1024 * 1024;
   // The compressor holds several full-size copies of the picture at once.
   const MAX_PIXELS = 16_000_000;
+  const PIXEL_LIMIT = 'The limit is 16 million, such as 4000 × 4000.';
 
   const PRESETS: Record<string, { strength: number; colours: number }> = {
     lossless: { strength: 0, colours: 256 },
@@ -799,6 +757,7 @@ const link = 'color:var(--accent-text);font-weight:600';
     $('err-message').textContent = message;
     $('err-settings-btn').hidden = !canRetry;
     show('error', 'Something went wrong');
+    $('err-title').focus({ preventScroll: true });
   }
 
   // ---- Picking a file ----
@@ -821,10 +780,16 @@ const link = 'color:var(--accent-text);font-weight:600';
       fail('That GIF is too large', `${picked.name} is ${bytes(picked.size)}. The limit is 100 MB.`);
       return;
     }
+    // Each step fails for its own reason, and only the last one is the GIF's.
+    let head: Uint8Array;
     try {
-      const [{ parseGif, durationMs }, data] = await Promise.all([import('../lib/gif'), picked.arrayBuffer()]);
-      if (mine !== turn) return;
-      const head = new Uint8Array(data);
+      head = new Uint8Array(await picked.arrayBuffer());
+    } catch {
+      if (mine === turn) fail('We couldn\'t open that file', `Your browser couldn't read ${picked.name}. It may have been moved or changed since you picked it. Choose it again.`);
+      return;
+    }
+    if (mine !== turn) return;
+    try {
       const other = realType(head);
       if (other) {
         fail('That isn\'t a GIF', other === 'unknown'
@@ -832,9 +797,11 @@ const link = 'color:var(--accent-text);font-weight:600';
           : `${picked.name} is really ${other}, whatever its name says, so it can't be compressed as a GIF.`);
         return;
       }
+      const { parseGif, durationMs } = await loadPart(() => import('../lib/gif'));
+      if (mine !== turn) return;
       const parsed = parseGif(head);
       if (parsed.width * parsed.height > MAX_PIXELS) {
-        fail('That GIF is too large', `It is ${parsed.width} × ${parsed.height} pixels, more than this tool can hold in memory.`);
+        fail('That GIF is too large', `It is ${parsed.width} × ${parsed.height}, more pixels than this tool can hold in memory. ${PIXEL_LIMIT}`);
         return;
       }
       file = picked;
@@ -842,10 +809,14 @@ const link = 'color:var(--accent-text);font-weight:600';
       fillReady(durationMs(parsed), files.length > 1);
     } catch (error) {
       if (mine !== turn) return;
+      if (error instanceof PartLoadError) {
+        fail(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE);
+        return;
+      }
       const tooBig = error instanceof Error && error.message === 'TOO_BIG';
       fail(
         tooBig ? 'That GIF is too large' : 'We couldn\'t read that GIF',
-        tooBig ? 'Its picture has more pixels than this tool can hold in memory.' : `${picked.name} is damaged or has no pictures in it. Try saving or downloading it again.`,
+        tooBig ? `Its picture has more pixels than this tool can hold in memory. ${PIXEL_LIMIT}` : `${picked.name} is damaged or has no pictures in it. Try saving or downloading it again.`,
       );
     }
   }
@@ -912,7 +883,14 @@ const link = 'color:var(--accent-text);font-weight:600';
       r.checked = p.strength === Number(strengthIn.value) && p.colours === Number(coloursSel.value);
     }
   }
+  /** Redrawing at another size, or closing the gaps between frames, alters colours. */
+  function nameLossless() {
+    const same = !gif || (Number(framesSel.value) === 0 && (sizeSel.value === '1' || (sizeSel.value === 'custom' && Number(widthIn.value) === gif.width)));
+    form.querySelector('[data-name="lossless"]')!.textContent = same ? 'Lossless' : 'Least change';
+    form.querySelector('[data-note="lossless"]')!.textContent = same ? 'Same picture, tidier file' : 'Colours kept as close as possible';
+  }
   function syncWidth() {
+    nameLossless();
     $('width-field').hidden = sizeSel.value !== 'custom';
     $('width-error').textContent = '';
     widthIn.removeAttribute('aria-invalid');
@@ -922,6 +900,7 @@ const link = 'color:var(--accent-text);font-weight:600';
   coloursSel.addEventListener('change', matchPreset);
   sizeSel.addEventListener('change', syncWidth);
   widthIn.addEventListener('input', syncWidth);
+  framesSel.addEventListener('change', nameLossless);
 
   function readOptions(): CompressOptions | null {
     if (!gif) return null;
@@ -965,20 +944,29 @@ const link = 'color:var(--accent-text);font-weight:600';
     show('working', 'Compressing');
     refocus();
 
-    const stopped = () => {
+    const stopped = (why: 'load' | 'memory' | 'failed') => {
       if (mine !== turn) return;
       clear();
-      fail('We couldn\'t compress that GIF', 'Your browser may have run out of memory. Closing other tabs can help, and so can a smaller size.', true);
+      if (why === 'load') fail(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE, true);
+      else
+        fail(
+          'We couldn\'t compress that GIF',
+          why === 'memory'
+            ? 'Your browser ran out of memory. Closing other tabs can help, and so can a smaller size.'
+            : 'It opened, but something in it stopped the compressor. A different size or strength may still work.',
+          true,
+        );
     };
     try {
       const data = await source.arrayBuffer();
       if (mine !== turn) return;
       worker = new Worker(new URL('../lib/gifCompress.worker.ts', import.meta.url), { type: 'module' });
-      worker.onerror = stopped;
+      // A crash with nothing to say for itself is nearly always memory.
+      worker.onerror = (event) => stopped(workerDidNotLoad(event) ? 'load' : 'memory');
       worker.onmessage = ({ data: reply }: MessageEvent<CompressReply>) => {
         if (mine !== turn) return;
         if (reply.type === 'progress') progress(reply.fraction);
-        else if (reply.type === 'error') stopped();
+        else if (reply.type === 'error') stopped(reply.memory ? 'memory' : 'failed');
         else {
           worker?.terminate();
           worker = null;
@@ -987,7 +975,9 @@ const link = 'color:var(--accent-text);font-weight:600';
       };
       worker.postMessage({ bytes: data, options } satisfies CompressRequest, [data]);
     } catch {
-      stopped();
+      if (mine !== turn) return;
+      clear();
+      fail('We couldn\'t open that file', `Your browser couldn't read ${source.name}. It may have been moved or changed since you picked it. Choose it again.`);
     }
   });
 

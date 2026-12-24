@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import EarlyFiles from '../components/EarlyFiles.astro';
 import HowToSteps from '../components/HowToSteps.astro';
 import FaqList from '../components/FaqList.astro';
 import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
@@ -105,12 +106,13 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">GIF speed changer</span>
         </nav>
@@ -236,12 +238,12 @@ const structuredData = {
 
         <!-- STATE: error -->
         <div id="state-error" class="widget-state" hidden>
-          <div class="err-head" role="alert">
+          <div class="err-head">
             <span class="err-badge" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
             </span>
             <div style="min-width:0">
-              <div class="et" id="err-title"></div>
+              <div class="et" id="err-title" tabindex="-1"></div>
               <div class="es" id="err-message" style="overflow-wrap:anywhere"></div>
             </div>
           </div>
@@ -249,8 +251,9 @@ const structuredData = {
             <button class="btn btn-primary grow" type="button" id="try-another-btn">Try another file</button>
           </div>
         </div>
+        <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
+        <EarlyFiles />
       </div>
-      <input type="file" id="file-input" accept=".gif,image/gif" hidden aria-hidden="true" />
     </div>
   </section>
 
@@ -359,11 +362,16 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
 
 <style>
+  #err-title:focus {
+    outline: none;
+    box-shadow: none;
+  }
   #state-work:focus { outline: none; box-shadow: none; }
   [hidden] { display: none !important; }
 
@@ -403,7 +411,7 @@ const structuredData = {
     height: 42px;
     padding: 0 12px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--r-xs);
+    border-radius: var(--radius-small);
     background: var(--surface);
     color: var(--text);
     font-size: 14.5px;
@@ -435,7 +443,7 @@ const structuredData = {
     height: 42px;
     padding: 0 10px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--r-xs);
+    border-radius: var(--radius-small);
     background: var(--surface);
     color: var(--text);
     /* 16px stops iOS zooming the page in when the field is tapped. */
@@ -449,7 +457,7 @@ const structuredData = {
   .note {
     margin: 14px 0 0;
     padding: 10px 13px;
-    border-radius: var(--r-xs);
+    border-radius: var(--radius-small);
     background: var(--surface-2);
     color: var(--text-2);
     font-size: 13.5px;
@@ -459,34 +467,11 @@ const structuredData = {
   @media (min-width: 861px) {
     .three :global(.howto) { grid-template-columns: repeat(3, 1fr); }
   }
-
-  .prose p { color: var(--text-2); font-size: 15.5px; line-height: 1.65; margin: 14px 0 0; }
-  .prose .sec-title + p { margin-top: 16px; }
-  .prose h3 {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 17px;
-    letter-spacing: -0.01em;
-    margin: 26px 0 0;
-  }
-  .prose h3 + p { margin-top: 8px; }
-  .prose a { color: var(--accent-text); font-weight: 600; }
-
-  .table-wrap {
-    margin-top: 20px;
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-    background: var(--surface);
-  }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
-  th, td { padding: 11px 16px; text-align: left; vertical-align: top; color: var(--text-2); }
-  th { color: var(--text); font-weight: 600; }
-  tbody tr { border-top: 1px solid var(--border); }
 </style>
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from '../lib/loadPart';
   import type { Gif, Limits, SpeedPlan } from '../lib/gifSpeed';
 
   const MAX_BYTES = 100 * 1024 * 1024;
@@ -495,7 +480,7 @@ const structuredData = {
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   // Loaded with the first file, not with the page.
-  const loadLib = () => import('../lib/gifSpeed');
+  const loadLib = () => loadPart(() => import('../lib/gifSpeed'));
   type Lib = Awaited<ReturnType<typeof loadLib>>;
 
   interface Job {
@@ -604,12 +589,14 @@ const structuredData = {
     } catch (err) {
       if (stale()) return;
       const code = (err as { code?: string }).code;
-      if (code === 'NOT_GIF') {
+      if (err instanceof PartLoadError) {
+        fail(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE);
+      } else if (code === 'NOT_GIF') {
         fail("That file isn't a GIF", `${file.name} isn't in GIF format. This tool only works on animated GIFs.`);
       } else if (code === 'NO_FRAMES') {
         fail("This GIF can't be read", `${file.name} is damaged or incomplete, and no frames could be found in it. Try downloading it again.`);
       } else if (code === 'TOO_BIG') {
-        fail('This GIF is too large', `The picture in ${file.name} has more pixels than a browser can reliably show.`);
+        fail('This GIF is too large', `The picture in ${file.name} has more than 64 million pixels, which is more than a browser can reliably show.`);
       } else {
         fail("This file couldn't be opened", `${file.name} couldn't be read. It may have been moved or changed since you picked it. Choose it again.`);
       }
@@ -654,6 +641,7 @@ const structuredData = {
     $('err-title').textContent = title;
     $('err-message').textContent = message;
     show('error', 'Something went wrong');
+    $('err-title').focus({ preventScroll: true });
   }
 
   function reset() {

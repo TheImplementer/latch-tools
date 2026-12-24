@@ -3,6 +3,68 @@ import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
+import EarlyFiles from '../components/EarlyFiles.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your photos",
+    text: "Drag photos onto the box above, or click Browse. JPEG, PNG, and WebP are all accepted. Up to 10 at once.",
+  },
+  {
+    name: "We scan the metadata",
+    text: "Latch reads the EXIF data present in each file, including GPS coordinates, camera make and model, date taken, software, and more.",
+  },
+  {
+    name: "Strip everything in one click",
+    text: "The browser re-encodes the image through its Canvas API, which only copies pixel data. All EXIF, IPTC, and XMP metadata is discarded in the process.",
+  },
+  {
+    name: "Download the clean copy",
+    text: "Save your metadata-free photo. The original file on your device is left as it was.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "What is EXIF data?",
+    a: "EXIF (Exchangeable Image File Format) is metadata embedded in photo files by cameras and phones. It can include GPS coordinates, the camera make and model, lens settings, date and time, and sometimes the device's serial number.",
+  },
+  {
+    q: "Does removing EXIF data affect image quality?",
+    a: "Not so you'd notice. JPEG and WebP photos are saved again at 99% quality, which looks the same but isn't an exact copy of every pixel. PNG images are saved without any loss, except that 16-bit files become 8-bit.",
+  },
+  {
+    q: "Are my photos uploaded anywhere?",
+    a: "No. Everything happens in your browser using the Canvas API. Your photos never leave your device.",
+  },
+  {
+    q: "What metadata is removed?",
+    a: "All of it. The Canvas API re-encodes only pixel data, discarding all EXIF fields (GPS, camera info, dates, lens settings), IPTC metadata (captions, keywords, copyright), and XMP metadata (editing history).",
+  },
+  {
+    q: "Why should I remove EXIF data before sharing photos?",
+    a: "Photos taken on a smartphone contain precise GPS coordinates of where they were shot. Sharing a photo publicly, whether on social media, a forum, or via email, can reveal your home address, workplace, or travel habits to anyone who inspects the file metadata.",
+  },
+  {
+    q: "Can someone track my location from a photo I shared?",
+    a: "Yes, if the original file has GPS metadata embedded. When a photo is taken on a smartphone with location services enabled, the precise coordinates are stored in the EXIF data. Anyone who receives that file can extract the coordinates using free tools and resolve them to a street address. Most people share photos without ever knowing this data is there.",
+  },
+  {
+    q: "Do social media sites like Instagram remove EXIF automatically?",
+    a: "Most major platforms, including Instagram, Facebook, and Twitter/X, strip EXIF when photos are uploaded to their servers. That doesn't help when you share the original file directly. Email attachments and iMessage usually keep EXIF, and so do photos sent as documents in apps like WhatsApp. Stripping before sharing is the only reliable approach.",
+  },
+  {
+    q: "How is this different from just screenshotting my photo?",
+    a: "A screenshot does remove all original EXIF (since it creates a new image file) but it also reduces quality significantly, often adding compression artefacts and losing fine detail. This tool re-encodes the image at 99% quality for JPEG and losslessly for PNG, so the result looks the same as the original, without the metadata.",
+  },
+  {
+    q: "Can I remove EXIF from iPhone HEIC photos?",
+    a: 'This tool accepts JPEG, PNG, and WebP. iPhone photos in HEIC format need to be converted first. Use our <a href="/heic-to-jpg/">HEIC to JPG converter</a> to get a JPEG, then strip the metadata here. Both steps run in your browser.',
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -23,66 +85,8 @@ const structuredData = {
       "description": "Strip GPS location, camera info, and all EXIF metadata from JPEG, PNG, and WebP files directly in your browser. No uploads required.",
       "url": "https://latchtools.com/remove-exif/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to remove EXIF data from a photo",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your photos", "text": "Drag photos onto the drop zone, or click Browse to pick them from your device." },
-        { "@type": "HowToStep", "name": "We scan the metadata", "text": "Latch reads what EXIF data is present, including GPS coordinates, camera make and model, date taken, and more." },
-        { "@type": "HowToStep", "name": "Strip everything in one click", "text": "Click 'Strip metadata' and all EXIF, IPTC, and XMP data is removed by re-encoding the image through the browser's Canvas API." },
-        { "@type": "HowToStep", "name": "Download the clean copy", "text": "Save your metadata-free photo. The original on your device is untouched." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is EXIF data?",
-          "acceptedAnswer": { "@type": "Answer", "text": "EXIF (Exchangeable Image File Format) is metadata embedded in photo files by cameras and phones. It can include GPS coordinates showing exactly where a photo was taken, the camera make and model, lens settings, the date and time, and sometimes the device's serial number." }
-        },
-        {
-          "@type": "Question",
-          "name": "Does removing EXIF data affect image quality?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Not so you'd notice. JPEG and WebP photos are saved again at 99% quality, which looks the same but isn't an exact copy of every pixel. PNG images are saved without any loss, except that 16-bit files become 8-bit." }
-        },
-        {
-          "@type": "Question",
-          "name": "Are my photos uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Everything happens in your browser using the Canvas API. Your photos never leave your device." }
-        },
-        {
-          "@type": "Question",
-          "name": "What metadata is removed?",
-          "acceptedAnswer": { "@type": "Answer", "text": "All of it. The Canvas API re-encodes only pixel data, discarding all EXIF fields (GPS, camera info, dates, settings), as well as IPTC and XMP metadata." }
-        },
-        {
-          "@type": "Question",
-          "name": "Why should I remove EXIF data before sharing photos?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Photos taken on a smartphone contain the precise GPS coordinates of where they were shot. Sharing a photo publicly, whether on social media, a forum, or via email, can reveal your home address, workplace, or travel habits to anyone who looks at the file metadata." }
-        },
-        {
-          "@type": "Question",
-          "name": "Can someone track my location from a photo?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes, if your photo has GPS metadata embedded. When a photo is taken on a smartphone with location services enabled, the precise coordinates (latitude and longitude) are stored in the EXIF data. Anyone who receives the original file can extract those coordinates using free online tools and map them to a street address." }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I remove metadata from a photo on iPhone or Android?",
-          "acceptedAnswer": { "@type": "Answer", "text": "The easiest way is to use a browser-based tool like this one. Drag in your photo and download the clean version. Both iPhone and Android can be set to strip location data when sharing via the native share sheet, but that only removes GPS and may leave other EXIF fields intact. For complete metadata removal, re-encoding through a dedicated tool is the most reliable method." }
-        },
-        {
-          "@type": "Question",
-          "name": "Do social media sites remove EXIF data automatically?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Most major platforms, including Instagram, Facebook, and Twitter/X, strip EXIF data when you upload a photo. But email attachments and iMessage usually keep it, and so do photos sent as documents in apps like WhatsApp. Removing metadata before sharing is the only way to be certain it's gone." }
-        },
-        {
-          "@type": "Question",
-          "name": "What is the difference between EXIF, IPTC, and XMP metadata?",
-          "acceptedAnswer": { "@type": "Answer", "text": "All three are metadata standards embedded in image files. EXIF is written by cameras and phones: GPS, date, camera model, lens settings. IPTC is used by photographers and agencies for descriptive data: captions, keywords, copyright. XMP is an Adobe standard recording editing history and adjustments. This tool strips all three." }
-        }
-      ]
-    }
+    howToSchema("How to remove EXIF data from a photo", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -97,12 +101,13 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Remove EXIF</span>
         </nav>
@@ -150,6 +155,7 @@ const structuredData = {
         <!-- STATE: selected -->
         <div id="state-selected" class="widget-state" hidden>
           <div class="filelist" id="filelist" aria-live="polite" aria-label="Selected files"></div>
+          <p class="help-text" id="left-out" role="status" hidden></p>
           <div class="exif-note">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7v4M8 5.5v.5"/></svg>
             <span>All EXIF, GPS, and embedded metadata will be stripped. Want to see it first? <a href="/exif-viewer/">View the metadata</a>.</span>
@@ -166,16 +172,16 @@ const structuredData = {
         <div id="state-processing" class="widget-state" hidden>
           <div class="proc">
             <div class="proc-row">
-              <div class="spinner" role="status" aria-label="Stripping metadata"></div>
+              <div class="spinner" aria-hidden="true"></div>
               <div>
                 <div class="pt">Stripping metadata</div>
-                <div class="ps" id="proc-status" aria-live="polite"></div>
+                <div class="ps" id="proc-status" role="status"></div>
               </div>
             </div>
             <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
               <i id="progress-fill" style="width:0%"></i>
             </div>
-            <div class="proc-pct">
+            <div class="proc-pct" id="proc-pct-row">
               <span id="proc-pct">0%</span>
               <span>Removing metadata…</span>
             </div>
@@ -192,11 +198,12 @@ const structuredData = {
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
             </span>
             <div>
-              <div class="rt" id="done-title">All done</div>
-              <div class="rs">Metadata stripped</div>
+              <div class="rt" id="done-title" tabindex="-1">All done</div>
+              <div class="rs" id="done-sub"></div>
             </div>
           </div>
-          <div class="filelist" id="results-list" aria-live="polite" aria-label="Cleaned files"></div>
+          <div class="filelist" id="results-list" aria-label="Cleaned files"></div>
+          <p class="help-text" id="save-error" role="alert" hidden></p>
           <div class="actions">
             <button class="btn btn-secondary" type="button" id="convert-another-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a8 8 0 0 1 13.5-2.8L20 8M20 4v4h-4"/></svg>
@@ -216,7 +223,7 @@ const structuredData = {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".4" fill="currentColor"/><path d="M10.3 4.2L3.4 16a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></svg>
             </span>
             <div>
-              <div class="et" id="err-title">We couldn't process that file</div>
+              <div class="et" id="err-title" tabindex="-1">We couldn't process that file</div>
               <div class="es" id="err-message"></div>
               <p class="help-text">The original file has not been changed.</p>
               <details class="support-details" id="err-support" hidden>
@@ -225,18 +232,18 @@ const structuredData = {
               </details>
             </div>
           </div>
-          <div class="filelist" id="error-list" aria-live="assertive"></div>
           <div class="actions">
-            <button class="btn btn-secondary" type="button" id="remove-continue-btn">Remove &amp; continue</button>
+            <button class="btn btn-secondary" type="button" id="remove-continue-btn"></button>
             <button class="btn btn-primary grow" type="button" id="try-another-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7.5A1.5 1.5 0 0 1 17.5 19h-13A1.5 1.5 0 0 1 3 17.5z"/></svg>
               Try another file
             </button>
           </div>
         </div>
+        <!-- hidden file input -->
+        <input type="file" id="file-input" accept=".jpg,.jpeg,image/jpeg,.png,image/png,.webp,image/webp" multiple hidden aria-hidden="true" />
+        <EarlyFiles />
       </div>
-      <!-- hidden file input -->
-      <input type="file" id="file-input" accept=".jpg,.jpeg,image/jpeg,.png,image/png,.webp,image/webp" multiple hidden aria-hidden="true" />
     </div>
   </section>
 
@@ -252,32 +259,32 @@ const structuredData = {
       <div class="howto" style="grid-template-columns:repeat(3,1fr)">
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
-          <h4>GPS coordinates</h4>
+          <h3>GPS coordinates</h3>
           <p>Your exact latitude and longitude, often precise enough to identify your home address or place of work.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-          <h4>Date &amp; time</h4>
+          <h3>Date &amp; time</h3>
           <p>The exact time the photo was taken. Combined with GPS, it can reveal your routines and travel patterns.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-          <h4>Device make &amp; model</h4>
+          <h3>Device make &amp; model</h3>
           <p>The brand and model of your phone or camera. This can identify the device and sometimes link separate photos to it.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m10 0h3a2 2 0 0 0 2-2v-3"/><path d="M9 12h6M12 9v6"/></svg>
-          <h4>Software &amp; OS version</h4>
+          <h3>Software &amp; OS version</h3>
           <p>The app used to edit or shoot the photo, plus the operating system version. Both help fingerprint a device.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <h4>Camera settings</h4>
+          <h3>Camera settings</h3>
           <p>Aperture, shutter speed, ISO, focal length, and flash mode. Together they make up the full technical fingerprint of the shot.</p>
         </div>
         <div class="howto-step">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-          <h4>Embedded thumbnail</h4>
+          <h3>Embedded thumbnail</h3>
           <p>A tiny copy of the original, unedited image is often stored inside the file, even if you cropped or filtered the photo before sharing.</p>
         </div>
       </div>
@@ -296,22 +303,22 @@ const structuredData = {
       <div class="howto">
         <div class="howto-step">
           <div class="n">1</div>
-          <h4>Online sellers</h4>
+          <h3>Online sellers</h3>
           <p>If you list on eBay, Etsy, or Facebook Marketplace, photos taken at home embed your address. Strip the metadata before you post.</p>
         </div>
         <div class="howto-step">
           <div class="n">2</div>
-          <h4>Journalists &amp; activists</h4>
+          <h3>Journalists &amp; activists</h3>
           <p>When you share images of sensitive subjects or locations, GPS data can betray sources and put people at risk. Remove it first.</p>
         </div>
         <div class="howto-step">
           <div class="n">3</div>
-          <h4>Social media users</h4>
+          <h3>Social media users</h3>
           <p>Platforms may strip metadata when you upload, but the original file you share directly (via DM, email, or link) often passes EXIF through intact.</p>
         </div>
         <div class="howto-step">
           <div class="n">4</div>
-          <h4>Anyone sharing privately</h4>
+          <h3>Anyone sharing privately</h3>
           <p>Email attachments and iMessage usually keep EXIF, and so do photos sent as documents in apps like WhatsApp. If you're sending the original file, assume the metadata goes with it.</p>
         </div>
       </div>
@@ -326,28 +333,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">How to remove EXIF data from a photo</h2>
         </div>
       </div>
-      <div class="howto">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h4>Add your photos</h4>
-          <p>Drag photos onto the box above, or click Browse. JPEG, PNG, and WebP are all accepted. Up to 10 at once.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h4>We scan the metadata</h4>
-          <p>Latch reads the EXIF data present in each file, including GPS coordinates, camera make and model, date taken, software, and more.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h4>Strip everything in one click</h4>
-          <p>The browser re-encodes the image through its Canvas API, which only copies pixel data. All EXIF, IPTC, and XMP metadata is discarded in the process.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">4</div>
-          <h4>Download the clean copy</h4>
-          <p>Save your metadata-free photo. The original file on your device is left as it was.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -379,97 +365,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            What is EXIF data?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">EXIF (Exchangeable Image File Format) is metadata embedded in photo files by cameras and phones. It can include GPS coordinates, the camera make and model, lens settings, date and time, and sometimes the device's serial number.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Does removing EXIF data affect image quality?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Not so you'd notice. JPEG and WebP photos are saved again at 99% quality, which looks the same but isn't an exact copy of every pixel. PNG images are saved without any loss, except that 16-bit files become 8-bit.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Are my photos uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Everything happens in your browser using the Canvas API. Your photos never leave your device.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What metadata is removed?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">All of it. The Canvas API re-encodes only pixel data, discarding all EXIF fields (GPS, camera info, dates, lens settings), IPTC metadata (captions, keywords, copyright), and XMP metadata (editing history).</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Why should I remove EXIF data before sharing photos?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Photos taken on a smartphone contain precise GPS coordinates of where they were shot. Sharing a photo publicly, whether on social media, a forum, or via email, can reveal your home address, workplace, or travel habits to anyone who inspects the file metadata.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can someone track my location from a photo I shared?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Yes, if the original file has GPS metadata embedded. When a photo is taken on a smartphone with location services enabled, the precise coordinates are stored in the EXIF data. Anyone who receives that file can extract the coordinates using free tools and resolve them to a street address. Most people share photos without ever knowing this data is there.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Do social media sites like Instagram remove EXIF automatically?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Most major platforms, including Instagram, Facebook, and Twitter/X, strip EXIF when photos are uploaded to their servers. That doesn't help when you share the original file directly. Email attachments and iMessage usually keep EXIF, and so do photos sent as documents in apps like WhatsApp. Stripping before sharing is the only reliable approach.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            How is this different from just screenshotting my photo?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">A screenshot does remove all original EXIF (since it creates a new image file) but it also reduces quality significantly, often adding compression artefacts and losing fine detail. This tool re-encodes the image at 99% quality for JPEG and losslessly for PNG, so the result is indistinguishable from the original apart from the missing metadata.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Can I remove EXIF from iPhone HEIC photos?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">This tool accepts JPEG, PNG, and WebP. iPhone photos in HEIC format need to be converted first. Use our <a href="/heic-to-jpg/" style="color:var(--accent)">HEIC to JPG converter</a> to get a JPEG, then strip the metadata here. Both steps run in your browser.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -513,13 +409,24 @@ const structuredData = {
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
 
 <style>
-
-  .widget-state[hidden] { display: none; }
+  #done-title:focus,
+  #err-title:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  #err-message {
+    overflow-wrap: anywhere;
+  }
+  /* .btn sets a display of its own, which beats [hidden]. */
+  #remove-continue-btn[hidden] {
+    display: none;
+  }
 
   .exif-note {
     display: flex;
@@ -535,13 +442,11 @@ const structuredData = {
   }
   .exif-note svg { flex-shrink: 0; margin-top: 1px; }
   .exif-note a { color: inherit; font-weight: 600; text-decoration: underline; }
-
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
 </style>
 
 <script>
+  import { LOAD_FAILED_MESSAGE, PartLoadError, loadPart } from '../lib/loadPart';
+  import { uniqueName } from '../lib/outputNames';
   import { attachThumb } from '../lib/thumbs';
   import type { PhotoMetadata } from '../lib/photoMetadata';
   // -----------------------------------------------------------------------
@@ -551,7 +456,9 @@ const structuredData = {
   // -----------------------------------------------------------------------
 
   type FileEntry = { file: File };
-  type ResultEntry = { name: string; blob: Blob; originalSize: number; meta: PhotoMetadata | null; outputExt: string };
+  /** What was in the original, or why that can't be said. Cleaning doesn't depend on it. */
+  type Inspection = PhotoMetadata | 'unreadable' | 'not-loaded';
+  type ResultEntry = { name: string; blob: Blob; originalSize: number; meta: Inspection; outputExt: string };
 
   const MAX_SIZE_MB = 50;
   const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
@@ -567,6 +474,9 @@ const structuredData = {
     error: $('state-error'),
   };
 
+  /** The picture opened, but the browser couldn't write the new one. */
+  class SaveError extends Error {}
+
   function showState(name: keyof typeof states) {
     for (const [k, el] of Object.entries(states)) {
       (el as HTMLElement).hidden = k !== name;
@@ -575,7 +485,8 @@ const structuredData = {
 
   let files: FileEntry[] = [];
   let results: ResultEntry[] = [];
-  let cancelled = false;
+  /** Changes with every run and reset, so work left over from an old one stops. */
+  let run = 0;
 
   const dropzone = $('dropzone');
   const fileInput = $<HTMLInputElement>('file-input');
@@ -606,6 +517,7 @@ const structuredData = {
   dropzone.addEventListener('drop', (e) => {
     e.preventDefault();
     dropzone.classList.remove('is-drag');
+    $('dz-title').textContent = 'Drag & drop your photos';
     const de = e as DragEvent;
     addFiles(Array.from(de.dataTransfer?.files ?? []));
   });
@@ -650,10 +562,20 @@ const structuredData = {
       return;
     }
 
-    const existingNames = new Set(files.map((e) => e.file.name));
-    const fresh = valid.filter((f) => !existingNames.has(f.name));
-    files = [...files, ...fresh.map((f) => ({ file: f }))].slice(0, MAX_FILES);
-    if (files.length === 0) return;
+    // The same name isn't enough: every folder can have an IMG_0001.jpg.
+    const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+    const fresh = valid.filter((f) => !files.some((e) => same(e.file, f)));
+    const all = [...files, ...fresh.map((f) => ({ file: f }))];
+    files = all.slice(0, MAX_FILES);
+    const wrongType = incoming.length - valid.length;
+    const tooMany = all.length - files.length;
+    const count = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
+    const were = (n: number) => (n === 1 ? "wasn't" : "weren't");
+    const notes: string[] = [];
+    if (tooMany) notes.push(`This tool takes ${MAX_FILES} at a time, so ${count(tooMany)} ${were(tooMany)} added.`);
+    if (wrongType) notes.push(`${count(wrongType)} ${were(wrongType)} added because the type isn't supported.`);
+    $('left-out').textContent = notes.join(' ');
+    $('left-out').hidden = notes.length === 0;
 
     renderFileList();
     widgetTitle.textContent = files.length === 1 ? 'Photo ready' : `${files.length} photos ready`;
@@ -665,6 +587,7 @@ const structuredData = {
     if (files.length === 0) {
       widgetTitle.textContent = 'Strip your photos';
       showState('drop');
+      dropzone.focus({ preventScroll: true });
     } else {
       widgetTitle.textContent = files.length === 1 ? 'Photo ready' : `${files.length} photos ready`;
       renderFileList();
@@ -678,7 +601,7 @@ const structuredData = {
       const row = document.createElement('div');
       row.className = 'filerow';
       row.innerHTML = `
-        <span class="file-thumb">${ext}</span>
+        <span class="file-thumb">${escHtml(ext)}</span>
         <div class="file-meta">
           <div class="file-name">${escHtml(entry.file.name)}</div>
           <div class="file-sub">${formatBytes(entry.file.size)}</div>
@@ -695,15 +618,14 @@ const structuredData = {
 
   convertBtn.addEventListener('click', startConversion);
 
-  // Null means the metadata couldn't be read, which the results must say. It is
-  // never reported as "nothing found".
-  async function readMeta(file: File): Promise<PhotoMetadata | null> {
+  // Failing here is never reported as "nothing found".
+  async function readMeta(file: File): Promise<Inspection> {
     try {
-      const { readPhotoMetadata } = await import('../lib/photoMetadata');
+      const { readPhotoMetadata } = await loadPart(() => import('../lib/photoMetadata'));
       const meta = await readPhotoMetadata(file);
-      return meta?.status === 'unreadable' ? null : meta;
-    } catch {
-      return null;
+      return !meta || meta.status === 'unreadable' ? 'unreadable' : meta;
+    } catch (e) {
+      return e instanceof PartLoadError ? 'not-loaded' : 'unreadable';
     }
   }
 
@@ -718,7 +640,7 @@ const structuredData = {
 
   const EXT_BY_TYPE: Record<string, string> = { 'image/png': 'png', 'image/webp': 'webp', 'image/jpeg': 'jpg' };
 
-  async function stripOne(file: File): Promise<{ blob: Blob; meta: PhotoMetadata | null; outputExt: string }> {
+  async function stripOne(file: File): Promise<{ blob: Blob; meta: Inspection; outputExt: string }> {
     const meta = await readMeta(file);
     const { mime, quality } = getOutputMime(file);
     const bitmap = await createImageBitmap(file);
@@ -731,7 +653,7 @@ const structuredData = {
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((b) => {
         if (b) resolve(b);
-        else reject(new Error('Canvas export failed'));
+        else reject(new SaveError());
       }, mime, quality);
     });
     return { blob, meta, outputExt: EXT_BY_TYPE[blob.type] ?? 'jpg' };
@@ -739,37 +661,39 @@ const structuredData = {
 
   async function startConversion() {
     if (files.length === 0) return;
-    cancelled = false;
+    const mine = ++run;
     results = [];
+    const taken = new Set<string>();
     widgetTitle.textContent = 'Stripping…';
     showState('processing');
+    cancelBtn.focus({ preventScroll: true });
 
+    // One photo has no part-way point to show.
+    for (const id of ['progress-bar', 'proc-pct-row']) $(id).style.display = files.length === 1 ? 'none' : '';
     for (let i = 0; i < files.length; i++) {
-      if (cancelled) break;
-
       const entry = files[i];
       const pct = Math.round((i / files.length) * 100);
       updateProgress(pct, `${i + 1} of ${files.length} · ${entry.file.name}`);
 
       try {
         const { blob, meta, outputExt } = await stripOne(entry.file);
+        if (mine !== run) return;
         const baseName = entry.file.name.replace(/\.[^.]+$/, '');
-        const name = `${baseName}-clean.${outputExt}`;
+        const name = uniqueName(`${baseName}-clean.${outputExt}`, taken);
         results.push({ name, blob, originalSize: entry.file.size, meta, outputExt });
       } catch (err) {
-        if (!cancelled) {
-          showError(
-            `Couldn't process ${entry.file.name}`,
-            `<code>${escHtml(entry.file.name)}</code> looks corrupted or isn't a valid image.`,
-            files.filter((_, j) => j !== i),
-            'PROCESS_FAILED'
-          );
-          return;
+        if (mine !== run) return;
+        const rest = files.filter((_, j) => j !== i);
+        if (err instanceof SaveError) {
+          showError(`Couldn't process ${entry.file.name}`, `Your browser opened ${entry.file.name} but couldn't save the new copy, most likely because it ran out of memory. Closing other tabs can help.`, rest, 'SAVE_FAILED');
+        } else {
+          showError(`Couldn't process ${entry.file.name}`, `${entry.file.name} looks corrupted or isn't a valid image.`, rest, 'PROCESS_FAILED');
         }
+        return;
       }
     }
 
-    if (!cancelled) {
+    if (mine === run) {
       updateProgress(100, '');
       showDone();
     }
@@ -786,21 +710,16 @@ const structuredData = {
     statusEl.textContent = status;
   }
 
-  cancelBtn.addEventListener('click', () => {
-    cancelled = true;
-    files = [];
-    results = [];
-    widgetTitle.textContent = 'Strip your photos';
-    showState('drop');
-  });
-
   const CHEVRON = '<svg class="meta-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>';
 
-  function buildMetaPanel(meta: PhotoMetadata | null): string {
+  function buildMetaPanel(meta: Inspection): string {
     const panel = (count: string, body: string) =>
       `<details class="meta-panel"><summary>What was removed${count} ${CHEVRON}</summary><div class="meta-items">${body}</div></details>`;
     const note = (t: string) => `<p class="meta-empty">${t}</p>`;
-    if (!meta) {
+    if (meta === 'not-loaded') {
+      return panel('', note("The part of this tool that lists metadata didn't load, so we can't say what was in this photo. The cleaned copy holds only the picture."));
+    }
+    if (meta === 'unreadable') {
       return panel('', note("We couldn't read this photo's metadata, so we can't list what was in it. The cleaned copy holds only the picture."));
     }
 
@@ -826,6 +745,14 @@ const structuredData = {
   function showDone() {
     const count = results.length;
     doneTitleEl.textContent = `All done: ${count} photo${count !== 1 ? 's' : ''} cleaned`;
+    const notLoaded = results.some((r) => r.meta === 'not-loaded');
+    const unreadable = results.filter((r) => r.meta === 'unreadable').length;
+    $('done-sub').textContent =
+      'Metadata stripped' +
+      (notLoaded ? ". The part of this tool that lists what was there didn't load, so we can't show it. The clean copies aren't affected." : '') +
+      (unreadable
+        ? `. We couldn't read what was in ${count === 1 ? 'the original' : `${unreadable} of the originals`}, so we can't list it. The clean ${count === 1 ? "copy isn't" : "copies aren't"} affected.`
+        : '');
     resultsList.innerHTML = '';
     results.forEach((r) => {
       const outLabel = r.outputExt.toUpperCase();
@@ -851,7 +778,9 @@ const structuredData = {
     });
     widgetTitle.textContent = 'Ready to download';
     $('download-all-label').textContent = count > 1 ? `Download all (${count})` : 'Download';
+    $('save-error').hidden = true;
     showState('done');
+    doneTitleEl.focus({ preventScroll: true });
   }
 
   function downloadOne(r: ResultEntry) {
@@ -864,69 +793,65 @@ const structuredData = {
 
   async function downloadAll() {
     if (results.length === 1) { downloadOne(results[0]); return; }
-    const { default: JSZip } = await import('jszip');
-    const zip = new JSZip();
-    for (const r of results) zip.file(r.name, r.blob);
-    const zipBlob = await zip.generateAsync({ type: 'blob' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zipBlob);
-    a.download = 'clean-photos.zip';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    const mine = run;
+    $('save-error').hidden = true;
+    try {
+      const { default: JSZip } = await loadPart(() => import('jszip'));
+      const zip = new JSZip();
+      for (const r of results) zip.file(r.name, r.blob);
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      if (mine !== run) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = 'clean-photos.zip';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch (e) {
+      if (mine !== run) return;
+      $('save-error').textContent =
+        (e instanceof PartLoadError
+          ? LOAD_FAILED_MESSAGE
+          : "The ZIP couldn't be made, most likely because there wasn't enough memory.") +
+        ' You can still save the photos one at a time.';
+      $('save-error').hidden = false;
+    }
   }
 
   downloadAllBtn.addEventListener('click', () => downloadAll());
 
-  convertAnotherBtn.addEventListener('click', () => {
+  function reset() {
+    run++;
     files = [];
     results = [];
+    $('left-out').hidden = true;
     widgetTitle.textContent = 'Strip your photos';
     showState('drop');
-  });
+    dropzone.focus({ preventScroll: true });
+  }
+  for (const btn of [cancelBtn, convertAnotherBtn, tryAnotherBtn]) btn.addEventListener('click', reset);
 
-  function showError(title: string, message: string, remainingFiles: FileEntry[], code?: string) {
+  /** `rest` is what's still worth going on with. File names are shown as text. */
+  function showError(title: string, message: string, rest: FileEntry[], code: string) {
+    run++;
     $('err-title').textContent = title;
-    $('err-message').innerHTML = message;
-    const support = $('err-support');
-    if (code) {
-      $('err-code').textContent = code;
-      support.hidden = false;
-    } else {
-      support.hidden = true;
-    }
-    const errorList = $('error-list');
-    errorList.innerHTML = `
-      <div class="filerow" style="border-color:color-mix(in srgb,var(--danger) 35%,var(--border))">
-        <span class="file-thumb" style="background:var(--danger-weak);color:var(--danger)">!</span>
-        <div class="file-meta">
-          <div class="file-name">${title}</div>
-          <div class="file-sub" style="color:var(--danger)">${message.replace(/<[^>]+>/g, '')}</div>
-        </div>
-      </div>
-    `;
+    $('err-message').textContent = message;
+    $('err-code').textContent = code;
+    $('err-support').hidden = false;
+    // Only a photo from the list is being left out. One that was refused never got in.
+    removeAndContinueBtn.textContent = rest.length < files.length ? 'Leave it out and continue' : 'Continue without it';
+    removeAndContinueBtn.hidden = rest.length === 0;
+    files = rest;
     widgetTitle.textContent = 'Something went wrong';
     showState('error');
-
-    const handler = () => {
-      files = remainingFiles;
-      if (files.length === 0) {
-        widgetTitle.textContent = 'Strip your photos';
-        showState('drop');
-      } else {
-        widgetTitle.textContent = `${files.length} photo${files.length !== 1 ? 's' : ''} ready`;
-        renderFileList();
-        showState('selected');
-      }
-      removeAndContinueBtn.removeEventListener('click', handler);
-    };
-    removeAndContinueBtn.addEventListener('click', handler);
+    $('err-title').focus({ preventScroll: true });
   }
 
-  tryAnotherBtn.addEventListener('click', () => {
-    files = [];
-    results = [];
-    widgetTitle.textContent = 'Strip your photos';
-    showState('drop');
+  removeAndContinueBtn.addEventListener('click', () => {
+    $('left-out').hidden = true;
+    widgetTitle.textContent = files.length === 1 ? 'Photo ready' : `${files.length} photos ready`;
+    renderFileList();
+    showState('selected');
+    convertBtn.focus({ preventScroll: true });
   });
 
   $('widget').dataset.ready = 'true';

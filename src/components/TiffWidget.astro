@@ -1,4 +1,5 @@
 ---
+import EarlyFiles from './EarlyFiles.astro';
 // The converter on /tiff-to-jpg/ and /tiff-to-png/. The two pages differ only in
 // the options and wording; reading and writing the files happens in
 // src/lib/tiff.worker.ts.
@@ -130,14 +131,17 @@ const name = format.toUpperCase();
   </div>
 
   <input type="file" data-el="file-input" accept=".tif,.tiff,image/tiff" multiple hidden aria-hidden="true" />
+  <EarlyFiles />
 </div>
 
 <script>
   import { createDropzone } from '../lib/dropzone';
+  import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE } from '../lib/loadPart';
+  import { uniqueName } from '../lib/outputNames';
   import { attachThumb } from '../lib/thumbs';
   import type { Failure, OutputFormat, PageResult, Reply, Request } from '../lib/tiff.worker';
   import type { OtherFormat, PageNotes } from '../lib/tiff';
-
+  import { workerDidNotLoad } from '../lib/didNotLoad';
   const MAX_FILES = 10;
   const MAX_MB = 50;
 
@@ -173,7 +177,7 @@ const name = format.toUpperCase();
 
   let worker: Worker | undefined;
   let nextId = 1;
-  const waiting = new Map<number, { onReply(r: Reply): void; onCrash(): void }>();
+  const waiting = new Map<number, { onReply(r: Reply): void; onCrash(e: Event): void }>();
 
   type Job = Request extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never;
 
@@ -183,10 +187,10 @@ const name = format.toUpperCase();
       // Made on first use, so the decoder isn't fetched until there is a file.
       worker = new Worker(new URL('../lib/tiff.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }: MessageEvent<Reply>) => waiting.get(data.id)?.onReply(data);
-      worker.onerror = () => {
+      worker.onerror = (e) => {
         const lost = [...waiting.values()];
         stopWorker();
-        lost.forEach((w) => w.onCrash());
+        lost.forEach((w) => w.onCrash(e));
       };
     }
     const id = nextId++;
@@ -203,11 +207,15 @@ const name = format.toUpperCase();
             if (r.type === 'finished' || (r.type === 'opened' && job.type === 'inspect')) settle();
           }
         },
-        onCrash: () =>
-          settle({
-            code: 'WORKER_STOPPED',
-            message: 'The converter stopped, most likely because the browser ran out of memory or lost its connection while loading. Reload the page and try again.',
-          }),
+        onCrash: (e) =>
+          settle(
+            workerDidNotLoad(e)
+              ? { code: 'LOAD_FAILED', message: LOAD_FAILED_MESSAGE }
+              : {
+                  code: 'WORKER_STOPPED',
+                  message: 'The converter stopped, most likely because the browser ran out of memory. Reload the page and try again.',
+                },
+          ),
       });
       worker!.postMessage({ ...job, id } as Request);
     });
@@ -442,10 +450,7 @@ const name = format.toUpperCase();
     if (pages > 1) base += `-page-${String(page + 1).padStart(digits, '0')}`;
     // scan.tif and scan.tiff in one batch would land on the same name, and the
     // second would silently replace the first in the ZIP.
-    let name = `${base}.${format}`;
-    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} (${n}).${format}`;
-    taken.add(name.toLowerCase());
-    return name;
+    return uniqueName(`${base}.${format}`, taken);
   }
 
   // ---- Results -----------------------------------------------------------
@@ -516,9 +521,15 @@ const name = format.toUpperCase();
   }
 
   function showProblems(problems: Problem[]) {
-    el('err-title').textContent =
-      problems.length === 1 ? "We couldn't convert that file" : "We couldn't convert those files";
-    el('err-list').replaceChildren(...problems.map((p) => problemItem(p, false)));
+    // When the converter itself is what's missing, the files aren't the problem.
+    const missing = problems.every((p) => p.failure.code === 'LOAD_FAILED');
+    el('err-title').textContent = missing
+      ? LOAD_FAILED_TITLE
+      : problems.length === 1
+        ? "We couldn't convert that file"
+        : "We couldn't convert those files";
+    if (missing) el('err-list').replaceChildren(node('li', '', LOAD_FAILED_MESSAGE));
+    else el('err-list').replaceChildren(...problems.map((p) => problemItem(p, false)));
     el('err-code').textContent = [...new Set(problems.map((p) => p.failure.code))].join(', ');
     show('error', 'Something went wrong');
     el('err-title').focus();

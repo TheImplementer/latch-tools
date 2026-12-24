@@ -94,10 +94,10 @@ async function savePdf(page: Page) {
   return { name: d.suggestedFilename(), bytes: await downloadBytes(d) };
 }
 
-test("an EML opens, runs nothing, loads nothing, and saves as a searchable PDF", async ({ page }) => {
+test("an EML opens, runs nothing, loads nothing, and saves as a searchable PDF", async ({ page, baseURL }) => {
   const outside: string[] = [];
   page.on("request", (r) => {
-    if (!/^(data:|blob:|about:|http:\/\/localhost:4321\/)/.test(r.url())) outside.push(r.url());
+    if (!/^(data:|blob:|about:)/.test(r.url()) && !r.url().startsWith(`${baseURL}/`)) outside.push(r.url());
   });
   await openFile(page, "/eml-to-pdf/", "Quote.eml", EML);
 
@@ -119,6 +119,10 @@ test("an EML opens, runs nothing, loads nothing, and saves as a searchable PDF",
   const pdf = await savePdf(page);
   expect(pdf.name).toBe("Quote.pdf");
   await expect(el(page, "status")).toContainText("Saved Quote.pdf · 1 page");
+  // The attached files are only named in the PDF, and the picture in the
+  // message, which is in it, isn't counted as one of them.
+  await expect(el(page, "status")).toContainText(/(The attachment isn't|The \d attachments aren't) in the PDF/);
+  await expect(el(page, "next").getByRole("link")).toHaveAttribute("href", "/redact-outlook-email/");
   const text = (await extractText(pdf.bytes)).join(" ").replace(/\s+/g, " ");
   for (const t of ["Quote — £420 😀", "zoe@example.com", "the total is £420 日本語 😀", "accounts@northgate.example.com", "quote.pdf"])
     expect(text).toContain(t);
@@ -469,4 +473,46 @@ test.describe("readers", () => {
     expect(safeName("../../etc/passwd", "x")).toBe("_.._etc_passwd");
     expect(safeName("...", "email")).toBe("email");
   });
+});
+
+test("the next step appears once a PDF is saved, and goes with the email it was about", async ({ page }) => {
+  await openFile(page, "/eml-to-pdf/", "plain.eml", makeEml({ text: "No files here." }));
+  await expect(el(page, "next")).toBeHidden();
+  await savePdf(page);
+  await expect(el(page, "status")).toHaveText(/^Saved plain\.pdf · 1 page, [\d.]+ KB\.$/);
+  await expect(el(page, "next")).toBeVisible();
+  await el(page, "again-btn").click();
+  await el(page, "file-input").setInputFiles({ name: "b.eml", mimeType: "", buffer: Buffer.from(EML) });
+  await el(page, "open-btn").click();
+  await expect(el(page, "subject")).toBeVisible();
+  await expect(el(page, "next")).toBeHidden();
+  await expect(el(page, "status")).toHaveText("");
+});
+
+test("ZIP names stay apart when they differ only in case or already have a number", async ({ page }) => {
+  const names = ["a.txt", "A.TXT", "a (2).txt", "a.txt"];
+  await openFile(
+    page,
+    "/eml-to-pdf/",
+    "x.eml",
+    makeEml({
+      text: "Hi",
+      attachments: names.map((name, i) => ({ name, type: "text/plain", bytes: ascii(`file ${i}`) })),
+    }),
+  );
+  const [all] = await Promise.all([page.waitForEvent("download"), el(page, "zip-btn").click()]);
+  const zip = await JSZip.loadAsync(await downloadBytes(all));
+  const got = Object.keys(zip.files);
+  expect(got).toHaveLength(names.length);
+  expect(new Set(got.map((n) => n.toLowerCase())).size).toBe(names.length);
+  await expect(el(page, "files-title")).toHaveText("4 attachments");
+});
+
+test("a PDF writer that doesn't download isn't blamed on the size of the email", async ({ page }) => {
+  await openFile(page, "/eml-to-pdf/", "Quote.eml", EML);
+  await expect(el(page, "subject")).toBeVisible();
+  await page.route(/^https?:/, (r) => r.abort());
+  await el(page, "pdf-btn").click();
+  await expect(el(page, "status")).toContainText("Your file is fine");
+  await expect(el(page, "next")).toBeHidden();
 });

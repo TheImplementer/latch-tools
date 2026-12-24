@@ -5,10 +5,11 @@ import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import PdfToolWidget from '../components/PdfToolWidget.astro';
 import CheckReport from '../components/CheckReport.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
 
-// One source for the visible steps and the HowTo schema, and one for the
-// visible FAQ and the FAQPage schema, so the two can't drift apart.
-const steps = [
+const steps: Step[] = [
   {
     name: 'Open the finished PDF',
     text: 'Use the exact copy you plan to send, not the one you were editing. If it has a password, you will be asked for it.',
@@ -27,48 +28,32 @@ const steps = [
   },
 ];
 
-type Seg = string | { href: string; text: string };
-const faqs: { q: string; a: Seg[] }[] = [
+const faqs: Faq[] = [
   {
     q: 'Can text under a black box in a PDF still be copied?',
-    a: [
-      "Often, yes. A box drawn with a PDF reader's shape or highlight tool sits on top of the page, and the text stays in the file beneath it. Anyone can drag across the box, copy, and paste the words somewhere else. A redaction tool removes the text instead of covering it, so there's nothing left to copy.",
-    ],
+    a: "Often, yes. A box drawn with a PDF reader's shape or highlight tool sits on top of the page, and the text stays in the file beneath it. Anyone can drag across the box, copy, and paste the words somewhere else. A redaction tool removes the text instead of covering it, so there's nothing left to copy.",
   },
   {
     q: "Why doesn't it show me the hidden text?",
-    a: [
-      "Because you only need to know where it is to fix it. A page that printed the words would be a tool for undoing other people's redactions, and we don't make one. If it's your document, you already have the original.",
-    ],
+    a: "Because you only need to know where it is to fix it. A page that printed the words would be a tool for undoing other people's redactions, and we don't make one. If it's your document, you already have the original.",
   },
   {
     q: 'If nothing is found, is the PDF safe to send?',
-    a: [
-      "It means the checker found nothing under a box. It doesn't know what you meant to hide, so it can't tell you about a name you missed on page 4. Read the pages once more, and check the document properties and comments too.",
-    ],
+    a: "It means the checker found nothing under a box. It doesn't know what you meant to hide, so it can't tell you about a name you missed on page 4. Read the pages once more, and check the document properties and comments too.",
   },
   {
     q: 'Does it work on scanned PDFs?',
-    a: [
-      "Yes. A scan can leak in two ways, and it looks for both: the invisible text layer that text recognition adds, and the scanned picture carrying on underneath a black box. If the box was burned into the picture itself, there's nothing under it and the page comes back clear.",
-    ],
+    a: "Yes. A scan can leak in two ways, and it looks for both: the invisible text layer that text recognition adds, and the scanned picture carrying on underneath a black box. If the box was burned into the picture itself, there's nothing under it and the page comes back clear.",
   },
   {
     q: 'Why did my redaction disappear or come back after saving?',
-    a: [
-      "Two common reasons. Some editors work in two steps, marking an area and then applying the redaction, and a file saved after the first step still holds everything. The checker reports those marks. The other is a box added as a comment, which some viewers show and others hide. Either way, start again from the original and use ",
-      { href: '/redact-pdf/', text: 'a tool that removes the text' },
-      ".",
-    ],
+    a: 'Two common reasons. Some editors work in two steps, marking an area and then applying the redaction, and a file saved after the first step still holds everything. The checker reports those marks. The other is a box added as a comment, which some viewers show and others hide. Either way, start again from the original and use <a href="/redact-pdf/">a tool that removes the text</a>.',
   },
   {
     q: 'Is my PDF uploaded anywhere?',
-    a: [
-      "No. The file is opened and checked in your browser, and there's no server to send it to. The page downloads the code that reads PDFs when you first open one, so stay connected until you have your result.",
-    ],
+    a: "No. The file is opened and checked in your browser, and there's no server to send it to. The page downloads the code that reads PDFs when you first open one, so stay connected until you have your result.",
   },
 ];
-const plain = (a: Seg[]) => a.map((s) => (typeof s === 'string' ? s : s.text)).join('');
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -80,12 +65,7 @@ const structuredData = {
         { "@type": "ListItem", "position": 2, "name": "Check a redacted PDF", "item": "https://latchtools.com/check-pdf-redaction/" }
       ]
     },
-    {
-      "@type": "HowTo",
-      "name": "How to check a PDF is really redacted",
-      "description": "Open the finished PDF, check it for text, form fields and pictures left under a box, and fix the pages that are flagged.",
-      "step": steps.map((s) => ({ "@type": "HowToStep", "name": s.name, "text": s.text }))
-    },
+    howToSchema("How to check a PDF is really redacted", steps, "Open the finished PDF, check it for text, form fields and pictures left under a box, and fix the pages that are flagged."),
     {
       "@type": "SoftwareApplication",
       "name": "PDF redaction checker",
@@ -95,17 +75,9 @@ const structuredData = {
       "description": "Checks a redacted PDF in your browser for text, form-field values and pictures still under a box, and for redactions that were marked but never applied. Shows where, never what.",
       "url": "https://latchtools.com/check-pdf-redaction/"
     },
-    {
-      "@type": "FAQPage",
-      "mainEntity": faqs.map((f) => ({
-        "@type": "Question",
-        "name": f.q,
-        "acceptedAnswer": { "@type": "Answer", "text": plain(f.a) }
-      }))
-    }
+    faqSchema(faqs)
   ]
 };
-const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>';
 const link = 'color:var(--accent-text);font-weight:600';
 ---
 <Layout
@@ -119,11 +91,12 @@ const link = 'color:var(--accent-text);font-weight:600';
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Check a redacted PDF</span>
         </nav>
@@ -147,15 +120,7 @@ const link = 'color:var(--accent-text);font-weight:600';
           <h2 class="sec-title" style="font-size:26px">How to check a redacted PDF</h2>
         </div>
       </div>
-      <div class="howto">
-        {steps.map((s, i) => (
-          <div class="howto-step">
-            <div class="n">{i + 1}</div>
-            <h4>{s.name}</h4>
-            <p>{s.text}</p>
-          </div>
-        ))}
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -222,20 +187,14 @@ const link = 'color:var(--accent-text);font-weight:600';
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        {faqs.map((f, i) => (
-          <details class="faq-item" open={i === 0}>
-            <summary class="faq-q">{f.q}<Fragment set:html={PM} /></summary>
-            <p class="faq-a">{f.a.map((s) => (typeof s === 'string' ? s : <a href={s.href} style={link}>{s.text}</a>))}</p>
-          </details>
-        ))}
-      </div>
+      <FaqList faqs={faqs} />
 
       <p class="muted" style="font-size:14px;margin-top:30px">
         Related: <a href="/redact-pdf/" style={link}>Redact a PDF</a> · <a href="/unredact-pdf/" style={link}>Can redacted PDF text be recovered?</a> · <a href="/redact-word-document/" style={link}>Redact in Word</a> · <a href="/remove-metadata-from-pdf/" style={link}>Remove metadata from a PDF</a> · <a href="/redact-bank-statement/" style={link}>Redact a bank statement</a> · <a href="/redact-tax-return/" style={link}>Redact a tax return</a>
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
@@ -246,29 +205,5 @@ const link = 'color:var(--accent-text);font-weight:600';
     font-size: 14px;
     line-height: 1.55;
     color: var(--text-2);
-  }
-  .prose p,
-  .prose li {
-    color: var(--text-2);
-    font-size: 15.5px;
-    line-height: 1.65;
-  }
-  .prose p {
-    margin: 14px 0 0;
-  }
-  .prose ul,
-  .prose ol {
-    margin: 14px 0 0;
-    padding-left: 1.2em;
-  }
-  .prose li + li {
-    margin-top: 8px;
-  }
-  .prose strong {
-    color: var(--text);
-  }
-  .prose a {
-    color: var(--accent-text);
-    font-weight: 600;
   }
 </style>

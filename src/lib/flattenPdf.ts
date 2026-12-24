@@ -28,6 +28,7 @@
 // -----------------------------------------------------------------------
 
 import { createDropzone } from "./dropzone";
+import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import {
   PdfOpenError,
   fitScale,
@@ -330,6 +331,10 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
   }
 
   function handleOpenFailure(e: unknown) {
+    if (e instanceof PartLoadError) {
+      showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE);
+      return;
+    }
     const reason = e instanceof PdfOpenError ? e.reason : "load";
     if (reason === "password" || reason === "wrong-password") {
       // Deliberately NOT showError(): needing a password is an ordinary state
@@ -429,6 +434,8 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
 
     let out;
     try {
+      // rasterisePdf needs it too, but wouldn't say that it was the download.
+      await loadPart(() => import("pdf-lib"));
       out = await rasterisePdf(opened!.doc, {
         dpi: dpi(),
         onProgress: (done) =>
@@ -445,7 +452,9 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
       // there is nothing sensitive in a canvas error.
       console.error("[flatten-pdf] rasterise failed", e);
       backToOptions(
-        "We couldn't finish flattening that document, so nothing was saved. Try the Standard quality setting, which uses less memory.",
+        e instanceof PartLoadError
+          ? LOAD_FAILED_MESSAGE
+          : "We couldn't finish flattening that document, so nothing was saved. Try the Standard quality setting, which uses less memory.",
       );
       return;
     }
@@ -480,7 +489,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     let bytes: Uint8Array;
     let flattened: number;
     try {
-      const { PDFDocument } = await import("pdf-lib");
+      const { PDFDocument } = await loadPart(() => import("pdf-lib"));
       // updateMetadata:false keeps pdf-lib from rewriting Producer, Creator and
       // ModDate. The whole selling point of this mode is that it changes as
       // little as possible, and quietly restamping the document's provenance
@@ -510,7 +519,9 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     } catch (e) {
       console.error("[flatten-pdf] form flatten failed", e);
       backToOptions(
-        "We couldn't bake this form's fields into the page, so nothing was saved. This happens with unusual or damaged form fields. Rasterising will still flatten it.",
+        e instanceof PartLoadError
+          ? LOAD_FAILED_MESSAGE
+          : "We couldn't bake this form's fields into the page, so nothing was saved. This happens with unusual or damaged form fields. Rasterising will still flatten it.",
       );
       return;
     }
@@ -582,6 +593,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     doneSub.textContent = sub;
     widgetTitle.textContent = "Ready to download";
     showPanel("done");
+    doneTitle.focus({ preventScroll: true });
   }
 
   function saveBlob(blob: Blob, name: string) {
@@ -633,6 +645,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     errMessage.textContent = message;
     widgetTitle.textContent = "Something went wrong";
     showPanel("error");
+    errTitle.focus({ preventScroll: true });
   }
 
   // ---- Wiring ----

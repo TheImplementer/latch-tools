@@ -33,7 +33,7 @@ test("the page loads, links to every converter and stays on this origin", async 
   const hrefs = await page
     .locator('main a[href^="/"]')
     .evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
-  expect(hrefs.filter((href) => !href.endsWith("/"))).toEqual([]);
+  expect(hrefs.filter((href) => !href.split("#")[0].endsWith("/"))).toEqual([]);
 
   origins.assertNoneOffOrigin();
 });

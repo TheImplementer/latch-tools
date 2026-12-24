@@ -11,6 +11,7 @@
 // -----------------------------------------------------------------------
 
 import { createDropzone } from "./dropzone";
+import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import {
   PdfOpenError,
   fitScale,
@@ -162,15 +163,17 @@ export function initExtractImagesWidget(root: HTMLElement): void {
       await buildPreview(opened);
       if (info?.EncryptFilterName) {
         locked = true;
-        const { decryptPdf } = await import("./qpdf");
+        const { decryptPdf } = await loadPart(() => import("./qpdf"));
         bytes = await decryptPdf(bytes, password ?? "");
       }
       el("proc-sub").textContent = "Looking for images…";
-      const { findImages } = await import("./pdfImages");
+      const { findImages } = await loadPart(() => import("./pdfImages"));
       next = await findImages(bytes);
     } catch (e) {
       console.error("[extract-images] could not be read", e);
-      if (mine === job)
+      if (mine !== job) return;
+      if (e instanceof PartLoadError) handleOpenFailure(e);
+      else
         showError(
           "We couldn't read that PDF",
           "The file opened, but its contents couldn't be searched for images. It may be damaged, or use a kind of protection this tool can't open.",
@@ -203,6 +206,10 @@ export function initExtractImagesWidget(root: HTMLElement): void {
   }
 
   function handleOpenFailure(e: unknown) {
+    if (e instanceof PartLoadError) {
+      showError(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE);
+      return;
+    }
     const reason = e instanceof PdfOpenError ? e.reason : "load";
     if (reason === "password" || reason === "wrong-password") {
       el("pw-message").textContent =
@@ -258,7 +265,7 @@ export function initExtractImagesWidget(root: HTMLElement): void {
     showPanel("processing", "Extracting…");
     await raf();
     try {
-      const { extractImages } = await import("./pdfImages");
+      const { extractImages } = await loadPart(() => import("./pdfImages"));
       const out = await extractImages(found, {
         format,
         onProgress: progress,
@@ -276,7 +283,9 @@ export function initExtractImagesWidget(root: HTMLElement): void {
       console.error("[extract-images] failed", e);
       if (mine !== job) return;
       note(
-        "We couldn't finish getting the images out, most likely because the browser ran out of memory. Closing other tabs can help.",
+        e instanceof PartLoadError
+          ? LOAD_FAILED_MESSAGE
+          : "We couldn't finish getting the images out, most likely because the browser ran out of memory. Closing other tabs can help.",
       );
       showPanel("options", "Ready to extract");
     } finally {
@@ -397,7 +406,7 @@ export function initExtractImagesWidget(root: HTMLElement): void {
     downloadLabel.textContent = "Making the ZIP…";
     saveError.hidden = true;
     try {
-      const { default: JSZip } = await import("jszip");
+      const { default: JSZip } = await loadPart(() => import("jszip"));
       const zip = new JSZip();
       for (const i of p) zip.file(names[i], images[i].blob);
       // JPG and PNG are compressed already.
@@ -407,7 +416,9 @@ export function initExtractImagesWidget(root: HTMLElement): void {
       console.error("[extract-images] zip failed", e);
       if (mine === job) {
         saveError.textContent =
-          "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer images at a time.";
+          e instanceof PartLoadError
+            ? LOAD_FAILED_MESSAGE
+            : "The ZIP couldn't be made, most likely because there wasn't enough memory. Try selecting fewer images at a time.";
         saveError.hidden = false;
       }
     }
@@ -438,6 +449,7 @@ export function initExtractImagesWidget(root: HTMLElement): void {
     el("err-title").textContent = title;
     el("err-message").textContent = message;
     showPanel("error", "Something went wrong");
+    el("err-title").focus({ preventScroll: true });
   }
 
   // ---- Wiring ----

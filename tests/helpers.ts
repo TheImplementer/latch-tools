@@ -411,3 +411,24 @@ export async function createCopy(page: Page): Promise<void> {
   if (await panel("review").isVisible())
     await page.locator('[data-el="review-create"]').click();
 }
+
+/**
+ * Drop a file that claims to be `size` bytes, to test a limit without making
+ * one that big. `head` is what is really in it.
+ */
+export async function dropSized(
+  page: Page,
+  { name, type = "", size, head = "" }: { name: string; type?: string; size: number; head?: string },
+) {
+  await page.evaluate(
+    ({ name, type, size, head }) => {
+      const file = new File([head], name, { type });
+      Object.defineProperty(file, "size", { value: size });
+      // DataTransfer hands back a copy, so give the page the File itself.
+      const drop = new Event("drop", { bubbles: true, cancelable: true });
+      Object.defineProperty(drop, "dataTransfer", { value: { files: [file] } });
+      document.querySelector(".dropzone")!.dispatchEvent(drop);
+    },
+    { name, type, size, head },
+  );
+}

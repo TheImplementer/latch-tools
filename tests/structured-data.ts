@@ -17,6 +17,6 @@ export async function expectStructuredDataMatches(page: Page) {
   expect(await read(".faq-q")).toEqual(faq.map((f) => f.name));
   expect(await read(".faq-a")).toEqual(faq.map((f) => f.acceptedAnswer.text));
   expect(steps.length).toBeGreaterThan(0);
-  expect(await read(".howto-step h4")).toEqual(steps.map((s) => s.name));
+  expect(await read(".howto-step h3")).toEqual(steps.map((s) => s.name));
   expect(await read(".howto-step p")).toEqual(steps.map((s) => s.text));
 }

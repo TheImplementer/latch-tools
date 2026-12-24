@@ -23,6 +23,7 @@
 
 import type { PDFContext, PDFDict, PDFDocument, PDFName, PDFObject, PDFRawStream } from "pdf-lib";
 import { jpegSegments } from "./jpegSegments";
+import { loadPart } from "./loadPart";
 
 type Lib = typeof import("pdf-lib");
 /** x' = ax + cy + e, y' = bx + dy + f, as PDF writes it. */
@@ -289,14 +290,14 @@ async function load(lib: Lib, bytes: Uint8Array): Promise<PDFDocument> {
     return await open(bytes);
   } catch {
     // Damaged in a way pdf-lib won't have. qpdf rebuilds what it can.
-    const { decryptPdf } = await import("./qpdf");
+    const { decryptPdf } = await loadPart(() => import("./qpdf"));
     return open(await decryptPdf(bytes, ""));
   }
 }
 
 /** Every picture the pages draw, in reading order. `bytes` must be decrypted. */
 export async function findImages(bytes: Uint8Array): Promise<Found> {
-  const lib = await import("pdf-lib");
+  const lib = await loadPart(() => import("pdf-lib"));
   const doc = await load(lib, bytes);
   const ctx = doc.context;
   const images: FoundImage[] = [];
@@ -851,7 +852,7 @@ export async function extractImages(found: Found, opts: ExtractOptions): Promise
     if (await step()) return { ok: false, reason: "cancelled" };
   }
 
-  const { openPdf } = draw.length ? await import("./pdf") : { openPdf: null };
+  const { openPdf } = draw.length ? await loadPart(() => import("./pdf")) : { openPdf: null };
   while (draw.length) {
     const batch: number[] = [];
     let size = 0;

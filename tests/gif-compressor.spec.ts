@@ -452,3 +452,99 @@ test("nothing heavy loads before a file is picked", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await sideways()).toBeLessThanOrEqual(0);
 });
+
+test("a part that didn't load, a damaged file and the wrong type are told apart", async ({ page }) => {
+  await openTool(page, "/gif-compressor/");
+  const heading = page.locator("#err-title");
+  const text = page.locator("#err-message");
+  const markup = "<img src=x onerror=window.pwned=1>.gif";
+
+  // The type is known without the reader, so it doesn't need the connection.
+  await page.route(/^https?:/, (r) => r.abort());
+  await pick(page, "photo.gif", Buffer.from("\x89PNG\r\n\x1a\n and more", "latin1"));
+  await expect(heading).toHaveText("That isn't a GIF");
+  await expect(heading).toBeFocused();
+  await pick(page, "cat.gif", threeColourGif());
+  await expect(heading).toHaveText("Part of this tool didn't load");
+  await expect(text).not.toContainText("damaged");
+
+  await page.unroute(/^https?:/);
+  await openTool(page, "/gif-compressor/");
+  await pick(page, markup, threeColourGif().subarray(0, 30));
+  await expect(heading).toHaveText("We couldn't read that GIF");
+  await expect(text).toContainText(`${markup} is damaged`);
+  await expect(page.locator("#state-error img")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as { pwned?: number }).pwned)).toBeUndefined();
+  await expect(button(page, "Change settings")).toBeHidden();
+
+  // The compressor is fetched later still. Its failure keeps the file.
+  await pick(page, "cat.gif", await photoGif(4));
+  await page.route(/worker/, (r) => r.abort());
+  await button(page, "Compress GIF").click();
+  await expect(heading).toHaveText("Part of this tool didn't load");
+  await page.unroute(/worker/);
+  await button(page, "Change settings").click();
+  await expect(page.locator("#file-name")).toHaveText("cat.gif");
+});
+
+for (const [memory, says] of [
+  [true, "ran out of memory"],
+  [false, "something in it stopped the compressor"],
+] as const) {
+  test(`a compressor that gives up says why: ${memory ? "memory" : "the file"}`, async ({ page }) => {
+    await page.route(/gifCompress\.worker/, (r) =>
+      r.fulfill({
+        contentType: "text/javascript",
+        body: `onmessage = () => postMessage({ type: "error", memory: ${memory} });`,
+      }),
+    );
+    await openTool(page, "/gif-compressor/");
+    await pick(page, "cat.gif", threeColourGif());
+    await button(page, "Compress GIF").click();
+    await expect(page.locator("#err-title")).toHaveText("We couldn't compress that GIF");
+    await expect(page.locator("#err-message")).toContainText(says);
+  });
+}
+
+test("the pixel limit shown is the one that's kept to", async ({ page }) => {
+  await openTool(page, "/gif-compressor/");
+  await expect(page.locator("#dz-hint")).toContainText("16 million pixels, such as 4000 × 4000");
+  // A small frame on a large canvas, so the files stay tiny.
+  const canvas = (width: number, height: number) =>
+    buildGif({ width, height, palette: RGBW, frames: [{ width: 4, height: 4, pixels: 0 }] });
+  await pick(page, "over.gif", canvas(4001, 4000));
+  await expect(page.locator("#err-title")).toHaveText("That GIF is too large");
+  await expect(page.locator("#err-message")).toContainText("4001 × 4000");
+  await expect(page.locator("#err-message")).toContainText("The limit is 16 million");
+  await pick(page, "exact.gif", canvas(4000, 4000));
+  await expect(page.locator("#file-sub")).toContainText("4000 × 4000");
+});
+
+test("nothing is called lossless once the picture is resized or loses frames", async ({ page }) => {
+  await openTool(page, "/gif-compressor/");
+  // Every frame stored whole, so there is something for Lossless to save.
+  await pick(page, "cat.gif", await photoGif(6, 200, 100));
+  const lossless = page.locator('input[name="preset"][value="lossless"]');
+  const settings = page.locator("#settings");
+  await lossless.check();
+  await expect(settings).toContainText("Lossless");
+  const size = page.getByLabel("Size", { exact: true });
+
+  await size.selectOption("0.5");
+  await expect(settings).not.toContainText(/lossless|same picture/i);
+  await expect(lossless).toBeChecked();
+  await button(page, "Compress GIF").click();
+  await expect(title(page)).toHaveText(/smaller$/);
+  await expect(page.locator("#widget")).toContainText("100 × 50");
+  await expect(page.locator("#state-done")).not.toContainText(/lossless|no colours changed/i);
+
+  await button(page, "Change settings").click();
+  await size.selectOption("1");
+  await expect(settings).toContainText("Lossless");
+  await page.getByLabel("Frames").selectOption("2");
+  await expect(settings).not.toContainText(/lossless|same picture/i);
+  await page.getByLabel("Frames").selectOption("0");
+  await size.selectOption("custom");
+  await page.getByLabel("Width in pixels").fill("200");
+  await expect(settings).toContainText("Lossless");
+});

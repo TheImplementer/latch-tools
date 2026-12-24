@@ -3,6 +3,7 @@
 // Everything shown here comes out of a file someone else may have made, so it
 // is only ever written with textContent.
 import { createDropzone } from "./dropzone";
+import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from "./loadPart";
 import { attachThumb } from "./thumbs";
 import type { GroupId, MetaField, PhotoKind, PhotoMetadata } from "./photoMetadata";
 
@@ -57,6 +58,7 @@ export function initExifViewer(root: HTMLElement): void {
     el("err-message").textContent = message;
     el("err-code").textContent = code;
     show("error", "Something went wrong");
+    el("err-title").focus();
   };
 
   createDropzone({
@@ -100,7 +102,7 @@ export function initExifViewer(root: HTMLElement): void {
     el("working-name").textContent = current.name;
     show("working", "Reading…");
     try {
-      const lib = await import("./photoMetadata");
+      const lib = await loadPart(() => import("./photoMetadata"));
       const result = await lib.readPhotoMetadata(current);
       if (mine !== run) return;
       if (!result) {
@@ -123,13 +125,15 @@ export function initExifViewer(root: HTMLElement): void {
       render(result, current.name, lib);
       show("done", "Photo details");
       el("title").focus();
-    } catch {
+    } catch (e) {
       if (mine !== run) return;
-      fail(
-        "Something went wrong",
-        "The photo couldn't be read. Check your connection, reload the page and try again.",
-        "READ_FAILED",
-      );
+      if (e instanceof PartLoadError) fail(LOAD_FAILED_TITLE, LOAD_FAILED_MESSAGE, "LOAD_FAILED");
+      else
+        fail(
+          "We couldn't read this photo",
+          "Your browser couldn't open the file. It may have been moved or changed since you chose it, so try choosing it again.",
+          "READ_FAILED",
+        );
     }
   });
 
