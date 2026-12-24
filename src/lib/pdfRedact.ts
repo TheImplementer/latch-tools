@@ -30,7 +30,6 @@ import {
   fitScale,
   pageSize,
   renderPage,
-  SMALL_CANVAS_PIXELS,
 } from "./pdf";
 import { openWatchedPdf, type WatchedPdf } from "./pdfWatch";
 import {
@@ -44,7 +43,8 @@ import {
   DPI_HIGH,
   DPI_STANDARD,
   canvasToBlob,
-  dpiWithin,
+  describeLarge,
+  maxPagePixels,
   rasterisePdf,
 } from "./pdfRaster";
 import {
@@ -57,6 +57,7 @@ import {
   clamp,
   createRegionEditor,
   isGradual,
+  isTouch,
   listNumbers,
   plural,
   raf,
@@ -65,7 +66,7 @@ import {
   setFocus,
   type Rect,
 } from "./regions";
-import { createEditorTools, isTouch, toolOf } from "./editorTools";
+import { createEditorTools, toolOf } from "./editorTools";
 import { checkCopy, type CopyCheck } from "./copyCheck";
 import { createCopyPreview } from "./copyPreview";
 import { uniqueName } from "./outputNames";
@@ -112,9 +113,6 @@ const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 // download, so this is a real ceiling rather than a guess. Stated up front in
 // the drop-zone copy so nobody discovers it after a two-minute wait.
 const MAX_PAGES = 150;
-
-/** The most pixels a page may have in the copy. A2 at 300 DPI, or A0 at 150. */
-const PAGE_PIXELS = 40_000_000;
 
 /** plural() for words that don't just take an "s" ("box" → "boxes"). */
 const pl = (n: number, one: string, many: string) =>
@@ -231,7 +229,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   /** The original asks for a password. The copy won't. */
   let locked = false;
   // Two canvases this size are alive while a page's boxes are put on it.
-  const pagePixels = isTouch() ? SMALL_CANVAS_PIXELS : PAGE_PIXELS;
+  const pagePixels = maxPagePixels();
   /** Kept while the document is open, to open it again; see loadAgain(). */
   let password: string | undefined;
   /** Something this document needs didn't download; see intact(). */
@@ -424,23 +422,8 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       (locked
         ? " The original needs a password to open, but the copy won't."
         : "") +
-      describeLarge()
+      describeLarge(pages, dpi(), pagePixels)
     );
-  }
-
-  /** Which pages are too large for the chosen quality, and what they get. */
-  function describeLarge(): string {
-    const large = pages
-      .map((p) => ({ n: p.n, dpi: dpiWithin(p.ptW, p.ptH, dpi(), pagePixels) }))
-      .filter((p) => Math.round(p.dpi) < dpi());
-    if (!large.length) return "";
-    const least = Math.floor(Math.min(...large.map((p) => p.dpi)));
-    const many = large.length > 1;
-    const who =
-      pages.length === 1
-        ? "This page is"
-        : `${listPages(large.map((p) => p.n)).replace(/^p/, "P")} ${many ? "are" : "is"}`;
-    return ` ${who} very large, so ${many ? "they" : "it"} will be made at ${many ? "as little as " : ""}${least} DPI to fit in your browser's memory.`;
   }
 
   /** What "Copy boxes to all pages" is about to do. */

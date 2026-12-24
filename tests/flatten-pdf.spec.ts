@@ -17,6 +17,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
+  DISPLACED_RECTS,
   FIELD_RECT,
   FORM_VALUE,
   HIDDEN_VALUE,
@@ -24,6 +25,7 @@ import {
   countTextItems,
   extractPageImages,
   extractText,
+  makeDisplacedPdf,
   makeEncryptedPdf,
   makeFormPdf,
   makeTextPdf,
@@ -256,4 +258,62 @@ test("a locked PDF asks for its password instead of failing", async ({
   // says why rather than failing later, once the user has committed to it.
   await expect(page.locator('[data-el="mode-form"]')).toBeDisabled();
   await expect(page.locator('[data-el="mode-form-why"]')).toBeVisible();
+});
+
+// ---- Very large pages ----
+
+test("a page too large for the browser is made smaller, and says so first", async ({ page }) => {
+  const sizes: [number, number][] = [[595, 842], [14400, 14400], [300, 14400]];
+  await open(page, {
+    name: "plans.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await makeDisplacedPdf(sizes)),
+  });
+  const large = page.locator('[data-el="large-note"]');
+  await expect(large).toHaveText(
+    "Pages 2 and 3 are very large, so they will be made at as little as 31 DPI to fit in your browser's memory.",
+  );
+  const { bytes } = await flatten(page);
+  expect((await pageSizes(bytes)).map((s) => Object.values(s).map(Math.round))).toEqual(sizes);
+  const images = await extractPageImages(bytes);
+  // The text is there, and not a blank sheet.
+  const { control } = DISPLACED_RECTS;
+  const seen = await sampleRect(page, images[1], "image/jpeg", control);
+  expect(seen.mean).toBeGreaterThan(200);
+  expect(seen.min).toBeLessThan(100);
+});
+
+test("an ordinary file says nothing about large pages", async ({ page }) => {
+  await open(page, await formFile());
+  await page.locator('[data-el="quality"]').selectOption("high");
+  await expect(page.locator('[data-el="large-note"]')).toBeHidden();
+});
+
+test("running out of memory names the page and keeps the file", async ({ page }) => {
+  await open(page, {
+    name: "plans.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await makeDisplacedPdf([[200, 200], [595, 842]])),
+  });
+  // What a browser does when it can't find the memory: no error, but a canvas
+  // that can't be drawn on.
+  await page.evaluate(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      return this.width * this.height < 1_500_000 ? real.apply(this, args as never) : null;
+    } as never;
+  });
+  const quality = page.locator('[data-el="quality"]');
+  const note = page.locator('[data-el="options-note"]');
+  await quality.selectOption("high");
+  await page.locator('[data-el="apply-btn"]').click();
+  await expect(note).toHaveText(
+    "Your browser ran short of memory on page 2, so nothing was saved. Choose the Standard quality setting, then try again.",
+  );
+  await expect(page.locator('[data-panel="options"]')).toBeVisible();
+  await quality.selectOption("standard");
+  await page.locator('[data-el="apply-btn"]').click();
+  await expect(note).toHaveText(
+    "Your browser ran short of memory on page 2, so nothing was saved. Close other tabs, then try again.",
+  );
 });

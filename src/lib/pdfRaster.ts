@@ -28,13 +28,14 @@
 
 import {
   PDF_DPI_BASE,
+  SMALL_CANVAS_PIXELS,
   pageSize,
   renderPage,
   scaleWithin,
   type PdfDoc,
 } from "./pdf";
 import { loadPart } from "./loadPart";
-import { raf, releaseCanvas } from "./regions";
+import { isTouch, listNumbers, raf, releaseCanvas } from "./regions";
 
 /** Output resolutions offered in the UI. 150 suits screen and most printing. */
 export const DPI_STANDARD = 150;
@@ -81,6 +82,12 @@ export interface RasteriseOptions {
    * This exists for one caller (/redact-pdf/'s bars). Resist growing it.
    */
   transform?(canvas: HTMLCanvasElement, index: number): HTMLCanvasElement;
+  /**
+   * Called after each page has been drawn. Throw to abandon the export: pass
+   * `assertComplete` from ./pdfWatch, so that a page pdf.js drew without
+   * something it couldn't download never ends up in the file.
+   */
+  assertComplete?(): void;
   /** Which page (0-based) to hand back as `preview`. Defaults to the first. */
   previewPage?: number;
   /** Called with (pagesDone, total) before each page and once at the end. */
@@ -121,6 +128,34 @@ export function dpiWithin(
   );
 }
 
+/**
+ * What to pass as `maxPixels`: A2 at 300 DPI, or A0 at 150. Two canvases this
+ * size can be alive at once.
+ */
+export const maxPagePixels = () => (isTouch() ? SMALL_CANVAS_PIXELS : 40_000_000);
+
+/**
+ * Which pages `maxPixels` will lower, and to what, as a sentence that follows
+ * another one. Empty if there are none.
+ */
+export function describeLarge(
+  pages: { ptW: number; ptH: number }[],
+  dpi: number,
+  maxPixels: number,
+): string {
+  const large = pages
+    .map((p, i) => ({ n: i + 1, dpi: dpiWithin(p.ptW, p.ptH, dpi, maxPixels) }))
+    .filter((p) => Math.round(p.dpi) < dpi);
+  if (!large.length) return "";
+  const least = Math.floor(Math.min(...large.map((p) => p.dpi)));
+  const many = large.length > 1;
+  const who =
+    pages.length === 1
+      ? "This page is"
+      : `${many ? "Pages" : "Page"} ${listNumbers(large.map((p) => p.n))} ${many ? "are" : "is"}`;
+  return ` ${who} very large, so ${many ? "they" : "it"} will be made at ${many ? "as little as " : ""}${least} DPI to fit in your browser's memory.`;
+}
+
 export async function rasterisePdf(
   doc: PdfDoc,
   opts: RasteriseOptions,
@@ -158,6 +193,7 @@ export async function rasterisePdf(
         page,
         opts.maxPixels ? scaleWithin(ptW, ptH, scale, opts.maxPixels) : scale,
       );
+      opts.assertComplete?.();
       encoded = opts.transform ? opts.transform(rendered, i) : rendered;
       blob = await canvasToBlob(encoded, "image/jpeg", quality);
     } finally {

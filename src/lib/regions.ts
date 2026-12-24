@@ -121,6 +121,10 @@ export function normalise(r: Rect): Rect {
   };
 }
 
+/** Was this page opened on something that is worked with a finger? */
+export const isTouch = () =>
+  matchMedia("(hover: none) and (pointer: coarse)").matches;
+
 /** "3", "1 and 3", "1, 2 and 3". */
 export function listNumbers(ns: number[]): string {
   if (ns.length < 2) return ns.join("");

@@ -29,7 +29,7 @@ import { createDropzone } from "./dropzone";
 import { loadPart } from "./loadPart";
 import { uniqueName } from "./outputNames";
 
-import { createEditorTools, isTouch, toolOf } from "./editorTools";
+import { createEditorTools, toolOf } from "./editorTools";
 import { createPageStrip } from "./pageStrip";
 import { createHistory } from "./regionHistory";
 import {
@@ -41,6 +41,7 @@ import {
   EFFECT_SUFFIX,
   EFFECT_VERB,
   isGradual,
+  isTouch,
   listNumbers,
   makeCanvas,
   MAX_STAGE,

@@ -852,7 +852,9 @@ export async function extractImages(found: Found, opts: ExtractOptions): Promise
     if (await step()) return { ok: false, reason: "cancelled" };
   }
 
-  const { openPdf } = draw.length ? await loadPart(() => import("./pdf")) : { openPdf: null };
+  const { openWatchedPdf } = draw.length
+    ? await loadPart(() => import("./pdfWatch"))
+    : { openWatchedPdf: null };
   while (draw.length) {
     const batch: number[] = [];
     let size = 0;
@@ -861,7 +863,7 @@ export async function extractImages(found: Found, opts: ExtractOptions): Promise
       batch.push(i);
       size += images[i].stream.getContents().length;
     }
-    const opened = await openPdf!(await scratchPdf(found, batch.map((i) => images[i])));
+    const opened = await openWatchedPdf!(await scratchPdf(found, batch.map((i) => images[i])));
     try {
       for (let k = 0; k < batch.length; k++) {
         if (await step()) return { ok: false, reason: "cancelled" };
@@ -871,6 +873,8 @@ export async function extractImages(found: Found, opts: ExtractOptions): Promise
         } catch (e) {
           console.warn("[extract-images] a picture could not be drawn", e);
         }
+        // Without its decoder a picture comes out blank, not as an error.
+        opened.assertComplete();
         finished++;
       }
     } finally {

@@ -38,9 +38,20 @@ const DIRS = [
 // Hand-picked rather than copying wasm/ wholesale: quickjs-eval is referenced
 // only by pdf.js's scripting sandbox (build/pdf.sandbox.mjs), which we never
 // import — so JavaScript embedded in a PDF cannot run and the wasm is dead
-// weight. The *_nowasm_fallback.js shims are large pure-JS reimplementations
-// of the decoders below; not worth shipping for the browsers we support.
-const WASM = ["jbig2.wasm", "openjpeg.wasm", "qcms_bg.wasm"];
+// weight.
+//
+// The *_nowasm_fallback.js files are the two picture decoders in plain
+// JavaScript. pdf.js imports one only when the browser can't run the wasm, and
+// if it isn't there the picture is left out of the page without a word. Safari
+// needs it: as of 26, WebKit doesn't support the "relaxed SIMD" instructions
+// openjpeg.wasm is built with.
+const WASM = [
+  "jbig2.wasm",
+  "jbig2_nowasm_fallback.js",
+  "openjpeg.wasm",
+  "openjpeg_nowasm_fallback.js",
+  "qcms_bg.wasm",
+];
 const LICENSES = [
   "LICENSE_JBIG2",
   "LICENSE_OPENJPEG",
@@ -77,6 +88,7 @@ is uploaded — these are downloads, fetched on demand while a PDF is rendered.
 | \`standard_fonts/\` | The 14 standard PDF fonts, for files that don't embed them        |
 | \`wasm/jbig2\`      | JBIG2 decoder — scanned/fax documents                             |
 | \`wasm/openjpeg\`   | JPEG 2000 decoder                                                 |
+| \`wasm/*_nowasm_fallback.js\` | The same two in plain JavaScript, where the wasm can't run |
 | \`wasm/qcms\`       | Colour management                                                 |
 | \`iccs/\`           | Default CMYK ICC profile, for print-origin documents              |
 

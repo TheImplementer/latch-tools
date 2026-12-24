@@ -532,7 +532,7 @@ export function initSignatureDialog(
     try {
       fontsMod ??= await loadPart(() => import("./signatureFonts"));
     } catch {
-      say("The handwriting styles didn't load. You can draw your signature or upload a picture of it instead.");
+      say("The handwriting styles didn't load. You can draw your signature or choose an image of it instead.");
       return;
     }
     say("");
@@ -573,7 +573,7 @@ export function initSignatureDialog(
       uploadCanvas = c;
       upPreview.innerHTML = "";
       c.setAttribute("role", "img");
-      c.setAttribute("aria-label", "Preview of your uploaded signature");
+      c.setAttribute("aria-label", "Preview of your signature image");
       upPreview.appendChild(c);
       upName.textContent = uploadFile.name;
     } catch (e) {

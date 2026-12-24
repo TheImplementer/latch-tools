@@ -3,7 +3,7 @@
 // controllers both have these and they work the same way.
 
 import { createBoxPanel } from "./boxPanel";
-import type { Rect, RegionEditor } from "./regions";
+import { isTouch, type Rect, type RegionEditor } from "./regions";
 import { createStageView, type StageView } from "./stageView";
 
 export type Tool = "draw" | "move";
@@ -33,10 +33,6 @@ export interface EditorTools {
 /** What a drag on the page does. Kept on the widget, where the styles see it. */
 export const toolOf = (root: HTMLElement): Tool =>
   root.dataset.tool === "move" ? "move" : "draw";
-
-/** Was this page opened on something that is worked with a finger? */
-export const isTouch = () =>
-  matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 export function createEditorTools(opts: EditorToolsOptions): EditorTools {
   const { root, stage, editor, getRegions } = opts;

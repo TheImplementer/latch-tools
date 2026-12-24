@@ -17,6 +17,7 @@ is uploaded — these are downloads, fetched on demand while a PDF is rendered.
 | `standard_fonts/` | The 14 standard PDF fonts, for files that don't embed them        |
 | `wasm/jbig2`      | JBIG2 decoder — scanned/fax documents                             |
 | `wasm/openjpeg`   | JPEG 2000 decoder                                                 |
+| `wasm/*_nowasm_fallback.js` | The same two in plain JavaScript, where the wasm can't run |
 | `wasm/qcms`       | Colour management                                                 |
 | `iccs/`           | Default CMYK ICC profile, for print-origin documents              |
 

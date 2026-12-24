@@ -32,6 +32,7 @@ import { LOAD_FAILED_MESSAGE, LOAD_FAILED_TITLE, PartLoadError, loadPart } from 
 import {
   PdfOpenError,
   fitScale,
+  PageTooLargeError,
   openPdf,
   pageSize,
   renderPage,
@@ -42,8 +43,11 @@ import {
   DPI_HIGH,
   DPI_STANDARD,
   canvasToBlob,
+  describeLarge,
+  maxPagePixels,
   rasterisePdf,
 } from "./pdfRaster";
+import { openWatchedPdf, type WatchedPdf } from "./pdfWatch";
 import { plural, raf, releaseCanvas } from "./regions";
 
 type Panel = "drop" | "password" | "options" | "processing" | "done" | "error";
@@ -69,6 +73,8 @@ interface FieldObject {
 
 interface Inspection {
   pages: number;
+  /** Every page's size in points. */
+  sizes: { ptW: number; ptH: number }[];
   /** Terminal form fields — the ones pdf-lib would actually flatten. */
   fields: number;
   /** Null when form-flatten is available, otherwise why it is not. */
@@ -91,6 +97,12 @@ function formatBytes(b: number): string {
  */
 async function inspect(doc: PdfDoc): Promise<Inspection> {
   const pages = doc.numPages;
+  const sizes: Inspection["sizes"] = [];
+  for (let i = 1; i <= pages; i++) {
+    // A page that can't be read is the export's to report.
+    const page = await doc.getPage(i).catch(() => null);
+    sizes.push(page ? pageSize(page) : { ptW: 0, ptH: 0 });
+  }
 
   let encrypted = false;
   let xfa = false;
@@ -126,7 +138,7 @@ async function inspect(doc: PdfDoc): Promise<Inspection> {
   } catch {
     // Leave the mode enabled and let the export path report — a failed scan is
     // not evidence that there is nothing to flatten.
-    return { pages, fields: 0, crispBlocked: null };
+    return { pages, sizes, fields: 0, crispBlocked: null };
   }
 
   const fields = terminal.length;
@@ -153,7 +165,7 @@ async function inspect(doc: PdfDoc): Promise<Inspection> {
       "This PDF is encrypted. Rewriting its contents in place isn't possible while it is, but rasterising it is.";
   }
 
-  return { pages, fields, crispBlocked };
+  return { pages, sizes, fields, crispBlocked };
 }
 
 export function initFlattenPdfWidget(root: HTMLElement): void {
@@ -183,6 +195,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
   const modeFormRow = q('[data-el="mode-form-row"]');
   const modeFormWhy = q('[data-el="mode-form-why"]');
   const qualityRow = q('[data-el="quality-row"]');
+  const largeNote = q('[data-el="large-note"]');
   const qualityInput = q<HTMLSelectElement>('[data-el="quality"]');
   const applyBtn = q<HTMLButtonElement>('[data-el="apply-btn"]');
   const applyLabelEl = q('[data-el="apply-label"]');
@@ -215,7 +228,9 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
   const initialTitle = widgetTitle.textContent?.trim() || "Flatten a PDF";
 
   // ---- State ----
-  let opened: OpenedPdf | null = null;
+  let opened: WatchedPdf | null = null;
+  /** What `opened` was opened with, in case it has to be opened again. */
+  let openedWith: string | undefined;
   let sourceFile: File | null = null;
   let info: Inspection | null = null;
   let thumbUrl: string | null = null;
@@ -223,6 +238,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
   let doneUrl: string | null = null;
   let cancelled = false;
   let busy = false;
+  const pagePixels = maxPagePixels();
 
   function showPanel(name: Panel) {
     for (const [k, el] of Object.entries(panels)) el.hidden = k !== name;
@@ -247,6 +263,12 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
   function syncControls() {
     // The quality control only means anything when we are rendering pages.
     qualityRow.hidden = mode() !== "raster";
+    const large =
+      mode() === "raster" && info
+        ? describeLarge(info.sizes, dpi(), pagePixels).trim()
+        : "";
+    largeNote.textContent = large;
+    largeNote.hidden = !large;
     const blocked = mode() === "form" && !!info?.crispBlocked;
     applyBtn.disabled = busy || blocked || !opened;
     const base = applyLabelEl.dataset.base ?? "Flatten & download";
@@ -295,10 +317,10 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     await raf();
 
     await releaseDoc();
-    let next: OpenedPdf;
+    let next: WatchedPdf;
     try {
       const bytes = new Uint8Array(await sourceFile.arrayBuffer());
-      next = await openPdf(bytes, password);
+      next = await openWatchedPdf(bytes, password);
     } catch (e) {
       handleOpenFailure(e);
       return;
@@ -314,6 +336,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     }
 
     opened = next;
+    openedWith = password;
     try {
       info = await inspect(next.doc);
       await buildPreview();
@@ -433,17 +456,28 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     await raf();
 
     let out;
+    let at = 1;
     try {
       // rasterisePdf needs it too, but wouldn't say that it was the download.
       await loadPart(() => import("pdf-lib"));
+      // pdf.js doesn't ask twice for a download it lost, so after that the file
+      // has to be opened afresh. The connection may be back by now.
+      if (!opened!.isComplete()) {
+        const again = await openWatchedPdf(
+          new Uint8Array(await sourceFile!.arrayBuffer()),
+          openedWith,
+        );
+        await opened!.close().catch(() => {});
+        opened = again;
+      }
       out = await rasterisePdf(opened!.doc, {
         dpi: dpi(),
-        onProgress: (done) =>
-          setProgress(
-            done,
-            total,
-            done < total ? `${done + 1} of ${total}` : "",
-          ),
+        maxPixels: pagePixels,
+        assertComplete: opened!.assertComplete,
+        onProgress: (done) => {
+          at = done + 1;
+          setProgress(done, total, done < total ? `${at} of ${total}` : "");
+        },
         shouldCancel: () => cancelled,
       });
     } catch (e) {
@@ -454,7 +488,9 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
       backToOptions(
         e instanceof PartLoadError
           ? LOAD_FAILED_MESSAGE
-          : "We couldn't finish flattening that document, so nothing was saved. Try the Standard quality setting, which uses less memory.",
+          : e instanceof PageTooLargeError
+            ? `Your browser ran short of memory on page ${at}, so nothing was saved. ${dpi() > DPI_STANDARD ? "Choose the Standard quality setting" : "Close other tabs"}, then try again.`
+            : "We couldn't finish flattening that document, so nothing was saved. Try the Standard quality setting, which uses less memory.",
       );
       return;
     }
@@ -613,6 +649,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     if (opened) {
       const o = opened;
       opened = null;
+      openedWith = undefined;
       // destroy() lives on the loading task, not the document proxy. Skipping
       // it leaks a worker and the file bytes it is holding, per opened file.
       await o.close().catch(() => {});
@@ -657,6 +694,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     note(null);
     syncControls();
   });
+  qualityInput.addEventListener("change", syncControls);
   applyBtn.addEventListener("click", () => void apply());
   cancelBtn.addEventListener("click", () => {
     cancelled = true;
