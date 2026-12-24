@@ -4,6 +4,47 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import ConverterWidget from '../components/ConverterWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
+
+const steps: Step[] = [
+  {
+    name: "Add your HEIC files",
+    text: "Drop photos on the box above, or click Browse.",
+  },
+  {
+    name: "Check the quality",
+    text: "Keep the default, or nudge the quality slider to balance sharpness against file size.",
+  },
+  {
+    name: "Download your JPGs",
+    text: "Download each one on its own, or all of them in a single zip.",
+  },
+];
+
+const faqs: Faq[] = [
+  {
+    q: "Are my photos uploaded anywhere?",
+    a: "No. Every HEIC is read and converted by your own browser. No photo is sent to a server. The first conversion downloads the HEIC decoder from this site, so stay connected until it has finished.",
+  },
+  {
+    q: "Does converting reduce the quality?",
+    a: "Slightly. JPG always loses a little detail, but at the default 92% quality it is very hard to see. Lower the slider if you need a smaller file.",
+  },
+  {
+    q: "Is there a limit on size or number of files?",
+    a: "You can convert up to 10 photos at once, and each can be up to 50 MB.",
+  },
+  {
+    q: "What's the difference between HEIC and HEIF?",
+    a: "HEIF is the underlying container format; HEIC is the common variant Apple devices use. This tool accepts both.",
+  },
+  {
+    q: "Do you keep any of my files?",
+    a: "Never. There is no account and no storage. Close the tab and every file you worked on is gone for good.",
+  },
+];
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -24,35 +65,8 @@ const structuredData = {
       "description": "Convert Apple HEIC photos to JPG format directly in your browser. The photos are not uploaded anywhere.",
       "url": "https://latchtools.com/heic-to-jpg/"
     },
-    {
-      "@type": "HowTo",
-      "name": "How to convert HEIC to JPG",
-      "step": [
-        { "@type": "HowToStep", "name": "Add your HEIC files", "text": "Drag photos onto the drop zone, or click Browse to pick them from your device." },
-        { "@type": "HowToStep", "name": "Check the quality", "text": "Keep the default, or nudge the quality slider to balance sharpness against file size." },
-        { "@type": "HowToStep", "name": "Download your JPGs", "text": "Download each one on its own, or all of them in a single zip." }
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Are my photos uploaded anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Every HEIC is read and converted by your own browser. No photo is sent to a server. The first conversion downloads the HEIC decoder from this site, so stay connected until it has finished." }
-        },
-        {
-          "@type": "Question",
-          "name": "Does converting reduce the quality?",
-          "acceptedAnswer": { "@type": "Answer", "text": "JPG is a lossy format, so there is a tiny change, but at the default 92% quality the result is visually identical to the original." }
-        },
-        {
-          "@type": "Question",
-          "name": "Is there a limit on size or number of files?",
-          "acceptedAnswer": { "@type": "Answer", "text": "You can convert up to 10 photos at once, and each can be up to 50 MB." }
-        }
-      ]
-    }
+    howToSchema("How to convert HEIC to JPG", steps),
+    faqSchema(faqs)
   ]
 };
 ---
@@ -67,12 +81,13 @@ const structuredData = {
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <!-- TOOL HERO + WIDGET -->
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">HEIC to JPG</span>
         </nav>
@@ -108,23 +123,7 @@ const structuredData = {
           <p class="sec-desc">From drop to download takes about ten seconds.</p>
         </div>
       </div>
-      <div class="howto" style="grid-template-columns:repeat(3,1fr)">
-        <div class="howto-step">
-          <div class="n">1</div>
-          <h4>Add your HEIC files</h4>
-          <p>Drag photos onto the box above, or click Browse to pick them from your device.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">2</div>
-          <h4>Check the quality</h4>
-          <p>Keep the default, or nudge the quality slider to balance sharpness against file size.</p>
-        </div>
-        <div class="howto-step">
-          <div class="n">3</div>
-          <h4>Download your JPGs</h4>
-          <p>Download each one on its own, or all of them in a single zip.</p>
-        </div>
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -136,57 +135,7 @@ const structuredData = {
           <h2 class="sec-title" style="font-size:26px">Frequently asked</h2>
         </div>
       </div>
-      <div class="faq">
-        <details class="faq-item" open>
-          <summary class="faq-q">
-            Are my photos uploaded anywhere?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">No. Every HEIC is read and converted by your own browser. No photo is sent to a server. The first conversion downloads the HEIC decoder from this site, so stay connected until it has finished.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Does converting reduce the quality?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">JPG is a lossy format, so there is a tiny change, but at the default 92% quality the result is visually identical to the original. Lower the slider if you need a smaller file.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Is there a limit on size or number of files?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">You can convert up to 10 photos at once, and each can be up to 50 MB.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            What's the difference between HEIC and HEIF?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">HEIF is the underlying container format; HEIC is the common variant Apple devices use. This tool accepts both.</p>
-        </details>
-
-        <details class="faq-item">
-          <summary class="faq-q">
-            Do you keep any of my files?
-            <span class="pm" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
-            </span>
-          </summary>
-          <p class="faq-a">Never. There is no account and no storage. Close the tab and every file you worked on is gone for good.</p>
-        </details>
-      </div>
+      <FaqList faqs={faqs} />
     </div>
   </section>
 
@@ -226,16 +175,10 @@ const structuredData = {
       </div>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
-
-<style>
-  /* FAQ: hide the answer before details is open, show + → × on open */
-  details.faq-item .faq-a { display: none; }
-  details.faq-item[open] .faq-a { display: block; }
-  details.faq-item[open] .pm svg path:last-child { opacity: 0; }
-</style>
 
 <script>
   import { EncodeError } from '../lib/canvasConvert';

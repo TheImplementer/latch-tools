@@ -1,0 +1,123 @@
+---
+// Add and adjust boxes without dragging: the markup for src/lib/boxPanel.ts.
+export interface Props {
+  /** "page" or "image". */
+  noun: string;
+}
+const { noun } = Astro.props;
+const FIELDS = [
+  { side: 'x', label: 'From left' },
+  { side: 'y', label: 'From top' },
+  { side: 'w', label: 'Width' },
+  { side: 'h', label: 'Height' },
+] as const;
+---
+
+<details class="box-panel" data-el="box-panel">
+  <summary>Place a box without dragging</summary>
+  <div class="box-body">
+    <div class="box-row">
+      <button class="box-btn" type="button" data-box="prev" disabled>Previous box</button>
+      <button class="box-btn" type="button" data-box="next" disabled>Next box</button>
+      <span class="box-which" data-box="which" role="status"></span>
+    </div>
+    <div class="box-fields" role="group" aria-label={`Selected box, as a percentage of the ${noun}`}>
+      {FIELDS.map((f) => (
+        <label class="box-field">
+          <span>{f.label}, %</span>
+          <input type="number" data-box={f.side} min="0" max="100" step="0.5" inputmode="decimal" autocomplete="off" disabled />
+        </label>
+      ))}
+    </div>
+    <button class="box-btn" type="button" data-box="delete" disabled>Delete box</button>
+    <p class="box-keys" id="redact-keys">
+      With the {noun} in focus, the arrow keys move the selected box, Shift with an arrow key changes its size, and Delete removes it. N and P go to the next and previous box.
+    </p>
+  </div>
+</details>
+
+<style>
+  .box-panel {
+    margin: 12px 0 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+  }
+  summary {
+    padding: 10px 14px;
+    border-radius: var(--r-md);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .box-body {
+    padding: 2px 14px 14px;
+  }
+  .box-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .box-which {
+    font-size: 14px;
+    color: var(--text-2);
+  }
+  .box-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .box-field {
+    display: grid;
+    gap: 4px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+  .box-field input {
+    width: 100%;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+  }
+  .box-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .box-btn:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+  .box-btn:disabled,
+  .box-field input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .box-keys {
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+  @media (max-width: 640px), (pointer: coarse) {
+    summary {
+      padding-block: 12px;
+    }
+    .box-btn,
+    .box-field input {
+      min-height: 44px;
+    }
+  }
+</style>

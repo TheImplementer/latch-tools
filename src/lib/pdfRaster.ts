@@ -26,7 +26,13 @@
 //      long document that held on to them would run the tab out of memory.
 // -----------------------------------------------------------------------
 
-import { PDF_DPI_BASE, pageSize, renderPage, type PdfDoc } from "./pdf";
+import {
+  PDF_DPI_BASE,
+  pageSize,
+  renderPage,
+  scaleWithin,
+  type PdfDoc,
+} from "./pdf";
 import { loadPart } from "./loadPart";
 import { raf, releaseCanvas } from "./regions";
 
@@ -56,6 +62,12 @@ export function canvasToBlob(
 export interface RasteriseOptions {
   /** Output resolution. The render scale is dpi / 72. */
   dpi: number;
+  /**
+   * Draw a page that would have more pixels than this at a lower resolution.
+   * Left out, a page too large to draw ends the export. A caller that sets it
+   * has to say so first: see dpiWithin().
+   */
+  maxPixels?: number;
   /** JPEG quality for the page images. Defaults to JPEG_QUALITY. */
   quality?: number;
   /**
@@ -103,6 +115,18 @@ export type RasteriseResult =
     }
   | { ok: false; reason: "cancelled" };
 
+/** The resolution a page will get with `maxPixels` set. */
+export function dpiWithin(
+  ptW: number,
+  ptH: number,
+  dpi: number,
+  maxPixels: number,
+): number {
+  return (
+    scaleWithin(ptW, ptH, dpi / PDF_DPI_BASE, maxPixels) * PDF_DPI_BASE
+  );
+}
+
 export async function rasterisePdf(
   doc: PdfDoc,
   opts: RasteriseOptions,
@@ -136,7 +160,10 @@ export async function rasterisePdf(
       // Read the size before cleanup(), and from the viewport so that a page
       // with a /Rotate comes out at its visual size. MediaBox would not.
       ({ ptW, ptH } = pageSize(page));
-      rendered = await renderPage(page, scale);
+      rendered = await renderPage(
+        page,
+        opts.maxPixels ? scaleWithin(ptW, ptH, scale, opts.maxPixels) : scale,
+      );
       opts.assertComplete?.();
       encoded = opts.transform ? opts.transform(rendered, i) : rendered;
       blob = await canvasToBlob(encoded, "image/jpeg", quality);

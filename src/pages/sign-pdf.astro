@@ -4,10 +4,11 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TrustPill from '../components/TrustPill.astro';
 import SignWidget from '../components/SignWidget.astro';
+import HowToSteps from '../components/HowToSteps.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, howToSchema, type Faq, type Step } from '../lib/guide';
 
-// One source for the visible steps and the HowTo schema, and one for the
-// visible FAQ and the FAQPage schema, so the two can't drift apart.
-const steps = [
+const steps: Step[] = [
   {
     name: 'Open the PDF',
     text: 'Drag the PDF onto the editor or click Browse. Each page appears as a preview, with a page strip underneath when there is more than one.',
@@ -26,78 +27,48 @@ const steps = [
   },
 ];
 
-type Seg = string | { href: string; text: string };
-const faqs: { q: string; a: Seg[] }[] = [
+const faqs: Faq[] = [
   {
     q: 'Is my document uploaded anywhere?',
-    a: [
-      "No. The PDF and your signature are processed in your browser and never sent to a server. To check, open your browser's network tab while you sign. It lists only downloads of this site's own scripts and fonts. The source code is on ",
-      { href: 'https://github.com/TheImplementer/latch-tools', text: 'GitHub' },
-      ' as well.',
-    ],
+    a: `No. The PDF and your signature are processed in your browser and never sent to a server. To check, open your browser's network tab while you sign. It lists this site's own code and fonts arriving and Cloudflare's page statistics, and nothing that carries your document. The source code is on <a href="https://github.com/TheImplementer/latch-tools">GitHub</a> as well.`,
   },
   {
     q: 'Is this a legal e-signature?',
-    a: [
-      "Simple electronic signatures like this one, an image of your signature placed on a document, are widely used and recognised for many everyday documents in many countries. Some documents and some recipients ask for more, such as a signature witnessed in person or a certificate-based digital signature. This tool makes neither of those. Whether a visual signature is enough depends on the document and on who is asking, so check with them before you rely on it. This page gives general information and isn't legal advice.",
-    ],
+    a: "Simple electronic signatures like this one, an image of your signature placed on a document, are widely used and recognised for many everyday documents in many countries. Some documents and some recipients ask for more, such as a signature witnessed in person or a certificate-based digital signature. This tool makes neither of those. Whether a visual signature is enough depends on the document and on who is asking, so check with them before you rely on it. This page gives general information and isn't legal advice.",
   },
   {
     q: 'Should I type, draw or upload my signature?',
-    a: [
-      "Draw it if you want it to look like your handwriting. A pen or a finger gives a better line than a mouse. Type it for a quick, tidy result or to use the keyboard. Upload a photo or scan if you already have a signature you like on paper. All three end up as the same kind of transparent image.",
-    ],
+    a: "Draw it if you want it to look like your handwriting. A pen or a finger gives a better line than a mouse. Type it for a quick, tidy result or to use the keyboard. Upload a photo or scan if you already have a signature you like on paper. All three end up as the same kind of transparent image.",
   },
   {
     q: 'Can I add more than one signature, or sign several pages?',
-    a: [
-      'Yes. Press Add to page for another copy on the same page, pick another page from the page strip and add one there, or select a signature and press Copy to all pages. Each copy moves and resizes separately, and a signature used on several pages is stored in the file once.',
-    ],
+    a: "Yes. Press Add to page for another copy on the same page, pick another page from the page strip and add one there, or select a signature and press Copy to all pages. Each copy moves and resizes separately, and a signature used on several pages is stored in the file once.",
   },
   {
     q: 'Can I lock the PDF after I sign it?',
-    a: [
-      "Not in this tool, but there is a next step. The signature is an image on the page and the file stays editable. To fix filled-in form fields in place, run the signed copy through ",
-      { href: '/flatten-pdf/', text: 'Flatten a PDF' },
-      " and choose Flatten form fields only, which keeps the text selectable. Rasterise turns every page into a picture and removes the text layer. Both make casual changes harder, but neither adds a certificate or proves the file is unchanged.",
-    ],
+    a: 'Not in this tool, but there is a next step. The signature is an image on the page and the file stays editable. To fix filled-in form fields in place, run the signed copy through <a href="/flatten-pdf/">Flatten a PDF</a> and choose Flatten form fields only, which keeps the text selectable. Rasterise turns every page into a picture and removes the text layer. Both make casual changes harder, but neither adds a certificate or proves the file is unchanged.',
   },
   {
     q: 'Will the text in my PDF stay selectable?',
-    a: [
-      "Yes. The signature is added on top of the existing pages and the pages aren't turned into images, so their text stays sharp, selectable and searchable at any zoom.",
-    ],
+    a: "Yes. The signature is added on top of the existing pages and the pages aren't turned into images, so their text stays sharp, selectable and searchable at any zoom.",
   },
   {
     q: 'How do I sign a PDF on a Mac?',
-    a: [
-      "Use this tool in any browser, or Preview, which comes with every Mac. In Preview, click the Markup button, then Sign, and create a signature with the trackpad, the camera or a nearby iPhone. Preview saves into the file you opened, so duplicate it first if you want to keep an unsigned copy. ",
-      { href: '#mac-iphone', text: 'Step-by-step instructions' },
-      " are above.",
-    ],
+    a: 'Use this tool in any browser, or Preview, which comes with every Mac. In Preview, click the Markup button, then Sign, and create a signature with the trackpad, the camera or a nearby iPhone. Preview saves into the file you opened, so duplicate it first if you want to keep an unsigned copy. <a href="#mac-iphone">Step-by-step instructions</a> are above.',
   },
   {
     q: 'How do I sign a PDF on an iPhone?',
-    a: [
-      "Open the PDF in the Files app or Mail, tap the Markup button, tap the add button (+), choose Add Signature and sign with your finger. This tool works on an iPhone too: open this page in Safari, draw your signature with your finger and drag it into place.",
-    ],
+    a: "Open the PDF in the Files app or Mail, tap the Markup button, tap the add button (+), choose Add Signature and sign with your finger. This tool works on an iPhone too: open this page in Safari, draw your signature with your finger and drag it into place.",
   },
   {
     q: 'How do I sign a PDF on Android?',
-    a: [
-      "Open this page in Chrome, pick the PDF with Browse, draw your signature with a finger and drag it into place. Android phones differ in what they come with, but the Google Drive app can draw on a PDF: open the file, tap the pen button at the bottom right and write your name. ",
-      { href: '#mac-iphone', text: 'Step-by-step instructions' },
-      " are above.",
-    ],
+    a: 'Open this page in Chrome, pick the PDF with Browse, draw your signature with a finger and drag it into place. Android phones differ in what they come with, but the Google Drive app can draw on a PDF: open the file, tap the pen button at the bottom right and write your name. <a href="#mac-iphone">Step-by-step instructions</a> are above.',
   },
   {
     q: 'Can I sign a password-protected PDF?',
-    a: [
-      "Yes, if you know the password. You'll be asked for it when you open the file, and the signed copy is locked with the same password. A PDF whose author restricted editing can be signed too, after a warning, but the signed copy doesn't keep that restriction, so only sign it if you're allowed to.",
-    ],
+    a: "Yes, if you know the password. You'll be asked for it when you open the file, and the signed copy is locked with the same password. A PDF whose author restricted editing can be signed too, after a warning, but the signed copy doesn't keep that restriction, so only sign it if you're allowed to.",
   },
 ];
-const plain = (a: Seg[]) => a.map((s) => (typeof s === 'string' ? s : s.text)).join('');
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -109,12 +80,7 @@ const structuredData = {
         { "@type": "ListItem", "position": 2, "name": "Sign PDF", "item": "https://latchtools.com/sign-pdf/" }
       ]
     },
-    {
-      "@type": "HowTo",
-      "name": "How to sign a PDF",
-      "description": "Draw, type or upload a signature, drag it onto any page of the PDF, and download a signed copy.",
-      "step": steps.map((s) => ({ "@type": "HowToStep", "name": s.name, "text": s.text }))
-    },
+    howToSchema("How to sign a PDF", steps, "Draw, type or upload a signature, drag it onto any page of the PDF, and download a signed copy."),
     {
       "@type": "SoftwareApplication",
       "name": "Sign PDF",
@@ -124,17 +90,9 @@ const structuredData = {
       "description": "Sign a PDF in your browser: draw, type or upload a signature and place it on any page. The signature is stamped onto the original pages, so the text stays selectable. It is a visual signature, not a certificate-based digital signature.",
       "url": "https://latchtools.com/sign-pdf/"
     },
-    {
-      "@type": "FAQPage",
-      "mainEntity": faqs.map((f) => ({
-        "@type": "Question",
-        "name": f.q,
-        "acceptedAnswer": { "@type": "Answer", "text": plain(f.a) }
-      }))
-    }
+    faqSchema(faqs)
   ]
 };
-const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>';
 ---
 <Layout
   title="Sign PDF — Fill & Sign in Your Browser · Latch Tools"
@@ -147,11 +105,12 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
 
   <Header />
 
+  <main id="main-content" tabindex="-1">
   <section class="tool-section">
     <div class="wrap tool-split">
       <div class="tool-hero">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Sign PDF</span>
         </nav>
@@ -173,15 +132,7 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
           <p class="sec-desc">Four steps in the editor above. It works with a mouse, pen or touch, and needs no install or account.</p>
         </div>
       </div>
-      <div class="howto">
-        {steps.map((s, i) => (
-          <div class="howto-step">
-            <div class="n">{i + 1}</div>
-            <h4>{s.name}</h4>
-            <p>{s.text}</p>
-          </div>
-        ))}
-      </div>
+      <HowToSteps steps={steps} />
     </div>
   </section>
 
@@ -309,48 +260,19 @@ const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" view
           <h2 class="sec-title" style="font-size:26px">Questions about signing a PDF</h2>
         </div>
       </div>
-      <div class="faq">
-        {faqs.map((f, i) => (
-          <details class="faq-item" open={i === 0}>
-            <summary class="faq-q">{f.q}<Fragment set:html={PM} /></summary>
-            <p class="faq-a">{f.a.map((s) => (typeof s === 'string' ? s : <a href={s.href} style="color:var(--accent-text);font-weight:600">{s.text}</a>))}</p>
-          </details>
-        ))}
-      </div>
+      <FaqList faqs={faqs} />
 
       <p class="muted" style="font-size:14px;margin-top:30px">
         Related: <a href="/flatten-pdf/" style="color:var(--accent-text);font-weight:600">Flatten a PDF</a> · <a href="/redact-pdf/" style="color:var(--accent-text);font-weight:600">Redact a PDF</a> · <a href="/remove-metadata-from-pdf/" style="color:var(--accent-text);font-weight:600">Remove metadata from a PDF</a>
       </p>
     </div>
   </section>
+  </main>
 
   <Footer />
 </Layout>
 
 <style>
-  .prose p {
-    color: var(--text-2);
-    font-size: 15.5px;
-    line-height: 1.65;
-    margin: 14px 0 0;
-  }
-  .prose .sec-title + p {
-    margin-top: 16px;
-  }
-  .prose h3 {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 17px;
-    letter-spacing: -0.01em;
-    margin: 26px 0 0;
-  }
-  .prose h3 + p {
-    margin-top: 8px;
-  }
-  .prose a {
-    color: var(--accent-text);
-    font-weight: 600;
-  }
   .file-list {
     margin: 16px 0 0;
     padding-left: 1.2em;

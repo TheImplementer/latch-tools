@@ -16,6 +16,7 @@ import {
   rawContains,
 } from "./fixtures";
 import {
+  createCopy,
   downloadBytes,
   dragBox,
   inset,
@@ -181,7 +182,7 @@ async function exportPdf(page: Page) {
   await expect(page.locator('[data-el="apply-label"]')).toContainText(
     "Create redacted PDF",
   );
-  await page.locator('[data-el="apply-btn"]').click();
+  await createCopy(page);
   await expect(page.locator('[data-panel="done"]')).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),

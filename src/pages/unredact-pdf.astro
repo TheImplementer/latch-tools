@@ -2,15 +2,15 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import FaqList from '../components/FaqList.astro';
+import { faqSchema, type Faq } from '../lib/guide';
 
 // Informational page (not a tool) — same shape as /unblur-license-plate/:
 // TechArticle + FAQ, no SoftwareApplication and no HowTo. It answers the
 // "unredact pdf" query honestly — a failed redaction gives its text up, a real
 // one doesn't — and funnels to /redact-pdf/. Explainer only: never ship
 // anything here that recovers other people's redactions.
-const PM = '<span class="pm" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></span>';
-
-const faqs = [
+const faqs: Faq[] = [
   {
     q: "Can a redacted PDF be unredacted?",
     a: "Only if the redaction failed. When the black bar was drawn on top of the text, the text is still in the file and comes back out with copy and paste, a search, or a text extractor. When the text was removed, either by a real redaction tool or by rebuilding the page as an image, there is nothing underneath to recover, and no software can put it back.",
@@ -61,14 +61,7 @@ const structuredData = {
         { "@type": "ScholarlyArticle", "name": "Story Beyond the Eye: Glyph Positions Break PDF Text Redaction", "author": "Maxwell Bland, Anushya Iyer, Kirill Levchenko", "datePublished": "2023", "url": "https://petsymposium.org/popets/2023/popets-2023-0069.php" }
       ]
     },
-    {
-      "@type": "FAQPage",
-      "mainEntity": faqs.map((f) => ({
-        "@type": "Question",
-        "name": f.q,
-        "acceptedAnswer": { "@type": "Answer", "text": f.a }
-      }))
-    }
+    faqSchema(faqs)
   ]
 };
 ---
@@ -83,16 +76,16 @@ const structuredData = {
 
   <Header />
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <!-- HERO -->
     <section class="section" style="padding-bottom: 0">
       <div class="wrap" style="max-width: 780px">
         <nav class="crumb" aria-label="Breadcrumb">
-          <a href="/">Tools</a>
+          <a href="/#tools">Tools</a>
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Unredact a PDF</span>
         </nav>
-        <h1 style="font-family: var(--font-display); font-weight: 600; letter-spacing: -.035em; line-height: 1.06; font-size: clamp(32px, 5.2vw, 50px); margin: 18px 0 0; text-wrap: balance;">
+        <h1 class="page-title">
           How to <span style="color: var(--accent)">unredact</span> a PDF — and why yours might not be redacted
         </h1>
         <p style="font-size: clamp(16px, 2.2vw, 18px); color: var(--text-2); max-width: 40em; margin: 20px 0 0; line-height: 1.7; text-wrap: pretty;">
@@ -317,12 +310,7 @@ const structuredData = {
     <section class="section">
       <div class="wrap" style="max-width: 780px">
         <h2 class="sec-title" style="margin-bottom: 20px">Frequently asked</h2>
-        {faqs.map((f) => (
-          <details class="faq-item">
-            <summary class="faq-q">{f.q}<Fragment set:html={PM} /></summary>
-            <p class="faq-a">{f.a}</p>
-          </details>
-        ))}
+        <FaqList faqs={faqs} />
       </div>
     </section>
 
@@ -395,32 +383,6 @@ const structuredData = {
 </script>
 
 <style>
-  .answer {
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-    border-radius: 12px;
-    background: var(--surface-2);
-    padding: 22px 24px;
-  }
-  .answer-list {
-    margin: 0;
-  }
-  .answer-list dt {
-    font-weight: 600;
-    color: var(--text);
-    font-size: 15.5px;
-    line-height: 1.5;
-  }
-  .answer-list dd {
-    margin: 4px 0 0;
-    color: var(--text-2);
-    font-size: 15.5px;
-    line-height: 1.65;
-  }
-  .answer-list dd:not(:last-child) {
-    margin-bottom: 14px;
-  }
-
   /* Demo: a paper-white "document" in both themes, so the bars read as ink. */
   .demo {
     margin: 0;
@@ -529,17 +491,6 @@ const structuredData = {
     .case-list li {
       grid-template-columns: 1fr;
       gap: 4px;
-    }
-  }
-
-  @media (max-width: 860px) {
-    .tool-grid {
-      grid-template-columns: repeat(2, 1fr) !important;
-    }
-  }
-  @media (max-width: 520px) {
-    .tool-grid {
-      grid-template-columns: 1fr !important;
     }
   }
 </style>

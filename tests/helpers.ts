@@ -107,6 +107,21 @@ export async function dragBox(
     }
   }
 
+  // WebKit cuts pointer positions down to whole pixels, so on a page that
+  // starts part of the way through one a drag stopped up to a pixel short.
+  // Round outwards, whichever way the drag goes; a click stays a click.
+  for (const axis of ["x", "y"] as const) {
+    const d = pts.to[axis] - pts.from[axis];
+    const [a, b] =
+      Math.abs(d) < 0.01
+        ? [Math.round, Math.round]
+        : d > 0
+          ? [Math.floor, Math.ceil]
+          : [Math.ceil, Math.floor];
+    pts.from[axis] = a(pts.from[axis]);
+    pts.to[axis] = b(pts.to[axis]);
+  }
+
   await page.mouse.move(pts.from.x, pts.from.y);
   await page.mouse.down();
   // Two intermediate moves: one is enough for Chromium, but WebKit needs the
@@ -383,6 +398,18 @@ export async function renderSamples(
       assets: `/pdfjs/${PDFJS_VERSION}/`,
     },
   );
+}
+
+/**
+ * Press "Create redacted PDF", and again in the review that a document of
+ * more than one page shows first.
+ */
+export async function createCopy(page: Page): Promise<void> {
+  const panel = (name: string) => page.locator(`[data-panel="${name}"]`);
+  await page.locator('[data-el="apply-btn"]').click();
+  await expect(panel("editor")).toBeHidden();
+  if (await panel("review").isVisible())
+    await page.locator('[data-el="review-create"]').click();
 }
 
 /**
