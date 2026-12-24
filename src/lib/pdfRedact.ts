@@ -373,7 +373,9 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   // ---- Copy ----
-  function updateHint(note?: string) {
+  /** `alert`: something went wrong, so don't let it pass for a tip. */
+  function updateHint(note?: string, alert = false) {
+    editorHint.classList.toggle("is-alert", alert);
     const n = regions().length;
     const where = pages.length > 1 ? ` on page ${active + 1}` : "";
     let hint: string;
@@ -935,6 +937,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
     // Why nothing was exported, if nothing was.
     let stopped = "";
+    let failed = true;
     const marked = pages.findIndex((p) => p.regions.length > 0);
     try {
       const out = await rasterisePdf(opened!.doc, {
@@ -967,6 +970,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       });
 
       if (!out.ok) {
+        failed = false;
         stopped =
           "Stopped. Nothing was exported, and your boxes are still here.";
       } else {
@@ -1000,7 +1004,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
 
     // Back to the editor, never showError: its only exit is reset(), which
     // would throw away every box the user drew.
-    await backToEditor(stopped);
+    await backToEditor(stopped, failed);
   }
 
   const STOP_NOTE = cancelNote.textContent!.trim();
@@ -1062,7 +1066,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
   }
 
   /** Same page, same place, with focus on the button that was pressed. */
-  async function backToEditor(note?: string) {
+  async function backToEditor(note?: string, alert = false) {
     showPanel("editor");
     setTitle();
     refresh();
@@ -1071,9 +1075,15 @@ export function initPdfRedactWidget(root: HTMLElement): void {
     // A live region only speaks about changes made while it is showing.
     await raf();
     if (note) {
-      updateHint(note);
+      updateHint(note, alert);
       // On a phone it can be a screen away from the button.
       editorHint.scrollIntoView({ block: "nearest", behavior: "instant" });
+      // Safari doesn't leave room for the button over the end of the screen.
+      const under =
+        editorHint.getBoundingClientRect().bottom -
+        applyBtn.parentElement!.getBoundingClientRect().top;
+      if (under > 0)
+        window.scrollBy({ top: under + 8, behavior: "instant" });
     }
     if (!intact()) loadAgainBtn.focus({ preventScroll: true });
   }
@@ -1158,7 +1168,7 @@ export function initPdfRedactWidget(root: HTMLElement): void {
       : "Your redacted PDF is made, but not checked";
     const n = pages.length;
     doneCheck.textContent = clean
-      ? `We opened the copy again: it has ${n === 1 ? "1 page, with no" : `all ${n} pages, and none has`} text that can be selected or searched.`
+      ? `We opened the copy again: it has ${n === 1 ? "1 page, with no" : `${n} pages, and none has`} text that can be selected or searched.`
       : `${check === "skipped" ? "You skipped the check, so we don't know if this copy has any text left in it." : "We couldn't check if this copy has any text left in it."} You can still download it, but use the checker below before you send it.`;
     doneSub.textContent =
       `${pl(totalRegions(), "box", "boxes")} on ` +

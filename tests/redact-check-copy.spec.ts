@@ -87,14 +87,18 @@ for (const n of [1, 3]) {
     await createCopy(page);
     await expect(panel(page, "done")).toBeVisible();
     await expect(el(page, "done-check")).toHaveText(
-      `We opened the copy again: it has ${n > 1 ? "all 3 pages, and none has" : "1 page, with no"} text that can be selected or searched.`,
+      `We opened the copy again: it has ${n > 1 ? "3 pages, and none has" : "1 page, with no"} text that can be selected or searched.`,
     );
-    await expect(el(page, "done-title")).toHaveText("Your redacted PDF is ready");
+    await expect(el(page, "done-title")).toHaveText(
+      "Your redacted PDF is ready",
+    );
     await expect(page.locator(".result-badge")).toBeVisible();
     await expect(panel(page, "done")).not.toContainText(
       /\b(safe|secure|private|verified|everything)\b/i,
     );
-    expect(await countTextItems(await download(page))).toEqual(Array(n).fill(0));
+    expect(await countTextItems(await download(page))).toEqual(
+      Array(n).fill(0),
+    );
   });
 }
 
@@ -114,7 +118,9 @@ for (const [what, make, says] of [
   ["a page missing", () => pictures(2), "it has 2 pages instead of 3"],
   ["a page too many", () => pictures(4), "it has 4 pages instead of 3"],
 ] as const) {
-  test(`a copy with ${what} fails and can't be downloaded`, async ({ page }) => {
+  test(`a copy with ${what} fails and can't be downloaded`, async ({
+    page,
+  }) => {
     await open(page, 3);
     await exportAs(page, await make());
     let downloads = 0;
@@ -123,7 +129,9 @@ for (const [what, make, says] of [
     await expect(panel(page, "editor")).toBeVisible();
     await expect(el(page, "editor-hint")).toContainText(says);
     await expect(el(page, "editor-hint")).toContainText("can't download it");
-    await expect(el(page, "editor-hint")).toContainText("Create the copy again");
+    await expect(el(page, "editor-hint")).toContainText(
+      "Create the copy again",
+    );
     await expect(el(page, "editor-hint")).toBeInViewport({ ratio: 1 });
     await expect(el(page, "apply-btn")).toBeFocused();
     await expect(page.locator('[data-thumb="0"] .strip-badge')).toHaveText("1");
@@ -223,18 +231,42 @@ test("a filled form field is text", async ({ page }) => {
   await expect(el(page, "editor-hint")).toContainText("still has text in it");
 });
 
-test("on a phone, a failed check is on the screen with the button", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, 1);
-  await exportAs(page, await makeTextPdf(1));
-  await el(page, "find-btn").scrollIntoViewIfNeeded();
-  await createCopy(page);
-  await expect(el(page, "editor-hint")).toContainText("it still has text in it");
-  await expect(el(page, "editor-hint")).toBeInViewport({ ratio: 1 });
-  await expect(el(page, "apply-btn")).toBeInViewport({ ratio: 1 });
-});
+for (const from of ["above", "below"]) {
+  test(`on a phone, a failed check is on the screen with the button, coming from ${from}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 2);
+    await exportAs(page, await makeTextPdf(2));
+    if (from === "above") await page.evaluate(() => scrollTo(0, 0));
+    else await el(page, "quality").scrollIntoViewIfNeeded();
+    // Without Playwright scrolling anything to press it.
+    await page.evaluate(() => {
+      for (const n of ["apply-btn", "review-create"])
+        document.querySelector<HTMLElement>(`[data-el="${n}"]`)!.click();
+    });
+    await expect(el(page, "editor-hint")).toContainText("still has text in it");
+    // On the screen, and not behind the header or the button.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const box = (s: string) =>
+            document.querySelector(s)!.getBoundingClientRect();
+          const hint = box('[data-el="editor-hint"]');
+          return (
+            hint.top >= box(".hdr").bottom &&
+            hint.bottom <= box(".redact-actions").top &&
+            box('[data-el="apply-btn"]').bottom <= innerHeight
+          );
+        }),
+      )
+      .toBe(true);
+    // It doesn't look like one of the tips that are usually there.
+    await expect(el(page, "editor-hint")).toHaveClass(/is-alert/);
+    await dragBox(page, el(page, "stage"), DISPLACED_RECTS.manual);
+    await expect(el(page, "editor-hint")).not.toHaveClass(/is-alert/);
+  });
+}
 
 test("a reader that stops answering can be skipped, and the copy isn't passed", async ({
   page,
