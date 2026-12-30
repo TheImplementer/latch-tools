@@ -29,6 +29,10 @@ const steps: Step[] = [
 
 const faqs: Faq[] = [
   {
+    q: "Can I redact a PDF online for free?",
+    a: "Yes. This tool is free, with no account, no watermark on the output and no daily limit. A single PDF can be up to 150 pages and 100 MB.",
+  },
+  {
     q: "Can redacted PDF text be recovered?",
     a: `Not from a file redacted here. This tool doesn't draw a box over your text. It renders every page to an image with the blacked-out areas already burned into the pixels, then rebuilds the PDF from those images, and the original text layer is not carried across. There's nothing under the bar to select, copy or extract, because the page is no longer made of text. That's the difference between this and a black rectangle drawn in a PDF editor, where the words are still in the file and come straight back out with copy and paste. <a href="/unredact-pdf/">Why redacted PDFs leak, with real cases</a>.`,
   },
@@ -37,16 +41,12 @@ const faqs: Faq[] = [
     a: "No. The document is opened, rendered and rebuilt entirely in your browser, and there's no upload endpoint to send it to. Stay connected while you work, because the page downloads the code that reads PDFs when you first open one. You can check this in your browser's network panel while you redact: it lists this site's own code arriving and Cloudflare's page statistics, and nothing that carries your PDF.",
   },
   {
-    q: "Can I redact a PDF for free?",
-    a: "Yes. This tool is free, with no account, no watermark on the output and no daily limit. A single PDF can be up to 150 pages and 100 MB.",
-  },
-  {
     q: "Can I redact a PDF on a Mac, iPhone or iPad?",
     a: `Yes. It runs in the browser, so it works the same in Safari on a Mac, iPhone or iPad as in Chrome, Edge or Firefox on Windows. There's nothing to install. On a phone, press Draw, then drag with one finger to draw a box. A Mac can also redact a PDF in Preview, with Tools, then Redact. <a href="#preview">The steps, and when that's enough</a>, are on this page.`,
   },
   {
     q: "Why can't I select the text in the redacted file?",
-    a: "Because that's what makes it safe. The whole page becomes an image, so no text remains anywhere in the document, including outside the bars. If you could still search a redacted PDF, its words would still be in the file.",
+    a: "Because the whole page becomes an image, so no text remains anywhere in the document, including outside the bars. Some tools delete only the text you mark and keep the rest searchable. Here nothing is kept, so there's no leftover text to miss.",
   },
   {
     q: "Does the redacted file get bigger?",
@@ -99,8 +99,8 @@ const structuredData = {
 };
 ---
 <Layout
-  title="Redact PDF — Black Out Text Safely, Free · Latch Tools"
-  description="How to redact a PDF so the text is really gone: search for it or draw over it, and every page is rebuilt with the bars burned in. Free, no upload."
+  title="Redact PDF Online Free: Black Out Text for Good · Latch Tools"
+  description="Redact a PDF online for free. Search for a name or number, or draw a box, and the text under it is removed, not just covered. No sign-up, never uploaded."
   ogImage="/og/redact-pdf.png"
 >
   <Fragment slot="head">
@@ -118,12 +118,12 @@ const structuredData = {
           <span aria-hidden="true">/</span>
           <span style="color:var(--text-2)" aria-current="page">Redact PDF</span>
         </nav>
-        <h1>How to redact a PDF</h1>
-        <p>Search for a name or number, or draw a box over anything else, then download. Every page is rebuilt with the bars burned into its pixels. The text underneath is removed rather than covered, so there's nothing left to copy back out.</p>
+        <h1>Redact a PDF</h1>
+        <p>Black out text in a PDF online, for free. Search for a name or number, or draw a box over anything else, then download your copy. The text underneath is removed rather than covered, so there's nothing left to copy back out.</p>
         <TrustPill />
       </div>
 
-      <RedactWidget heading="Black out anything private" defaultEffect="blackout" applyLabel="Create redacted PDF" mode="pdf" example />
+      <RedactWidget heading="Redact your PDF" defaultEffect="blackout" applyLabel="Create redacted PDF" mode="pdf" example />
     </div>
   </section>
 
@@ -137,6 +137,35 @@ const structuredData = {
         </div>
       </div>
       <HowToSteps steps={steps} />
+    </div>
+  </section>
+
+  <!-- FIND -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:22px;margin-bottom:16px">Find and black out names and numbers</h2>
+      <p class="muted" style="font-size:15.5px;line-height:1.65">
+        Most PDFs made on a computer still contain their text, which is why a badly redacted one leaks. The same text makes it possible to search. Type a name, a phrase or a number into <em>Find and black out</em> and every match across the document gets a box. It ignores capitals, and a number matches however it's spaced, so 41234567 also finds 4123 4567. Or tick what to look for: email addresses, phone numbers, UK sort codes and account numbers, IBANs, card numbers, National Insurance numbers and US Social Security numbers. Card numbers and IBANs are checked against their built-in check digits, which keeps random strings of digits from being blacked out.
+      </p>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
+        The text tells the tool roughly where each word is. The box is then fitted to the printed characters on the page itself, so it covers the whole word rather than a guess at it. Like everything else here, the search runs on your device.
+      </p>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
+        Search only sees text the PDF actually contains. A scanned page with no text layer, a photo of a document, a signature or a logo is just a picture to it, and the tool tells you which pages it couldn't read. Patterns can also miss a number written an unusual way. Treat the results as a head start and still look at every page.
+      </p>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:22px;margin-bottom:16px">What you get back</h2>
+      <p class="muted" style="font-size:15.5px;line-height:1.65">
+        Your copy is a stack of page images, so the text outside your bars stops being text too. You can't select or search its text, a screen reader can't read it aloud, and it will usually be a larger file than the original. That's the price of leaving no hidden text behind. If you also need a searchable document, keep that one separately and use the redacted file as the copy you share.
+      </p>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
+        If nothing needs to be hidden and you only want a filled-in form to stop being fillable, that's a different job with a cheaper answer. <a href="/flatten-pdf/" style="color:var(--accent-text);font-weight:600">Flatten it instead</a>, which can leave the text sharp and searchable.
+      </p>
     </div>
   </section>
 
@@ -167,23 +196,6 @@ const structuredData = {
       </p>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
         Rebuilding the file instead of editing it has a useful side effect. The hidden parts of the original don't come along either. A PDF can carry document metadata, annotations and comments, attachments, form-field values and earlier saved versions of a page without showing you any of them, and each of these has leaked from documents that looked clean. The copy you download has none of the original's. It does get properties of its own: the name of the software library that built it and the time it was made. If nothing on the pages needs hiding, you can <a href="/remove-metadata-from-pdf/" style="color:var(--accent-text);font-weight:600">remove just the metadata from the PDF</a> and keep its text selectable.
-      </p>
-      <h3 style="font-size:17px;margin-top:26px">Finding names and numbers for you</h3>
-      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:10px">
-        Most PDFs made on a computer still contain their text, which is why a badly redacted one leaks. The same text makes it possible to search. Type a name, a phrase or a number into <em>Find and black out</em> and every match across the document gets a box. It ignores capitals, and a number matches however it's spaced, so 41234567 also finds 4123 4567. Or tick what to look for: email addresses, phone numbers, UK sort codes and account numbers, IBANs, card numbers, National Insurance numbers and US Social Security numbers. Card numbers and IBANs are checked against their built-in check digits, which keeps random strings of digits from being blacked out.
-      </p>
-      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
-        The text tells the tool roughly where each word is. The box is then fitted to the printed characters on the page itself, so it covers the whole word rather than a guess at it. Like everything else here, the search runs on your device.
-      </p>
-      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
-        Search only sees text the PDF actually contains. A scanned page with no text layer, a photo of a document, a signature or a logo is just a picture to it, and the tool tells you which pages it couldn't read. Patterns can also miss a number written an unusual way. Treat the results as a head start and still look at every page.
-      </p>
-      <h3 style="font-size:17px;margin-top:26px">The trade-off</h3>
-      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:10px">
-        Destroying the text layer destroys all of it, including the text outside your bars. The redacted PDF is a stack of images. You can't select or search its text, a screen reader can't read it aloud, and it will usually be a larger file than the original. A file can't keep its text and also guarantee the text is gone. If you also need a searchable document, keep that one separately and use the redacted file as the copy you share.
-      </p>
-      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
-        If nothing needs to be hidden and you only want the document to stop being editable, with its form fields locked and its annotations merged in, that's a different job with a cheaper answer. <a href="/flatten-pdf/" style="color:var(--accent-text);font-weight:600">Flatten it instead</a>, which can do that while leaving the text sharp and searchable.
       </p>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
         The tool can't decide for you what to cover. Check every page before you export, including headers, footers, page margins and anything that repeats. Remember too that a document can identify someone through context as easily as through a name.
