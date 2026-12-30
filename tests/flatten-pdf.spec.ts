@@ -38,7 +38,7 @@ const PASSWORD = "hunter2";
 /** Top strip of page 1, which the fixture leaves empty. */
 const EMPTY_RECT = { x: 0.1, y: 0.04, w: 0.5, h: 0.06 };
 
-async function formFile(opts: { hidden?: boolean } = {}) {
+async function formFile(opts: Parameters<typeof makeFormPdf>[0] = {}) {
   return {
     name: "application.pdf",
     mimeType: "application/pdf",
@@ -78,9 +78,7 @@ test("rasterising bakes the field value into the pixels and leaves no text", asy
   expect(await countFormFields(input)).toBe(1);
 
   await open(page, file);
-  // Rasterise is the default; assert that rather than selecting it, so a
-  // regression in the default is caught here.
-  await expect(page.locator('[data-el="mode-raster"]')).toBeChecked();
+  await page.locator('[data-el="mode-raster"]').check();
   const { bytes, download } = await flatten(page);
 
   expect(download.suggestedFilename()).toBe("application-flattened.pdf");
@@ -121,7 +119,10 @@ test("flattening form fields keeps the text and turns the value into it", async 
   expect((await extractText(input)).join(" ")).not.toContain(FORM_VALUE);
 
   await open(page, file);
-  await page.locator('[data-el="mode-form"]').check();
+  // A plain form opens on this mode. Assert that rather than selecting it, so a
+  // regression in the default is caught here.
+  await expect(page.locator('[data-el="mode-form"]')).toBeChecked();
+  await expect(page.locator('[data-el="quality-row"]')).toBeHidden();
   const { bytes } = await flatten(page);
 
   // The fields are gone — same guarantee as the raster mode.
@@ -151,6 +152,7 @@ test("nothing leaves this origin for either mode", async ({
   const file = await formFile();
 
   await open(page, file);
+  await page.locator('[data-el="mode-raster"]').check();
   await flatten(page);
 
   // Round-trip through the reset, then run the other mode on the same page.
@@ -158,10 +160,47 @@ test("nothing leaves this origin for either mode", async ({
   await expect(page.locator('[data-panel="drop"]')).toBeVisible();
   await page.locator('[data-el="file-input"]').setInputFiles(file);
   await expect(page.locator('[data-panel="options"]')).toBeVisible();
-  await page.locator('[data-el="mode-form"]').check();
+  // The choice made for the last file doesn't carry over to this one.
+  await expect(page.locator('[data-el="mode-form"]')).toBeChecked();
   await flatten(page);
 
   watcher.assertNoneOffOrigin();
+});
+
+test("a form with a comment on it opens on the whole page, and says why", async ({ page }) => {
+  await open(page, await formFile({ extra: "comment" }));
+  await expect(page.locator('[data-el="mode-raster"]')).toBeChecked();
+  await expect(page.locator('[data-el="markup-note"]')).toBeVisible();
+  // The other mode is still there for someone who wants it.
+  await page.locator('[data-el="mode-form"]').check();
+  const { bytes } = await flatten(page);
+  expect((await extractText(bytes)).join(" ")).toContain(FORM_VALUE);
+
+  // The note belongs to that file, not the next one.
+  await page.locator('[data-el="another-btn"]').click();
+  await page.locator('[data-el="file-input"]').setInputFiles(await formFile());
+  await expect(page.locator('[data-panel="options"]')).toBeVisible();
+  await expect(page.locator('[data-el="markup-note"]')).toBeHidden();
+});
+
+test("a link doesn't count as something added to the form", async ({ page }) => {
+  await open(page, await formFile({ extra: "link" }));
+  await expect(page.locator('[data-el="mode-form"]')).toBeChecked();
+  await expect(page.locator('[data-el="markup-note"]')).toBeHidden();
+});
+
+test("a form with a signature box opens on the mode that can flatten it", async ({ page }) => {
+  await open(page, await formFile({ extra: "signature" }));
+  await expect(page.locator('[data-el="mode-raster"]')).toBeChecked();
+
+  // Choosing the fields-only mode anyway fails, in plain words, with the file kept.
+  await page.locator('[data-el="mode-form"]').check();
+  await page.locator('[data-el="apply-btn"]').click();
+  await expect(page.locator('[data-el="options-note"]')).toContainText("nothing was saved");
+
+  await page.locator('[data-el="mode-raster"]').check();
+  const { bytes } = await flatten(page);
+  expect(await countFormFields(bytes)).toBe(0);
 });
 
 test("a PDF with no form fields says so instead of returning the same file", async ({
@@ -285,6 +324,7 @@ test("a page too large for the browser is made smaller, and says so first", asyn
 
 test("an ordinary file says nothing about large pages", async ({ page }) => {
   await open(page, await formFile());
+  await page.locator('[data-el="mode-raster"]').check();
   await page.locator('[data-el="quality"]').selectOption("high");
   await expect(page.locator('[data-el="large-note"]')).toBeHidden();
 });

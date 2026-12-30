@@ -80,7 +80,14 @@ interface Inspection {
   fields: number;
   /** Null when form-flatten is available, otherwise why it is not. */
   crispBlocked: string | null;
+  /** Comments, stamps, highlights and the like, which form-flatten leaves alone. */
+  markup: boolean;
+  /** Has a signature field, signed or not. */
+  signature: boolean;
 }
+
+/** Annotations that aren't something a person added on top of the page. */
+const NOT_MARKUP = new Set(["Widget", "Link", "Popup"]);
 
 function formatBytes(b: number): string {
   if (b < 1024) return b + " B";
@@ -99,10 +106,20 @@ function formatBytes(b: number): string {
 async function inspect(doc: PdfDoc): Promise<Inspection> {
   const pages = doc.numPages;
   const sizes: Inspection["sizes"] = [];
+  let markup = false;
   for (let i = 1; i <= pages; i++) {
     // A page that can't be read is the export's to report.
     const page = await doc.getPage(i).catch(() => null);
     sizes.push(page ? pageSize(page) : { ptW: 0, ptH: 0 });
+    if (page && !markup) {
+      // If they can't be read, assume there are some: that only leaves the
+      // whole-page mode selected.
+      markup = await page.getAnnotations().then(
+        (list: { subtype?: string }[]) =>
+          list.some((a) => !NOT_MARKUP.has(a.subtype ?? "")),
+        () => true,
+      );
+    }
   }
 
   let encrypted = false;
@@ -139,14 +156,14 @@ async function inspect(doc: PdfDoc): Promise<Inspection> {
   } catch {
     // Leave the mode enabled and let the export path report — a failed scan is
     // not evidence that there is nothing to flatten.
-    return { pages, sizes, fields: 0, crispBlocked: null };
+    return { pages, sizes, fields: 0, crispBlocked: null, markup, signature: false };
   }
 
   const fields = terminal.length;
   let crispBlocked: string | null = null;
   if (fields === 0) {
     crispBlocked =
-      "This PDF has no form fields, so this would hand back the same file. Rasterise is the one you want.";
+      "This PDF has no form fields, so this would hand back the same file. Use \"Everything on the page\" instead.";
   } else if (terminal.every((f) => f.type === "signature")) {
     crispBlocked =
       "The only fields here are signature fields. Baking those in adds nothing visible and breaks the signature.";
@@ -163,10 +180,11 @@ async function inspect(doc: PdfDoc): Promise<Inspection> {
       "Some fields in this PDF are hidden. Baking them in would print values onto the page that aren't visible today, so this mode is off for this file.";
   } else if (encrypted) {
     crispBlocked =
-      "This PDF is encrypted. Rewriting its contents in place isn't possible while it is, but rasterising it is.";
+      "This PDF is encrypted. Rewriting its contents in place isn't possible while it is. Use \"Everything on the page\" instead.";
   }
 
-  return { pages, sizes, fields, crispBlocked };
+  const signature = terminal.some((f) => f.type === "signature");
+  return { pages, sizes, fields, crispBlocked, markup, signature };
 }
 
 export function initFlattenPdfWidget(root: HTMLElement): void {
@@ -195,6 +213,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
   const modeForm = q<HTMLInputElement>('[data-el="mode-form"]');
   const modeFormRow = q('[data-el="mode-form-row"]');
   const modeFormWhy = q('[data-el="mode-form-why"]');
+  const markupNote = q('[data-el="markup-note"]');
   const qualityRow = q('[data-el="quality-row"]');
   const largeNote = q('[data-el="large-note"]');
   const qualityInput = q<HTMLSelectElement>('[data-el="quality"]');
@@ -424,7 +443,17 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
     modeFormRow.classList.toggle("is-disabled", !!blocked);
     modeFormWhy.textContent = blocked ?? "";
     modeFormWhy.hidden = !blocked;
-    if (blocked) modeRaster.checked = true;
+    // A form with nothing else on it opens on the mode that keeps its text.
+    // Comments or markup would be left behind by that, so then the whole-page
+    // mode stays selected and the note says why the choice matters. The same
+    // goes for a signature field: pdf-lib's flatten() throws on an unsigned one
+    // (it has no appearance to draw) and would strip the certificate from a
+    // signed one. No fields found includes a scan that failed, which proves
+    // nothing either way.
+    const isForm = !blocked && info.fields > 0;
+    modeForm.checked = isForm && !info.markup && !info.signature;
+    modeRaster.checked = !modeForm.checked;
+    markupNote.hidden = !(isForm && info.markup);
     note(null);
     syncControls();
   }
@@ -544,7 +573,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
         // tree, or an XFA-only form. Saving here would produce a file identical
         // to the input while the UI claimed success.
         backToOptions(
-          "We couldn't reach the form fields in this PDF to bake them in, so nothing was saved. Rasterise will flatten it.",
+          "We couldn't reach the form fields in this PDF to bake them in, so nothing was saved. Use \"Everything on the page\" instead.",
         );
         return;
       }
@@ -560,7 +589,7 @@ export function initFlattenPdfWidget(root: HTMLElement): void {
       backToOptions(
         e instanceof PartLoadError
           ? LOAD_FAILED_MESSAGE
-          : "We couldn't bake this form's fields into the page, so nothing was saved. This happens with unusual or damaged form fields. Rasterising will still flatten it.",
+          : "We couldn't bake this form's fields into the page, so nothing was saved. This happens with unusual or damaged form fields. Use \"Everything on the page\" instead.",
       );
       return;
     }

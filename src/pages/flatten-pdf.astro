@@ -16,7 +16,7 @@ const steps: Step[] = [
   },
   {
     name: "Choose how much to flatten",
-    text: "<em>Rasterise everything</em> merges layers, annotations, comments and fields into the page. <em>Flatten form fields only</em> bakes in your answers and leaves the text as it was.",
+    text: "<em>Form fields only</em> draws your answers onto the page and leaves the text as it was. <em>Everything on the page</em> also merges comments, stamps and layers, by turning each page into an image.",
   },
   {
     name: "Flatten",
@@ -31,19 +31,15 @@ const steps: Step[] = [
 const faqs: Faq[] = [
   {
     q: "What does flattening a PDF actually do?",
-    a: "A PDF is made of a stack of separate objects: the page content, plus any form fields, annotations, comments, stamps and optional layers drawn on top of it. Flattening merges those separate objects into the page itself, so there's nothing left to move, edit or switch off. What gets merged depends on the mode you pick: rasterising merges everything, while flattening form fields merges only the values you typed into the form.",
+    a: "A PDF is made of a stack of separate objects: the page content, plus any form fields, annotations, comments, stamps and optional layers drawn on top of it. Flattening merges those separate objects into the page itself, so there's nothing left to move, edit or switch off. What gets merged depends on the option you pick: \"Form fields only\" merges the values you typed into the form, and \"Everything on the page\" merges the lot.",
   },
   {
     q: "Will my filled-in form data stay?",
-    a: "Yes. That's what flattening a form is for. Your answers stop being editable field values and become part of the page, so they display identically everywhere and nobody can change them or clear the form. Both modes keep them: rasterising paints them into the page image, and the form-fields mode draws them into the page content and then removes the empty fields.",
-  },
-  {
-    q: "Should I rasterise or flatten form fields only?",
-    a: "Flatten form fields only if you've filled in a form and want the answers locked. It keeps the text sharp, selectable and searchable, and the file stays about the same size. Rasterise if you want the whole document made uneditable, with layers, annotations, comments and anything hidden all merged down. Rasterising is thorough, but it destroys the text layer, so only use it when you want everything merged.",
+    a: "Yes. That's what flattening a form is for. Your answers stop being form fields and become part of the page, so they look the same everywhere and can't be changed by clicking on them. Someone with a PDF editor could still alter the page. Both options keep your answers.",
   },
   {
     q: "Will the text still be searchable?",
-    a: "It depends on the mode. Flattening form fields keeps every character as real text, so search, copy-and-paste and screen readers all keep working. Rasterising doesn't: every page becomes an image, so there's no text left anywhere in the file to search or select, and a screen reader has nothing to read. Losing the text is the cost of merging everything, and it's why the tool offers both modes.",
+    a: "It depends on the option. Flattening only the form fields keeps every character as real text, so search, copy-and-paste and screen readers all keep working. Flattening everything turns each page into an image, so there's no text left in the file to search or select, and a screen reader has nothing to read.",
   },
   {
     q: "Is my PDF uploaded anywhere?",
@@ -51,23 +47,31 @@ const faqs: Faq[] = [
   },
   {
     q: "Can flattening be undone?",
-    a: "Not from the flattened file. Once form fields have been merged into the page they're ordinary page content, and a rasterised page is an image with no structure left to recover. Nothing here modifies your original, though, so keep it if you might need an editable version later. Flattening is one-way by design, which is what makes the result stable.",
+    a: "Not from the flattened file. Once form fields have been merged into the page they're ordinary page content, and a page that has been turned into an image has no structure left to recover. Nothing here modifies your original, though, so keep it if you might need an editable version later. Flattening is one-way by design, which is what makes the result stable.",
   },
   {
     q: "Is flattening the same as redacting?",
-    a: `No, and the difference matters. Flattening locks content in and doesn't hide it. Flattening form fields makes your typed values <em>easier</em> to extract, because they become selectable page text instead of field values. Even rasterising, which does destroy the text layer, only removes what was already invisible. Anything you can see on the page is still there in the pixels. If you need something removed rather than fixed in place, black it out with the <a href="/redact-pdf/">PDF redaction tool</a> instead.`,
+    a: `No, and the difference matters. Flattening locks content in and doesn't hide it. Flattening form fields makes your typed values <em>easier</em> to extract, because they become selectable page text instead of field values. Even flattening everything, which does destroy the text layer, only removes what was already invisible. Anything you can see on the page is still there in the pixels. If you need something removed rather than fixed in place, black it out with the <a href="/redact-pdf/">PDF redaction tool</a> instead.`,
   },
   {
     q: "Can I flatten a password-protected PDF?",
-    a: "Yes, if you know the password. You'll be asked for it when the file opens, and it's used in your browser, like the file itself. Encrypted documents can only be rasterised, because baking values into an encrypted file's page content isn't possible without rewriting it wholesale. The tool switches the form-fields mode off and tells you why when it sees one.",
+    a: "Yes, if you know the password. You'll be asked for it when the file opens, and it's used in your browser, like the file itself. Encrypted documents can only be flattened as images, because the tool can't rewrite an encrypted file's pages in place. It switches \"Form fields only\" off and tells you why when it sees one.",
   },
   {
     q: "Why was my PDF rejected for not being flattened?",
-    a: `Because it still has live form fields, a signature, comments or other items sitting on top of the page, and the system you're uploading to wants a single flat layer. If it's a form you filled in, flatten the form fields only. If it has a signature, comments or added text boxes, print it to a new PDF or rasterise it. Then open the copy and make sure you can no longer type in it before you upload it again. <a href="#submissions">More on grant and court uploads</a>.`,
+    a: `Because it still has live form fields, a signature, comments or other items sitting on top of the page, and the system you're uploading to wants a single flat layer. If it's a form you filled in, flatten the form fields only. If it has a signature, comments or added text boxes, <a href="#print-to-pdf">print it to a new PDF</a> or flatten everything. Then open the copy and make sure you can no longer type in it before you upload it again. <a href="#submissions">More on grant and court uploads</a>.`,
+  },
+  {
+    q: "How can I tell if a PDF is flattened?",
+    a: "Open it and click on an answer. If you can type in it, it isn't flattened. Then click on any comment, stamp or signature: if it can be selected or moved on its own, it's still separate from the page. Being able to select the text doesn't mean flattening failed, because flattened form answers are ordinary text.",
+  },
+  {
+    q: "Should I flatten a PDF before printing it?",
+    a: "Usually there's no need. It can help when form answers, stamps or comments show on screen but go missing on paper, because flattening makes them part of the page. For a commercial printer, follow its own file instructions, since pages turned into images print less sharply than real text.",
   },
   {
     q: "Does flattening make the file smaller?",
-    a: "Usually the opposite, if you rasterise. A page of text stored as text is very compact; the same page stored as an image is not, so a rasterised document is often several times larger. Standard quality renders at 150 DPI and suits most documents; High renders at 300 DPI and is sharper but larger. Flattening form fields barely changes the size at all, because it adds a little page content and removes the field objects.",
+    a: "Usually the opposite, if you flatten everything. A page of text stored as text is very compact; the same page stored as an image is not, so the flattened copy is often several times larger. Standard quality renders at 150 DPI and suits most documents; High renders at 300 DPI and is sharper but larger. Flattening form fields barely changes the size at all, because it adds a little page content and removes the field objects.",
   },
 ];
 
@@ -87,7 +91,7 @@ const structuredData = {
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web Browser",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "description": "Flatten a PDF in your browser. Rasterise every page to merge layers, annotations, comments and form fields into one uneditable layer, or bake filled form-field values into the page while keeping the text sharp and selectable. The document is never uploaded.",
+      "description": "Flatten a PDF in your browser. Draw filled-in form answers into the page while keeping the text sharp and searchable, or turn every page into an image to merge layers, annotations, comments and form fields. The document is never uploaded.",
       "url": "https://latchtools.com/flatten-pdf/"
     },
     howToSchema("How to flatten a PDF", steps),
@@ -96,8 +100,8 @@ const structuredData = {
 };
 ---
 <Layout
-  title="Flatten PDF — Lock Form Fields & Layers Free · Latch Tools"
-  description="Flatten a PDF in your browser. Merge layers, annotations and form fields into the page, or bake a filled form's values in while keeping text sharp. Never uploaded."
+  title="Flatten PDF Online Free: Forms or Full Pages · Latch Tools"
+  description="Turn a filled-in PDF form into plain page text that stays searchable, or merge whole pages with their comments and layers. Free, no sign-up, never uploaded."
   ogImage="/og/flatten-pdf.png"
 >
   <Fragment slot="head">
@@ -116,11 +120,11 @@ const structuredData = {
           <span style="color:var(--text-2)" aria-current="page">Flatten PDF</span>
         </nav>
         <h1>Flatten a PDF</h1>
-        <p>Lock a filled-in form so its answers can't be changed, or merge every layer, annotation and field down into the page so nothing can be pulled apart. These are two different jobs. The tool does both and labels them clearly, so you can pick the one you need.</p>
+        <p>Flatten a PDF form so your answers become part of the page and the text stays searchable. Or flatten everything, including comments, stamps and layers, by turning each page into an image.</p>
         <TrustPill />
       </div>
 
-      <PdfToolWidget heading="Lock this document down" tool="flatten" applyLabel="Flatten &amp; download" pillTo="FLAT" dropHint="Accepts PDF · up to 150 pages, 100 MB">
+      <PdfToolWidget heading="Flatten your PDF" tool="flatten" applyLabel="Flatten &amp; download" pillTo="FLAT" dropHint="Accepts PDF · up to 150 pages, 100 MB">
         <FlattenOptions slot="options" />
       </PdfToolWidget>
     </div>
@@ -139,12 +143,25 @@ const structuredData = {
     </div>
   </section>
 
+  <!-- FORMS -->
+  <section class="section" id="flatten-form" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:22px">How to flatten a PDF form</h2>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Fill in the form and save it, then open the saved copy in the tool above and choose <strong>Form fields only</strong>. Each answer is drawn onto the page where its box was, and the box is removed. The text stays sharp, and you can still select and search it. There is no form left to click into, clear or tab through. A PDF editor can still change text on the page, as it can in any unprotected PDF.</p>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Keep the fillable original. You can't turn the flattened copy back into a form.</p>
+
+      <h3 style="font-size:17px;margin-top:26px">When that option isn't available</h3>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">The tool switches it off, and says why, when the PDF has no form fields, its only fields are signature fields, it's a dynamic XFA form, it's encrypted, or some of its fields are hidden. Drawing hidden fields in would put values on the page that aren't visible today.</p>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">If the form has a signature box as well as other fields, the tool starts on <strong>Everything on the page</strong> instead. Flattening only the fields can fail on an empty signature box, and would break a digital signature.</p>
+    </div>
+  </section>
+
   <!-- WHICH MODE -->
   <section class="section" style="padding-top:0">
     <div class="wrap" style="max-width:880px">
       <div class="sec-head">
         <div>
-          <h2 class="sec-title" style="font-size:26px">Which mode should you pick?</h2>
+          <h2 class="sec-title" style="font-size:26px">Which option should you pick?</h2>
           <p class="sec-desc">Most tools ship one of these and call it "flatten". They do different jobs.</p>
         </div>
       </div>
@@ -153,41 +170,41 @@ const structuredData = {
           <thead>
             <tr>
               <th scope="col"><span class="vh">Property</span></th>
-              <th scope="col">Rasterise everything</th>
-              <th scope="col">Flatten form fields only</th>
+              <th scope="col">Form fields only</th>
+              <th scope="col">Everything on the page</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row">What it merges</th>
-              <td>Everything: layers, annotations, comments, form fields, and anything hidden</td>
               <td>Filled-in form field values, and nothing else</td>
+              <td>Everything: layers, annotations, comments, form fields, and anything hidden</td>
             </tr>
             <tr>
               <th scope="row">Text afterwards</th>
-              <td>Becomes an image that can't be selected, searched or read aloud</td>
               <td>Stays sharp, selectable and searchable</td>
+              <td>Becomes an image that can't be selected, searched or read aloud</td>
             </tr>
             <tr>
               <th scope="row">File size</th>
-              <td>Usually larger, sometimes several times larger</td>
               <td>Roughly unchanged</td>
+              <td>Usually larger, sometimes several times larger</td>
             </tr>
             <tr>
               <th scope="row">Document metadata</th>
-              <td>Dropped, because the file is rebuilt from scratch</td>
               <td>Kept exactly as it was</td>
+              <td>Dropped, because the file is rebuilt from scratch</td>
             </tr>
             <tr>
               <th scope="row">Best for</th>
-              <td>Making a whole document uneditable before you send it on</td>
-              <td>Locking a form you've just filled in</td>
+              <td>Fixing the answers in a form you've just filled in</td>
+              <td>Merging comments, stamps and layers into the page before you send it on</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="muted" style="font-size:14px;margin-top:16px">
-        If you're not sure: you filled in a form and want the answers fixed → <strong>flatten form fields only</strong>. Anything else → <strong>rasterise</strong>.
+        If you're not sure: you filled in a form and want the answers fixed → <strong>Form fields only</strong>. Anything else → <strong>Everything on the page</strong>.
       </p>
     </div>
   </section>
@@ -204,18 +221,32 @@ const structuredData = {
 
       <h3 style="font-size:17px;margin-top:26px">Which method to use</h3>
       <ul class="check-list">
-        <li><strong>A form you filled in, with nothing added on top:</strong> flatten form fields only. The fields go, and the text stays sharp and searchable.</li>
-        <li><strong>A file with an electronic signature, comments, or text boxes and images added on top:</strong> the form-fields mode leaves comments and added items where they are, so it isn't enough. Print the file to a new PDF, or rasterise it here.</li>
+        <li><strong>A form you filled in, with nothing added on top:</strong> choose Form fields only. The fields go, and the text stays sharp and searchable.</li>
+        <li><strong>A file with an electronic signature, comments, or text boxes and images added on top:</strong> that option leaves comments and added items where they are, so it isn't enough. <a href="#print-to-pdf" style="color:var(--accent-text);font-weight:600">Print the file to a new PDF</a>, or choose Everything on the page.</li>
       </ul>
-      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Printing to PDF is the method NIH itself describes, and it usually keeps the text searchable. On Windows, open the file in a browser, choose Print, and pick Microsoft Print to PDF. On a Mac, open it in Preview, choose File &gt; Print, then Save as PDF. Rasterising is the one to use when printing doesn't work or the printed copy is still refused. It leaves no layers at all, but it turns every page into a picture, so check whether the rules allow scanned pages before you send one.</p>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Printing to PDF is the method NIH itself describes. Choose Everything on the page when printing doesn't work or the printed copy is still refused. It leaves no layers at all, but it turns every page into a picture, so check whether the rules allow scanned pages before you send one.</p>
 
       <h3 style="font-size:17px;margin-top:26px">Before you upload</h3>
       <ul class="check-list">
         <li><strong>Open the flattened copy and click on an answer.</strong> If you can still type in it, the form isn't flat.</li>
-        <li><strong>Check the file size.</strong> Rasterised files are larger, and upload systems have limits. Standard quality keeps the file smaller than High.</li>
+        <li><strong>Check the file size.</strong> Files made of page images are larger, and upload systems have limits. Standard quality keeps the file smaller than High.</li>
         <li><strong>Keep the signed original.</strong> Flattening keeps the look of a digital signature but not the certificate behind it, and you may be asked to show the signed version later.</li>
       </ul>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Whoever is receiving the file has the final say, so follow their instructions where they differ from these.</p>
+    </div>
+  </section>
+
+  <!-- WITHOUT THE TOOL -->
+  <section class="section" id="print-to-pdf" style="padding-top:0">
+    <div class="wrap" style="max-width:780px">
+      <h2 class="sec-title" style="font-size:22px">How to flatten a PDF on Windows, on a Mac or in Acrobat</h2>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Printing to a new PDF flattens most files, and it usually keeps the text searchable.</p>
+      <ul class="check-list">
+        <li><strong>Windows:</strong> open the PDF in Edge or Chrome, choose Print, and pick Microsoft Print to PDF as the printer.</li>
+        <li><strong>Mac:</strong> open it in Preview, choose File &gt; Print, then press the PDF button at the bottom and save. The save window may fill in your name as the author, so clear that if you don't want it in the file.</li>
+        <li><strong>Acrobat or Reader on Windows:</strong> choose Print, then pick Adobe PDF as the printer. If it isn't listed, pick Microsoft Print to PDF. On a Mac, use Preview.</li>
+      </ul>
+      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">Check the copy afterwards. The page can be resized to fit your printer's paper, such as US Letter to A4, and links can stop working.</p>
     </div>
   </section>
 
@@ -231,28 +262,20 @@ const structuredData = {
         A PDF is built from a stack of separate objects. There's the page content underneath, and then, layered over it, any form fields you filled in, sticky notes and comments, stamps and signatures someone dropped on, and optional layers a design tool left switched on. Each of those is still its own editable thing. Because of this, a form can be cleared with one click, a comment can be dragged somewhere else, and a document can look different in two viewers that disagree about which layers to show.
       </p>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
-        Flattening merges those separate objects down into the page so there's nothing left to move, edit or switch off. The document stops being a stack and becomes a single fixed thing. The two modes differ in how much of the stack they merge.
+        Flattening merges those separate objects down into the page so there's nothing left to move, edit or switch off. The document stops being a stack and becomes a single fixed thing. The two options differ in how much of the stack they merge.
       </p>
 
-      <h3 style="font-size:17px;margin-top:26px">Rasterising: merge the lot</h3>
+      <h3 style="font-size:17px;margin-top:26px">Turning pages into images</h3>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:10px">
-        Every page is rendered to an image, and a new PDF is built from those images. No separate objects survive, because the page is now only pixels. Layers, annotations, form fields, metadata and anything hidden in the file are not carried across. No other method is as thorough, and it's the same pipeline that makes our PDF redaction safe.
+        This is what Everything on the page does, and it's also called rasterising. Every page is rendered to an image, and a new PDF is built from those images. No separate objects survive, because the page is now only pixels. Layers, annotations, form fields, metadata and anything hidden in the file are not carried across. No other method is as thorough, and it's the same pipeline that makes our PDF redaction safe.
       </p>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
-        The cost is real. The text stops being text. You can't select it, search it or copy a line out, and a screen reader has nothing to read, which matters if anyone you're sending it to relies on one. The file usually gets bigger, sometimes several times bigger. Don't rasterise a document just to lock a form.
-      </p>
-
-      <h3 style="font-size:17px;margin-top:26px">Flattening form fields: merge only what you typed</h3>
-      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:10px">
-        Each field's rendered appearance is drawn into the page content, and the now-empty field is removed. The value you typed becomes ordinary page text: same font, same position, still sharp at any zoom, still selectable and searchable. The rest of the document is left alone, which is why the file size barely moves. Nobody can edit the values, clear the form, or tab through it afterwards, because there is no longer a form there.
-      </p>
-      <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
-        This mode can't always be offered. When it can't, the tool tells you which of these it hit instead of switching to something else without saying so: the PDF has no form fields to bake in; its only fields are signature fields, which flattening would break; it's a dynamic XFA form; it's encrypted, which means its contents can't be rewritten in place; or some of its fields are hidden, and drawing those in would put values on the page that aren't visible today. Rasterising still works in all of these cases.
+        The cost is real. The text stops being text. You can't select it, search it or copy a line out, and a screen reader has nothing to read, which matters if anyone you're sending it to relies on one. The file usually gets bigger, sometimes several times bigger. Don't use it just to fix the answers in a form.
       </p>
 
       <h3 style="font-size:17px;margin-top:26px">Flattening is not hiding</h3>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:10px">
-        This is the point not to get wrong. Flattening locks content <em>in</em> and doesn't take anything <em>out</em>. Flattening a form makes your typed answers slightly easier to extract than they were, because they turn from field values into selectable page text. Rasterising does destroy the text layer, but everything you can still see on the page is merged into the pixels and stays there.
+        This is the point not to get wrong. Flattening locks content <em>in</em> and doesn't take anything <em>out</em>. Flattening a form makes your typed answers slightly easier to extract than they were, because they turn from field values into selectable page text. Flattening everything does destroy the text layer, but whatever you can still see on the page is merged into the pixels and stays there.
       </p>
       <p class="muted" style="font-size:15.5px;line-height:1.65;margin-top:14px">
         If your goal is that somebody should never see a name, a number or a clause, flattening is the wrong tool, and it will let you down without any warning. Black it out first with <a href="/redact-pdf/" style="color:var(--accent-text);font-weight:600">the PDF redaction tool</a>, which removes the text instead of fixing it in place. Use flattening to stop a document changing, and redaction to remove something from it. Flattening only the form fields also leaves the author, dates and other properties in the file. To take those out, <a href="/remove-metadata-from-pdf/" style="color:var(--accent-text);font-weight:600">remove the PDF's metadata</a>.
@@ -382,10 +405,10 @@ const structuredData = {
       margin-bottom: 2px;
     }
     .cmp tbody td:nth-of-type(1)::before {
-      content: "Rasterise everything";
+      content: "Form fields only";
     }
     .cmp tbody td:nth-of-type(2)::before {
-      content: "Flatten form fields only";
+      content: "Everything on the page";
     }
   }
 </style>

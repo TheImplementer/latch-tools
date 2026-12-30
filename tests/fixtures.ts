@@ -484,9 +484,9 @@ export const FIELD_RECT = { x: 0.1, y: 0.3, w: 0.5, h: 0.05 };
  * that a widget border was.
  */
 export async function makeFormPdf(
-  opts: { hidden?: boolean } = {},
+  opts: { hidden?: boolean; extra?: "comment" | "link" | "signature" } = {},
 ): Promise<Uint8Array> {
-  const { PDFDocument, PDFName, PDFNumber, StandardFonts, rgb } =
+  const { PDFArray, PDFDocument, PDFName, PDFNumber, PDFString, StandardFonts, rgb } =
     await import("pdf-lib");
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -546,6 +546,21 @@ export async function makeFormPdf(
     for (const widget of secret.acroField.getWidgets()) {
       widget.dict.set(PDFName.of("F"), PDFNumber.of(2));
     }
+  }
+
+  if (opts.extra) {
+    // The signature box is unsigned and has no appearance, as they come from
+    // Acrobat. pdf-lib's flatten() throws on it.
+    const dict = {
+      comment: { Subtype: "Text", Contents: PDFString.of("Check this answer") },
+      link: { Subtype: "Link", Border: [0, 0, 0] },
+      signature: { Subtype: "Widget", FT: "Sig", T: PDFString.of("sig") },
+    }[opts.extra];
+    const ref = doc.context.register(
+      doc.context.obj({ Type: "Annot", Rect: [72, 60, 272, 100], F: 4, P: page.ref, ...dict }),
+    );
+    page.node.lookup(PDFName.of("Annots"), PDFArray).push(ref);
+    if (opts.extra === "signature") form.acroForm.addField(ref);
   }
 
   return doc.save();

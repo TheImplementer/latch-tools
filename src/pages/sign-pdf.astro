@@ -46,7 +46,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'Can I lock the PDF after I sign it?',
-    a: 'Not in this tool, but there is a next step. The signature is an image on the page and the file stays editable. To fix filled-in form fields in place, run the signed copy through <a href="/flatten-pdf/">Flatten a PDF</a> and choose Flatten form fields only, which keeps the text selectable. Rasterise turns every page into a picture and removes the text layer. Both make casual changes harder, but neither adds a certificate or proves the file is unchanged.',
+    a: 'Not in this tool, but there is a next step. The signature is an image on the page and the file stays editable. To fix filled-in form fields in place, run the signed copy through <a href="/flatten-pdf/">Flatten a PDF</a> and choose Form fields only, which keeps the text selectable. Everything on the page turns every page into a picture and removes the text layer. Both make casual changes harder, but neither adds a certificate or proves the file is unchanged.',
   },
   {
     q: 'Will the text in my PDF stay selectable?',
@@ -221,7 +221,7 @@ const structuredData = {
     <div class="wrap prose" style="max-width:780px">
       <h2 class="sec-title" style="font-size:26px">Locking the PDF after you sign it</h2>
       <p>A signature added here is an image on the page, and the file isn't locked. Form fields stay fillable, and PDF editing software can still remove the image or change the text around it.</p>
-      <p>If the PDF has form fields and you want the answers fixed, run the signed copy through <a href="/flatten-pdf/">Flatten a PDF</a> and choose Flatten form fields only. That bakes the filled-in values into the page and keeps the text selectable. Rasterise goes further and turns each page into a single picture, signature included, but the text can then no longer be selected or searched.</p>
+      <p>If the PDF has form fields and you want the answers fixed, run the signed copy through <a href="/flatten-pdf/">Flatten a PDF</a> and choose Form fields only. That bakes the filled-in values into the page and keeps the text selectable. Everything on the page goes further and turns each page into a single picture, signature included, but the text can then no longer be selected or searched.</p>
       <p>Neither option adds a certificate or a tamper check. Flattening makes casual changes harder, and it doesn't prove that nobody has altered the file.</p>
     </div>
   </section>

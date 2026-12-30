@@ -12,29 +12,22 @@
 // the copy has to keep them distinct: rasterising destroys the text layer to
 // merge everything down; form-flattening keeps the text layer and only bakes in
 // field values. Someone who picks the wrong one gets a genuinely bad result.
+//
+// Which one starts out selected depends on the file: see fillOptions() in
+// src/lib/flattenPdf.ts. The `checked` below is only the fallback.
 ---
 
 <fieldset class="modes">
   <legend class="modes-legend">How much should be flattened?</legend>
 
-  <label class="mode" data-el="mode-raster-row">
-    <input class="mode-radio" type="radio" name="flatten-mode" value="raster" data-el="mode-raster" checked />
-    <span class="mode-body">
-      <span class="mode-title">Rasterise everything <span class="mode-tag">thorough</span></span>
-      <span class="mode-desc">
-        Every page becomes an image and the PDF is rebuilt from those images. Layers,
-        annotations, comments and form fields all merge down into the page and can't be pulled
-        back apart. Everything you can see stays in the picture, so this doesn't hide anything.
-        In exchange, the text can no longer be selected, searched or read aloud by a screen
-        reader, and the file gets larger.
-      </span>
-    </span>
-  </label>
+  <p class="markup-note" data-el="markup-note" hidden>
+    This form also has comments or markup. "Form fields only" leaves those as they are.
+  </p>
 
   <label class="mode" data-el="mode-form-row">
     <input class="mode-radio" type="radio" name="flatten-mode" value="form" data-el="mode-form" />
     <span class="mode-body">
-      <span class="mode-title">Flatten form fields only <span class="mode-tag">crisp</span></span>
+      <span class="mode-title">Form fields only <span class="mode-tag">text stays searchable</span></span>
       <span class="mode-desc">
         Bakes the filled-in values into the page and removes the fields, leaving the rest of
         the document alone. Text stays sharp, selectable and searchable and the file size
@@ -42,6 +35,20 @@
         its existing metadata.
       </span>
       <span class="mode-why" data-el="mode-form-why" hidden></span>
+    </span>
+  </label>
+
+  <label class="mode" data-el="mode-raster-row">
+    <input class="mode-radio" type="radio" name="flatten-mode" value="raster" data-el="mode-raster" checked />
+    <span class="mode-body">
+      <span class="mode-title">Everything on the page <span class="mode-tag">pages become images</span></span>
+      <span class="mode-desc">
+        Every page becomes an image and the PDF is rebuilt from those images. Layers,
+        annotations, comments and form fields all merge down into the page and can't be pulled
+        back apart. Everything you can see stays in the picture, so this doesn't hide anything.
+        In exchange, the text can no longer be selected, searched or read aloud by a screen
+        reader, and the file gets larger.
+      </span>
     </span>
   </label>
 </fieldset>
@@ -56,12 +63,19 @@
 <p class="large-note" data-el="large-note" aria-live="polite" hidden></p>
 
 <style>
+  .markup-note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
   .large-note {
     margin: 10px 4px 0;
     font-size: 13px;
     line-height: 1.5;
     color: var(--text-2);
   }
+  .markup-note[hidden],
   .large-note[hidden] {
     display: none;
   }
